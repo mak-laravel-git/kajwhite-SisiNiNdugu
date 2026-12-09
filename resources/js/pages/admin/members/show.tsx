@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { Edit } from 'lucide-react';
 import React from 'react';
 import { StatusBadge } from '@/components/snn/badge';
@@ -8,11 +9,11 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
-import { useParams } from '@/components/snn/navigation';
 import { AdminPage } from '@/components/snn/page';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
 import { Tabs } from '@/components/snn/tabs';
 import { useStore } from '@/lib/store';
+import type { Member } from '@/lib/types';
 import {
     formatDate,
     formatCurrency,
@@ -22,9 +23,8 @@ import {
 } from '@/lib/utils';
 
 export default function AdminMemberDetailPage() {
-    const params = useParams();
+    const { member } = usePage<{ member: Member | null }>().props;
     const { data } = useStore();
-    const member = data.members.find((m) => m.id === params.id);
 
     if (!member) {
         return (

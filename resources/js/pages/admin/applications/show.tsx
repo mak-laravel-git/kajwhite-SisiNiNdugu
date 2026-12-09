@@ -1,3 +1,4 @@
+import { router, usePage } from '@inertiajs/react';
 import { CheckCircle2, XCircle, MessageSquare, ArrowLeft } from 'lucide-react';
 import React, { useState } from 'react';
 import { StatusBadge } from '@/components/snn/badge';
@@ -10,191 +11,44 @@ import {
 } from '@/components/snn/card';
 import { Textarea } from '@/components/snn/input';
 import { ConfirmDialog } from '@/components/snn/modal';
-import { useParams, useRouter } from '@/components/snn/navigation';
 import { AdminPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore, getNextMembershipNumber } from '@/lib/store';
-import {
-    formatDate,
-    membershipStatusLabel,
-    addDays,
-    generateId,
-} from '@/lib/utils';
+import type { Member } from '@/lib/types';
+import { formatDate, membershipStatusLabel } from '@/lib/utils';
+
+type Props = { member: Member; nextMembershipNumber: number };
 
 export default function ApplicationDetailPage() {
-    const params = useParams();
-    const router = useRouter();
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const member = data.members.find((m) => m.id === params.id);
+    const { member, nextMembershipNumber } = usePage<Props>().props;
     const [action, setAction] = useState<
         'approve' | 'reject' | 'request' | null
     >(null);
     const [notes, setNotes] = useState('');
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const [processing, setProcessing] = useState(false);
 
-    if (!member) {
-        return (
-            <AdminPage title="Application not found">
-                <Card>
-                    <CardContent className="py-10 text-center">
-                        <ButtonLink
-                            href="/admin/applications"
-                            variant="outline"
-                        >
-                            Back to Applications
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </AdminPage>
+    const baseUrl = `/admin/applications/${member.id}`;
+
+    const submit = (path: string, onDone?: () => void) => {
+        router.post(
+            `${baseUrl}/${path}`,
+            { notes },
+            {
+                preserveScroll: true,
+                onStart: () => setProcessing(true),
+                onFinish: () => setProcessing(false),
+                onSuccess: () => {
+                    setConfirmOpen(false);
+                    setAction(null);
+                    setNotes('');
+                    onDone?.();
+                },
+            },
         );
-    }
-
-    const joiningFee = data.joiningFees.find(
-        (j) => j.id === member.joiningFeeId,
-    );
-
-    const handleApprove = () => {
-        const nextNum = getNextMembershipNumber(data);
-        const now = new Date().toISOString();
-        const probationStart = now;
-        const probationEnd = addDays(now, data.settings.probationPeriodDays);
-        dispatch({
-            type: 'UPDATE_MEMBER',
-            member: {
-                ...member,
-                status: 'probationary',
-                membershipNumber: nextNum,
-                approvedAt: now,
-                probationStartDate: probationStart,
-                probationEndDate: probationEnd,
-                adminNotes: notes || member.adminNotes,
-            },
-        });
-        dispatch({
-            type: 'ADD_NOTIFICATION',
-            notification: {
-                id: generateId('n'),
-                userId: member.userId,
-                type: 'application_approved',
-                title: 'Application Approved!',
-                message: `Congratulations! Your membership has been approved. Your membership number is #${nextNum}. Your 90-day probationary period has begun.`,
-                read: false,
-                createdAt: now,
-                link: '/member/dashboard',
-            },
-        });
-        dispatch({
-            type: 'ADD_NOTIFICATION',
-            notification: {
-                id: generateId('n'),
-                userId: member.userId,
-                type: 'membership_number_assigned',
-                title: 'Membership Number Assigned',
-                message: `Your membership number is #${nextNum}.`,
-                read: false,
-                createdAt: now,
-                link: '/member/membership',
-            },
-        });
-        dispatch({
-            type: 'ADD_ADMIN_ACTIVITY',
-            activity: {
-                id: generateId('aa'),
-                adminId: user!.id,
-                adminName: user!.name,
-                action: 'Approved membership application',
-                target: `${member.fullName} (#${nextNum})`,
-                timestamp: now,
-            },
-        });
-        toast.success(
-            'Application approved',
-            `${member.fullName} is now member #${nextNum} on probationary status.`,
-        );
-        setConfirmOpen(false);
-        setAction(null);
-        setNotes('');
-        router.push('/admin/applications');
     };
 
-    const handleReject = () => {
-        const now = new Date().toISOString();
-        dispatch({
-            type: 'UPDATE_MEMBER',
-            member: {
-                ...member,
-                status: 'rejected',
-                rejectedAt: now,
-                rejectionReason:
-                    notes ||
-                    'Application did not meet eligibility criteria at this time.',
-                adminNotes: notes || member.adminNotes,
-            },
-        });
-        dispatch({
-            type: 'ADD_NOTIFICATION',
-            notification: {
-                id: generateId('n'),
-                userId: member.userId,
-                type: 'application_rejected',
-                title: 'Application Update',
-                message:
-                    'Your membership application was not approved at this time. Please see your dashboard for details.',
-                read: false,
-                createdAt: now,
-                link: '/member/dashboard',
-            },
-        });
-        dispatch({
-            type: 'ADD_ADMIN_ACTIVITY',
-            activity: {
-                id: generateId('aa'),
-                adminId: user!.id,
-                adminName: user!.name,
-                action: 'Rejected application',
-                target: member.fullName,
-                timestamp: now,
-            },
-        });
-        toast.info(
-            'Application rejected',
-            `${member.fullName} has been notified.`,
-        );
-        setConfirmOpen(false);
-        setAction(null);
-        setNotes('');
-        router.push('/admin/applications');
-    };
-
-    const handleRequestInfo = () => {
-        const now = new Date().toISOString();
-        dispatch({
-            type: 'UPDATE_MEMBER',
-            member: { ...member, adminNotes: `Info requested: ${notes}` },
-        });
-        dispatch({
-            type: 'ADD_NOTIFICATION',
-            notification: {
-                id: generateId('n'),
-                userId: member.userId,
-                type: 'membership_status_change',
-                title: 'Additional Information Requested',
-                message: `Please provide: ${notes}`,
-                read: false,
-                createdAt: now,
-                link: '/member/membership',
-            },
-        });
-        toast.success(
-            'Information requested',
-            `${member.fullName} has been notified.`,
-        );
-        setAction(null);
-        setNotes('');
-    };
+    const handleApprove = () => submit('approve');
+    const handleReject = () => submit('reject');
+    const handleRequestInfo = () => submit('request-info');
 
     return (
         <AdminPage
@@ -339,29 +193,8 @@ export default function ApplicationDetailPage() {
                         <CardHeader>
                             <CardTitle>Joining Fee Status</CardTitle>
                         </CardHeader>
-                        <CardContent className="text-sm">
-                            {joiningFee ? (
-                                <div className="flex items-center justify-between">
-                                    <span>
-                                        ${joiningFee.amount} one-time fee
-                                    </span>
-                                    <StatusBadge
-                                        status={joiningFee.status}
-                                        labelMap={{
-                                            unpaid: 'Unpaid',
-                                            submitted_for_verification:
-                                                'Pending',
-                                            verified: 'Verified',
-                                            rejected: 'Rejected',
-                                            exempt: 'Exempt',
-                                        }}
-                                    />
-                                </div>
-                            ) : (
-                                <span className="text-ink/50">
-                                    No joining fee record.
-                                </span>
-                            )}
+                        <CardContent className="text-sm text-ink/50">
+                            No joining fee record yet.
                         </CardContent>
                     </Card>
                 </div>
@@ -423,8 +256,8 @@ export default function ApplicationDetailPage() {
                                     <div className="rounded-md border border-success/20 bg-success-soft p-3 text-xs text-success">
                                         Approving will assign the next
                                         sequential membership number (#
-                                        {getNextMembershipNumber(data)}) and
-                                        start the 90-day probationary period.
+                                        {nextMembershipNumber}) and start the
+                                        90-day probationary period.
                                     </div>
                                 )}
                                 <Textarea
@@ -461,6 +294,7 @@ export default function ApplicationDetailPage() {
                                         <Button
                                             size="sm"
                                             onClick={() => setConfirmOpen(true)}
+                                            disabled={processing}
                                         >
                                             Confirm Approval
                                         </Button>
@@ -478,6 +312,9 @@ export default function ApplicationDetailPage() {
                                         <Button
                                             size="sm"
                                             onClick={handleRequestInfo}
+                                            disabled={
+                                                processing || !notes.trim()
+                                            }
                                         >
                                             Send Request
                                         </Button>
@@ -513,7 +350,7 @@ export default function ApplicationDetailPage() {
                 }
                 description={
                     action === 'approve'
-                        ? `${member.fullName} will become member #${getNextMembershipNumber(data)} on probationary status. They will be notified.`
+                        ? `${member.fullName} will become member #${nextMembershipNumber} on probationary status. They will be notified.`
                         : `${member.fullName}'s application will be rejected. They will be notified with the reason provided.`
                 }
                 confirmLabel={action === 'approve' ? 'Approve' : 'Reject'}

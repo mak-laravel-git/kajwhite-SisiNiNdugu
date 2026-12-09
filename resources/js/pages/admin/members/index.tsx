@@ -1,5 +1,6 @@
+import { usePage } from '@inertiajs/react';
 import { Search, UserPlus, Download } from 'lucide-react';
-import React, { useState, useMemo } from 'react';
+import React from 'react';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
@@ -9,64 +10,27 @@ import { AdminPage } from '@/components/snn/page';
 import { Pagination } from '@/components/snn/pagination';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
 import { useToast } from '@/components/snn/toast';
-import { useStore } from '@/lib/store';
+import { useListFilters } from '@/hooks/use-list-filters';
+import type { Member, PageMeta } from '@/lib/types';
 import { formatDate, membershipStatusLabel } from '@/lib/utils';
 
-const PAGE_SIZE = 12;
+type Props = {
+    items: Member[];
+    pagination: PageMeta;
+    filters: { search: string; status: string; state: string };
+    states: string[];
+};
 
 export default function AdminMembersPage() {
-    const { data } = useStore();
+    const {
+        items: members,
+        pagination,
+        filters,
+        states,
+    } = usePage<Props>().props;
     const toast = useToast();
-    const [search, setSearch] = useState('');
-    const [status, setStatus] = useState('all');
-    const [state, setStateFilter] = useState('all');
-    const [page, setPage] = useState(1);
-
-    const members = useMemo(() => {
-        return data.members
-            .filter(
-                (m) =>
-                    !['pending_approval', 'rejected'].includes(m.status) ||
-                    status === 'pending_approval' ||
-                    status === 'rejected',
-            )
-            .filter((m) => {
-                if (status !== 'all' && m.status !== status) {
-                    return false;
-                }
-
-                if (state !== 'all' && m.state !== state) {
-                    return false;
-                }
-
-                if (search) {
-                    const s = search.toLowerCase();
-
-                    if (
-                        !m.fullName.toLowerCase().includes(s) &&
-                        !m.email.toLowerCase().includes(s) &&
-                        !m.phone.includes(s) &&
-                        (m.membershipNumber === null ||
-                            !String(m.membershipNumber).includes(s))
-                    ) {
-                        return false;
-                    }
-                }
-
-                return true;
-            })
-            .sort(
-                (a, b) =>
-                    (a.membershipNumber ?? 9999) - (b.membershipNumber ?? 9999),
-            );
-    }, [data.members, search, status, state]);
-
-    const totalPages = Math.ceil(members.length / PAGE_SIZE);
-    const paged = members.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-    const states = Array.from(new Set(data.members.map((m) => m.state))).filter(
-        Boolean,
-    );
+    const list = useListFilters('/admin/members', filters);
+    const { search, status, state } = list.values;
 
     const exportCsv = () => {
         const headers = [
@@ -110,7 +74,7 @@ export default function AdminMembersPage() {
     return (
         <AdminPage
             title="Members"
-            description={`${data.members.filter((m) => !['pending_approval', 'rejected'].includes(m.status)).length} active members`}
+            description={`${pagination.total} ${pagination.total === 1 ? 'member' : 'members'}`}
             actions={
                 <>
                     <Button
@@ -138,19 +102,15 @@ export default function AdminMembersPage() {
                         <Input
                             placeholder="Search name, email, phone, or member #..."
                             value={search}
-                            onChange={(e) => {
-                                setSearch(e.target.value);
-                                setPage(1);
-                            }}
+                            onChange={(e) =>
+                                list.update('search', e.target.value, true)
+                            }
                             className="pl-10"
                         />
                     </div>
                     <Select
                         value={status}
-                        onChange={(e) => {
-                            setStatus(e.target.value);
-                            setPage(1);
-                        }}
+                        onChange={(e) => list.update('status', e.target.value)}
                     >
                         <option value="all">All Statuses</option>
                         <option value="eligible">Eligible</option>
@@ -163,10 +123,7 @@ export default function AdminMembersPage() {
                     </Select>
                     <Select
                         value={state}
-                        onChange={(e) => {
-                            setStateFilter(e.target.value);
-                            setPage(1);
-                        }}
+                        onChange={(e) => list.update('state', e.target.value)}
                     >
                         <option value="all">All States</option>
                         {states.map((s) => (
@@ -178,7 +135,7 @@ export default function AdminMembersPage() {
                 </CardContent>
             </Card>
 
-            {paged.length > 0 ? (
+            {members.length > 0 ? (
                 <>
                     <Table
                         headers={[
@@ -191,7 +148,7 @@ export default function AdminMembersPage() {
                             '',
                         ]}
                     >
-                        {paged.map((m) => (
+                        {members.map((m) => (
                             <TableRow key={m.id}>
                                 <TableCell className="font-mono text-xs font-medium text-brand">
                                     {m.membershipNumber
@@ -236,11 +193,11 @@ export default function AdminMembersPage() {
                         ))}
                     </Table>
                     <Pagination
-                        currentPage={page}
-                        totalPages={totalPages}
-                        onPageChange={setPage}
-                        totalItems={members.length}
-                        pageSize={PAGE_SIZE}
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.lastPage}
+                        onPageChange={list.goToPage}
+                        totalItems={pagination.total}
+                        pageSize={pagination.perPage}
                     />
                 </>
             ) : (

@@ -1,5 +1,6 @@
+import { usePage } from '@inertiajs/react';
 import { Search, UserPlus } from 'lucide-react';
-import React, { useState, useMemo } from 'react';
+import React from 'react';
 import { StatusBadge } from '@/components/snn/badge';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
@@ -8,40 +9,21 @@ import { Input, Select } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
 import { Pagination } from '@/components/snn/pagination';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
-import { useStore } from '@/lib/store';
+import { useListFilters } from '@/hooks/use-list-filters';
+import type { Member, PageMeta } from '@/lib/types';
 import { formatDate, membershipStatusLabel } from '@/lib/utils';
 
-const PAGE_SIZE = 10;
+type Props = {
+    items: Member[];
+    pagination: PageMeta;
+    filters: { search: string; status: string };
+};
 
 export default function AdminApplicationsPage() {
-    const { data } = useStore();
-    const [search, setSearch] = useState('');
-    const [status, setStatus] = useState('pending_approval');
-    const [page, setPage] = useState(1);
-
-    const applications = useMemo(() => {
-        return data.members
-            .filter((m) => ['pending_approval', 'rejected'].includes(m.status))
-            .filter((m) => {
-                if (status !== 'all' && m.status !== status) {
-                    return false;
-                }
-
-                if (
-                    search &&
-                    !m.fullName.toLowerCase().includes(search.toLowerCase()) &&
-                    !m.email.toLowerCase().includes(search.toLowerCase())
-                ) {
-                    return false;
-                }
-
-                return true;
-            })
-            .sort((a, b) => b.appliedAt.localeCompare(a.appliedAt));
-    }, [data.members, search, status]);
-
-    const totalPages = Math.ceil(applications.length / PAGE_SIZE);
-    const paged = applications.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const { items, pagination, filters } = usePage<Props>().props;
+    const list = useListFilters('/admin/applications', filters);
+    const search = list.values.search;
+    const status = list.values.status;
 
     return (
         <AdminPage
@@ -64,19 +46,15 @@ export default function AdminApplicationsPage() {
                         <Input
                             placeholder="Search by name or email..."
                             value={search}
-                            onChange={(e) => {
-                                setSearch(e.target.value);
-                                setPage(1);
-                            }}
+                            onChange={(e) =>
+                                list.update('search', e.target.value, true)
+                            }
                             className="pl-10"
                         />
                     </div>
                     <Select
                         value={status}
-                        onChange={(e) => {
-                            setStatus(e.target.value);
-                            setPage(1);
-                        }}
+                        onChange={(e) => list.update('status', e.target.value)}
                         className="sm:w-48"
                     >
                         <option value="all">All Applications</option>
@@ -88,7 +66,7 @@ export default function AdminApplicationsPage() {
                 </CardContent>
             </Card>
 
-            {paged.length > 0 ? (
+            {items.length > 0 ? (
                 <>
                     <Table
                         headers={[
@@ -100,7 +78,7 @@ export default function AdminApplicationsPage() {
                             '',
                         ]}
                     >
-                        {paged.map((m) => (
+                        {items.map((m) => (
                             <TableRow key={m.id}>
                                 <TableCell>
                                     <div className="flex items-center gap-2">
@@ -140,11 +118,11 @@ export default function AdminApplicationsPage() {
                         ))}
                     </Table>
                     <Pagination
-                        currentPage={page}
-                        totalPages={totalPages}
-                        onPageChange={setPage}
-                        totalItems={applications.length}
-                        pageSize={PAGE_SIZE}
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.lastPage}
+                        onPageChange={list.goToPage}
+                        totalItems={pagination.total}
+                        pageSize={pagination.perPage}
                     />
                 </>
             ) : (

@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\FamilyRelationshipEnum;
+use App\Enums\MemberStatusEnum;
+use App\Enums\RoleEnum;
+use App\Models\MemberProfile;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
+
+class MemberRegistrationService
+{
+    /**
+     * Create a membership applicant: the account with the `user` role, its
+     * member profile (pending approval, no membership number yet), next of
+     * kin and the covered family members, all in one transaction.
+     *
+     * @param  array<string, mixed>  $data  validated registration input
+     */
+    public function register(array $data): User
+    {
+        return DB::transaction(function () use ($data): User {
+            $user = User::create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'password' => $data['password'],
+            ]);
+
+            Role::findOrCreate(RoleEnum::USER->value, RoleEnum::USER->guard());
+            $user->assignRole(RoleEnum::USER->value);
+
+            $profile = MemberProfile::create([
+                'user_id' => $user->id,
+                'phone' => $data['phone'],
+                'country' => $data['country'],
+                'state' => $data['state'],
+                'city' => $data['city'],
+                'status' => MemberStatusEnum::PENDING_APPROVAL,
+                'applied_at' => now(),
+                'accepted_privacy_at' => now(),
+                'accepted_terms_at' => now(),
+            ]);
+
+            $profile->nextOfKin()->create([
+                'name' => $data['next_of_kin']['name'],
+                'relationship' => $data['next_of_kin']['relationship'],
+                'phone' => $data['next_of_kin']['phone'],
+            ]);
+
+            $profile->familyMembers()->createMany($this->familyRows($data));
+
+            return $user;
+        });
+    }
+
+    /**
+     * Flatten the submitted family fields into rows, skipping blank names.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<array{relationship: FamilyRelationshipEnum, name: string}>
+     */
+    private function familyRows(array $data): array
+    {
+        $groups = [
+            [FamilyRelationshipEnum::SPOUSE, [$data['spouse'] ?? null]],
+            [FamilyRelationshipEnum::FATHER, [$data['father'] ?? null]],
+            [FamilyRelationshipEnum::MOTHER, [$data['mother'] ?? null]],
+            [FamilyRelationshipEnum::CHILD, $data['children'] ?? []],
+            [FamilyRelationshipEnum::BROTHER, $data['brothers'] ?? []],
+            [FamilyRelationshipEnum::SISTER, $data['sisters'] ?? []],
+        ];
+
+        $rows = [];
+
+        foreach ($groups as [$relationship, $names]) {
+            foreach ($names as $name) {
+                $name = trim((string) $name);
+
+                if ($name !== '') {
+                    $rows[] = ['relationship' => $relationship, 'name' => $name];
+                }
+            }
+        }
+
+        return $rows;
+    }
+}

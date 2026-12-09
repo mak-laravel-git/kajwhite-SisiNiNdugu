@@ -272,6 +272,14 @@ export interface ContactMessage {
     adminReply: string | null;
 }
 
+/** Server-side pagination metadata sent with paginated Inertia lists. */
+export interface PageMeta {
+    currentPage: number;
+    lastPage: number;
+    total: number;
+    perPage: number;
+}
+
 export interface AdminActivity {
     id: string;
     adminId: string;

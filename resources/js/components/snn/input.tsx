@@ -1,10 +1,12 @@
-import { Children, Fragment, isValidElement, useId } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { Children, Fragment, isValidElement, useId, useState } from 'react';
 import type {
     ChangeEvent,
     ComponentProps,
     ReactElement,
     ReactNode,
 } from 'react';
+import { Button } from '@/components/ui/button';
 import { Input as ShadcnInput } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -66,6 +68,8 @@ export function Input({
 }: InputProps) {
     const autoId = useId();
     const inputId = id ?? autoId;
+    const [passwordVisible, setPasswordVisible] = useState(false);
+    const isPassword = props.type === 'password';
 
     return (
         <FieldShell
@@ -88,10 +92,31 @@ export function Input({
                     className={cn(
                         'h-10 bg-white px-3.5',
                         leftIcon && 'pl-10',
+                        isPassword && 'pr-10',
                         className,
                     )}
                     {...props}
+                    type={isPassword && passwordVisible ? 'text' : props.type}
                 />
+                {isPassword && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setPasswordVisible((v) => !v)}
+                        className="absolute inset-y-0 right-0 h-full w-10 rounded-l-none text-ink/50 hover:bg-transparent hover:text-ink"
+                        aria-label={
+                            passwordVisible ? 'Hide password' : 'Show password'
+                        }
+                        tabIndex={-1}
+                    >
+                        {passwordVisible ? (
+                            <EyeOff className="size-4" />
+                        ) : (
+                            <Eye className="size-4" />
+                        )}
+                    </Button>
+                )}
             </div>
         </FieldShell>
     );

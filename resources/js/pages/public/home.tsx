@@ -17,7 +17,7 @@ import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
 import { useStore } from '@/lib/store';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, LOGO_SRC } from '@/lib/utils';
 
 export default function HomePage() {
     const { data } = useStore();
@@ -118,12 +118,13 @@ export default function HomePage() {
                         </div>
                         <div className="hidden justify-center lg:flex">
                             <div className="relative">
-                                <div className="flex h-72 w-72 items-center justify-center rounded-full border border-white/20 bg-white/10 backdrop-blur-sm">
+                                <div className="flex h-72 w-72 items-center justify-center rounded-3xl border border-white/20 bg-white p-6 shadow-xl">
                                     <Image
-                                        src="/logo.svg"
-                                        alt="SNN emblem"
-                                        width={200}
-                                        height={200}
+                                        src={LOGO_SRC}
+                                        alt="Sisi Ni Ndugu logo"
+                                        width={240}
+                                        height={160}
+                                        className="h-auto w-full"
                                     />
                                 </div>
                                 <div className="absolute -right-4 -bottom-4 max-w-[200px] rounded-lg bg-white p-4 text-brand shadow-xl">
@@ -380,11 +381,11 @@ export default function HomePage() {
                         <Card>
                             <CardContent className="p-8">
                                 <Image
-                                    src="/logo.svg"
-                                    alt="SNN logo"
-                                    width={80}
-                                    height={80}
-                                    className="mb-4"
+                                    src={LOGO_SRC}
+                                    alt="Sisi Ni Ndugu logo"
+                                    width={144}
+                                    height={96}
+                                    className="mb-4 h-24 w-auto"
                                 />
                                 <h3 className="mb-2 text-xl font-semibold text-brand">
                                     Sisi Ni Ndugu

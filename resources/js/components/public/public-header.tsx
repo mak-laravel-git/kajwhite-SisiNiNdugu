@@ -4,7 +4,7 @@ import { Button, ButtonLink } from '@/components/snn/button';
 import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
 import { usePathname } from '@/components/snn/navigation';
-import { cn } from '@/lib/utils';
+import { cn, LOGO_SRC } from '@/lib/utils';
 
 const NAV_LINKS = [
     { label: 'Home', href: '/' },
@@ -35,19 +35,12 @@ export function PublicHeader() {
                         className="flex flex-shrink-0 items-center gap-2"
                     >
                         <Image
-                            src="/logo.svg"
+                            src={LOGO_SRC}
                             alt="Sisi Ni Ndugu logo"
-                            width={40}
-                            height={40}
+                            width={84}
+                            height={56}
+                            className="h-14 w-auto"
                         />
-                        <div className="hidden sm:block">
-                            <p className="text-base leading-tight font-bold text-brand">
-                                Sisi Ni Ndugu
-                            </p>
-                            <p className="hidden text-[10px] tracking-wider text-gold-dark xl:block">
-                                UMOJA WETU NDIO UDUGU WETU
-                            </p>
-                        </div>
                     </Link>
 
                     <nav

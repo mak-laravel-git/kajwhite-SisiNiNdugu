@@ -2,6 +2,7 @@ import { Mail, Phone, MessageCircle } from 'lucide-react';
 import React from 'react';
 import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
+import { LOGO_SRC } from '@/lib/utils';
 
 export function PublicFooter() {
     return (
@@ -10,23 +11,14 @@ export function PublicFooter() {
                 <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
                     {/* Logo + description */}
                     <div>
-                        <div className="mb-3 flex items-center gap-2">
-                            <div className="rounded-full bg-white p-1">
-                                <Image
-                                    src="/logo.svg"
-                                    alt="SNN logo"
-                                    width={40}
-                                    height={40}
-                                />
-                            </div>
-                            <div>
-                                <p className="text-base font-bold">
-                                    Sisi Ni Ndugu
-                                </p>
-                                <p className="text-[10px] tracking-wider text-gold">
-                                    UMOJA WETU NDIO UDUGU WETU
-                                </p>
-                            </div>
+                        <div className="mb-3 inline-block rounded-lg bg-white p-2">
+                            <Image
+                                src={LOGO_SRC}
+                                alt="Sisi Ni Ndugu logo"
+                                width={96}
+                                height={64}
+                                className="h-16 w-auto"
+                            />
                         </div>
                         <p className="text-sm leading-relaxed text-ivory/70">
                             A Tanzanian community-based bereavement support

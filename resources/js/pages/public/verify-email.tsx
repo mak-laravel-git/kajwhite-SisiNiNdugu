@@ -6,6 +6,7 @@ import Image from '@/components/snn/image';
 import { Input } from '@/components/snn/input';
 import Link from '@/components/snn/link';
 import { useToast } from '@/components/snn/toast';
+import { LOGO_SRC } from '@/lib/utils';
 
 export default function VerifyEmailPage() {
     const toast = useToast();
@@ -29,11 +30,11 @@ export default function VerifyEmailPage() {
                 <CardContent className="p-8">
                     <div className="mb-6 text-center">
                         <Image
-                            src="/logo.svg"
+                            src={LOGO_SRC}
                             alt="SNN"
-                            width={56}
+                            width={84}
                             height={56}
-                            className="mx-auto mb-3"
+                            className="mx-auto mb-3 h-16 w-auto"
                         />
                         <MailCheck className="mx-auto mb-2 h-10 w-10 text-gold" />
                         <h1 className="text-xl font-bold text-brand">

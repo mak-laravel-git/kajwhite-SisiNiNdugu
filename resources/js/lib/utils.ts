@@ -3,6 +3,9 @@ import { clsx } from 'clsx';
 import type { ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
+/** Official Sisi Ni Ndugu logo (landscape 3:2, includes wordmark and tagline). */
+export const LOGO_SRC = '/images/logo/logo.png';
+
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
 }

@@ -13,7 +13,7 @@ import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
 import { useAuth } from '@/lib/auth';
 import { useStore } from '@/lib/store';
-import { membershipStatusLabel, formatDate } from '@/lib/utils';
+import { membershipStatusLabel, formatDate, LOGO_SRC } from '@/lib/utils';
 
 export default function ApplicationStatusPage() {
     const { user } = useAuth();
@@ -28,14 +28,12 @@ export default function ApplicationStatusPage() {
                 <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4">
                     <Link href="/" className="flex items-center gap-2">
                         <Image
-                            src="/logo.svg"
-                            alt="SNN"
-                            width={32}
-                            height={32}
+                            src={LOGO_SRC}
+                            alt="Sisi Ni Ndugu"
+                            width={84}
+                            height={56}
+                            className="h-14 w-auto"
                         />
-                        <span className="font-bold text-brand">
-                            Sisi Ni Ndugu
-                        </span>
                     </Link>
                     <Link
                         href="/login"

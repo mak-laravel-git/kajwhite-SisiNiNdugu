@@ -7,7 +7,7 @@ import { useParams } from '@/components/snn/navigation';
 import { AdminPage } from '@/components/snn/page';
 import { useToast } from '@/components/snn/toast';
 import { useStore } from '@/lib/store';
-import { formatDate, formatCurrency } from '@/lib/utils';
+import { formatDate, formatCurrency, LOGO_SRC } from '@/lib/utils';
 
 export default function AdminReceiptDetailPage() {
     const params = useParams();
@@ -69,10 +69,11 @@ export default function AdminReceiptDetailPage() {
                         <div className="flex items-center justify-between border-b border-sage pb-6">
                             <div className="flex items-center gap-3">
                                 <Image
-                                    src="/logo.svg"
-                                    alt="SNN"
-                                    width={48}
-                                    height={48}
+                                    src={LOGO_SRC}
+                                    alt="Sisi Ni Ndugu"
+                                    width={96}
+                                    height={64}
+                                    className="h-16 w-auto"
                                 />
                                 <div>
                                     <p className="text-lg font-bold text-brand">

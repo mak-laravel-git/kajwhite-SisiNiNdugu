@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import { Button, ButtonLink } from '@/components/snn/button';
 import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
+import { usePathname } from '@/components/snn/navigation';
+import { cn, LOGO_SRC } from '@/lib/utils';
 
 const NAV_LINKS = [
     { label: 'Home', href: '/' },
@@ -14,8 +16,15 @@ const NAV_LINKS = [
     { label: 'Contact Us', href: '/contact' },
 ];
 
+function isActive(pathname: string, href: string): boolean {
+    return href === '/'
+        ? pathname === '/'
+        : pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function PublicHeader() {
     const [open, setOpen] = useState(false);
+    const pathname = usePathname();
 
     return (
         <header className="sticky top-0 z-40 border-b border-sage/70 bg-white">
@@ -26,49 +35,55 @@ export function PublicHeader() {
                         className="flex flex-shrink-0 items-center gap-2"
                     >
                         <Image
-                            src="/logo.svg"
+                            src={LOGO_SRC}
                             alt="Sisi Ni Ndugu logo"
-                            width={40}
-                            height={40}
+                            width={84}
+                            height={56}
+                            className="h-14 w-auto"
                         />
-                        <div className="hidden sm:block">
-                            <p className="text-base leading-tight font-bold text-brand">
-                                Sisi Ni Ndugu
-                            </p>
-                            <p className="text-[10px] tracking-wider text-gold-dark">
-                                UMOJA WETU NDIO UDUGU WETU
-                            </p>
-                        </div>
                     </Link>
 
                     <nav
-                        className="hidden items-center gap-1 lg:flex"
+                        className="hidden items-center gap-0.5 lg:flex xl:gap-1"
                         aria-label="Main navigation"
                     >
                         {NAV_LINKS.map((link) => (
                             <Link
                                 key={link.href}
                                 href={link.href}
-                                className="rounded-md px-3 py-2 text-sm font-medium text-ink/80 transition-colors hover:bg-sage/50 hover:text-brand"
+                                aria-current={
+                                    isActive(pathname, link.href)
+                                        ? 'page'
+                                        : undefined
+                                }
+                                className={cn(
+                                    'relative rounded-md px-2 py-2 text-sm font-medium whitespace-nowrap text-ink/80 transition-colors hover:bg-sage/50 hover:text-brand xl:px-3',
+                                    isActive(pathname, link.href) &&
+                                        'bg-sage font-semibold text-brand after:absolute after:inset-x-2 after:-bottom-[9px] after:h-0.5 after:rounded-full after:bg-gold',
+                                )}
                             >
                                 {link.label}
                             </Link>
                         ))}
                     </nav>
 
-                    <div className="hidden items-center gap-2 lg:flex">
+                    <div className="hidden flex-shrink-0 items-center gap-2 whitespace-nowrap lg:flex">
                         <ButtonLink
                             href="/login"
                             variant="outline"
                             size="sm"
                             leftIcon={<LogIn className="h-4 w-4" />}
                         >
-                            Member Login
+                            <span className="xl:hidden">Login</span>
+                            <span className="hidden xl:inline">
+                                Member Login
+                            </span>
                         </ButtonLink>
                         <ButtonLink
                             href="/register"
                             variant="primary"
                             size="sm"
+                            className="whitespace-nowrap"
                         >
                             Become a Member
                         </ButtonLink>
@@ -102,7 +117,16 @@ export function PublicHeader() {
                             <Link
                                 key={link.href}
                                 href={link.href}
-                                className="block rounded-md px-3 py-2 text-sm font-medium text-ink/80 hover:bg-sage/50 hover:text-brand"
+                                aria-current={
+                                    isActive(pathname, link.href)
+                                        ? 'page'
+                                        : undefined
+                                }
+                                className={cn(
+                                    'block rounded-md border-l-2 border-transparent px-3 py-2 text-sm font-medium text-ink/80 hover:bg-sage/50 hover:text-brand',
+                                    isActive(pathname, link.href) &&
+                                        'border-gold bg-sage font-semibold text-brand',
+                                )}
                                 onClick={() => setOpen(false)}
                             >
                                 {link.label}

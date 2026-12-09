@@ -1,8 +1,19 @@
-import { Heart, Eye, Scale, Users, ShieldCheck, HandHeart } from 'lucide-react';
+import {
+    ArrowRight,
+    Heart,
+    Eye,
+    Scale,
+    Users,
+    ShieldCheck,
+    HandHeart,
+} from 'lucide-react';
 import React from 'react';
 import { PublicLayout } from '@/components/public/public-layout';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
+import Link from '@/components/snn/link';
+import { founders } from '@/data/founders';
+import { LOGO_SRC } from '@/lib/utils';
 
 export default function AboutPage() {
     const values = [
@@ -43,11 +54,11 @@ export default function AboutPage() {
             <section className="bg-brand py-16 text-white md:py-20">
                 <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
                     <Image
-                        src="/logo.svg"
+                        src={LOGO_SRC}
                         alt="SNN logo"
-                        width={80}
+                        width={120}
                         height={80}
-                        className="mx-auto mb-4"
+                        className="mx-auto mb-4 h-20 w-auto rounded-lg bg-white p-2"
                     />
                     <p className="text-sm font-semibold tracking-wider text-gold uppercase">
                         About Us
@@ -151,40 +162,34 @@ export default function AboutPage() {
                         </h2>
                     </div>
                     <div className="mx-auto grid max-w-3xl gap-6 sm:grid-cols-2">
-                        <Card>
-                            <CardContent className="text-center">
-                                <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-brand text-2xl font-bold text-white">
-                                    KG
-                                </div>
-                                <h3 className="text-lg font-semibold text-brand">
-                                    Khadija Gibson-White
-                                </h3>
-                                <p className="text-sm text-gold-dark">
-                                    Co-Founder
-                                </p>
-                                <p className="mt-3 text-sm text-ink/60 italic">
-                                    Biography pending. Official biography will
-                                    be added once provided.
-                                </p>
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardContent className="text-center">
-                                <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-brand text-2xl font-bold text-white">
-                                    ON
-                                </div>
-                                <h3 className="text-lg font-semibold text-brand">
-                                    Omby Nyongole
-                                </h3>
-                                <p className="text-sm text-gold-dark">
-                                    Co-Founder
-                                </p>
-                                <p className="mt-3 text-sm text-ink/60 italic">
-                                    Biography and photograph pending. Official
-                                    information will be added once provided.
-                                </p>
-                            </CardContent>
-                        </Card>
+                        {founders.map((founder) => (
+                            <Link
+                                key={founder.slug}
+                                href={`/about/founders/${founder.slug}`}
+                                className="group block rounded-lg focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none"
+                            >
+                                <Card className="h-full transition-shadow group-hover:shadow-md">
+                                    <CardContent className="text-center">
+                                        <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-brand text-2xl font-bold text-white">
+                                            {founder.initials}
+                                        </div>
+                                        <h3 className="text-lg font-semibold text-brand">
+                                            {founder.name}
+                                        </h3>
+                                        <p className="text-sm text-gold-dark">
+                                            {founder.role}
+                                        </p>
+                                        <p className="mt-3 line-clamp-3 text-sm text-ink/70">
+                                            {founder.bio[0]}
+                                        </p>
+                                        <p className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand group-hover:underline">
+                                            View profile{' '}
+                                            <ArrowRight className="h-4 w-4" />
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                            </Link>
+                        ))}
                     </div>
                     <p className="mx-auto mt-6 max-w-2xl text-center text-xs text-ink/50">
                         Founder biographies and photographs are pending official

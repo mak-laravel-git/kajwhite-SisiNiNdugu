@@ -329,7 +329,7 @@ export default function AdminClaimDetailPage() {
                                 </p>
                                 <ButtonLink
                                     href={`/admin/campaigns/${campaign.id}`}
-                                    className="mt-1"
+                                    className="mt-1 h-auto max-w-full text-left whitespace-normal"
                                 >
                                     {campaign.title}
                                 </ButtonLink>

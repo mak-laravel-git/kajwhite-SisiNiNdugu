@@ -1,6 +1,5 @@
 import { Link } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
-import AppLogoIcon from '@/components/app-logo-icon';
 import {
     Card,
     CardContent,
@@ -8,6 +7,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { LOGO_SRC } from '@/lib/utils';
 import { home } from '@/routes';
 
 export default function AuthCardLayout({
@@ -26,8 +26,12 @@ export default function AuthCardLayout({
                     href={home()}
                     className="flex items-center gap-2 self-center font-medium"
                 >
-                    <div className="flex h-9 w-9 items-center justify-center">
-                        <AppLogoIcon className="size-9 fill-current text-black dark:text-white" />
+                    <div className="rounded-lg bg-white p-2">
+                        <img
+                            src={LOGO_SRC}
+                            alt="Sisi Ni Ndugu"
+                            className="h-16 w-auto"
+                        />
                     </div>
                 </Link>
 

@@ -6,6 +6,7 @@ import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
 import { useRouter } from '@/components/snn/navigation';
 import { useAuth } from '@/lib/auth';
+import { LOGO_SRC } from '@/lib/utils';
 
 export default function RegistrationSuccessPage() {
     const router = useRouter();
@@ -34,11 +35,11 @@ export default function RegistrationSuccessPage() {
                         <CheckCircle2 className="h-9 w-9 text-success" />
                     </div>
                     <Image
-                        src="/logo.svg"
+                        src={LOGO_SRC}
                         alt="SNN"
-                        width={60}
+                        width={90}
                         height={60}
-                        className="mx-auto mb-3"
+                        className="mx-auto mb-3 h-16 w-auto"
                     />
                     <h1 className="text-2xl font-bold text-brand">
                         Application Submitted!

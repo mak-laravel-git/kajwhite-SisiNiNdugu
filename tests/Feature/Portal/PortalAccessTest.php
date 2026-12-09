@@ -131,7 +131,7 @@ test('every portal and public route points at an existing page component', funct
 
 test('public pages are reachable by guests', function (string $uri) {
     $this->get($uri)->assertOk();
-})->with(['/', '/about', '/membership', '/campaigns', '/campaigns/c-001', '/announcements', '/announcements/a-001', '/testimonials', '/faq', '/contact', '/privacy-policy', '/terms-and-conditions', '/application-status', '/registration-success', '/verify-email', '/activate-account']);
+})->with(['/', '/about', '/membership', '/campaigns', '/campaigns/c-001', '/about/founders/khadija-gibson-white', '/about/founders/omby-nyongole', '/announcements', '/announcements/a-001', '/testimonials', '/faq', '/contact', '/privacy-policy', '/terms-and-conditions', '/application-status', '/registration-success', '/verify-email', '/activate-account']);
 
 test('forbidden and missing pages render the Inertia error page', function () {
     $this->actingAs(userWithRoles(RoleEnum::USER))
@@ -154,6 +154,7 @@ test('detail pages render their component with the id prop', function (string $u
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component($component)->where('id', 'x-1'));
 })->with([
+    'public founder' => ['/about/founders/x-1', 'public/founders/show', null],
     'public campaign' => ['/campaigns/x-1', 'public/campaigns/show', null],
     'member receipt' => ['/member/receipts/x-1', 'member/receipts/show', RoleEnum::USER],
     'admin member edit' => ['/admin/members/x-1/edit', 'admin/members/edit', RoleEnum::ADMIN],

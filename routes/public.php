@@ -26,5 +26,6 @@ Route::inertia('registration-success', 'public/registration-success')->name('pub
 Route::inertia('terms-and-conditions', 'public/terms-and-conditions')->name('public.terms-and-conditions');
 Route::inertia('testimonials', 'public/testimonials')->name('public.testimonials');
 Route::inertia('verify-email', 'public/verify-email')->name('public.verify-email');
+Route::get('about/founders/{id}', PortalPageController::class)->defaults('component', 'public/founders/show')->name('public.founders.show');
 Route::get('announcements/{id}', PortalPageController::class)->defaults('component', 'public/announcements/show')->name('public.announcements.show');
 Route::get('campaigns/{id}', PortalPageController::class)->defaults('component', 'public/campaigns/show')->name('public.campaigns.show');

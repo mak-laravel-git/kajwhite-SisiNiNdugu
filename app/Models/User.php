@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\GuardEnum;
+use App\Enums\PortalEnum;
 use App\Enums\RoleEnum;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -32,6 +33,21 @@ class User extends Authenticatable
     public function isSuperAdmin(): bool
     {
         return $this->hasRole(RoleEnum::SUPER_ADMIN->value);
+    }
+
+    /**
+     * The dashboard portal this account belongs to. Admin wins when the
+     * account holds roles from both portals, so each user has exactly one.
+     */
+    public function portal(): ?PortalEnum
+    {
+        $portals = $this->getRoleNames()
+            ->map(fn (string $role): ?PortalEnum => RoleEnum::tryFrom($role)?->portal())
+            ->filter();
+
+        return $portals->contains(PortalEnum::ADMIN)
+            ? PortalEnum::ADMIN
+            : $portals->first();
     }
 
     /**

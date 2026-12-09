@@ -9,9 +9,42 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        var(--font-source-sans-3, 'Source Sans 3'), ui-sans-serif, system-ui,
+        sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
+    --font-heading:
+        var(--font-dm-sans, 'DM Sans'), ui-sans-serif, system-ui, sans-serif;
+
+    /* SNN brand palette (SNN_MASTER_CONTEXT.md section 4) */
+    --color-brand: #173f3b;
+    --color-brand-50: #f3f8f7;
+    --color-brand-100: #d9e8e5;
+    --color-brand-200: #b3d0cb;
+    --color-brand-300: #7faea6;
+    --color-brand-400: #4d837b;
+    --color-brand-500: #2f5f59;
+    --color-brand-600: #173f3b;
+    --color-brand-700: #122f2c;
+    --color-brand-800: #0d2321;
+    --color-brand-900: #081816;
+    --color-ivory: #faf8f4;
+    --color-ink: #252b29;
+    --color-sage: #e7efeb;
+    --color-gold: #b58a4b;
+    --color-gold-light: #d4b074;
+    --color-gold-dark: #8c6a37;
+    --color-success: #2f6b3e;
+    --color-success-soft: #e3f0e6;
+    --color-warning: #b58322;
+    --color-warning-soft: #f8efd9;
+    --color-error: #9b2c2c;
+    --color-error-soft: #f7e3e3;
+    --color-pending: #6b5b2e;
+    --color-pending-soft: #f0ead8;
+    --color-overdue: #9b2c2c;
+    --color-overdue-soft: #f7e3e3;
+    --color-info: #2b5c8a;
+    --color-info-soft: #dde8f3;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -62,39 +95,39 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --background: #faf8f4;
+    --foreground: #252b29;
+    --card: #ffffff;
+    --card-foreground: #252b29;
+    --popover: #ffffff;
+    --popover-foreground: #252b29;
+    --primary: #173f3b;
+    --primary-foreground: #ffffff;
+    --secondary: #e7efeb;
+    --secondary-foreground: #173f3b;
+    --muted: #eef3f0;
+    --muted-foreground: #5c6663;
+    --accent: #e7efeb;
+    --accent-foreground: #173f3b;
+    --destructive: #9b2c2c;
+    --destructive-foreground: #ffffff;
+    --border: #dbe5e0;
+    --input: #cfdbd6;
+    --ring: #173f3b;
+    --chart-1: #173f3b;
+    --chart-2: #b58a4b;
+    --chart-3: #2b5c8a;
+    --chart-4: #2f6b3e;
+    --chart-5: #9b2c2c;
+    --sidebar: #173f3b;
+    --sidebar-foreground: #faf8f4;
+    --sidebar-primary: #b58a4b;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #2f5f59;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #2f5f59;
+    --sidebar-ring: #b58a4b;
+    --radius: 0.5rem;
 }
 
 .dark {
@@ -138,7 +171,17 @@
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background font-sans text-foreground antialiased;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        font-family: var(--font-heading);
+        letter-spacing: -0.01em;
     }
 
     button:not(:disabled),
@@ -162,4 +205,31 @@
     [role='button'][aria-disabled='true'] {
         cursor: not-allowed;
     }
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    body {
+        background: white !important;
+    }
+    .print-area {
+        box-shadow: none !important;
+        border: none !important;
+    }
+}
+
+@keyframes snn-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.animate-fade-in {
+    animation: snn-fade-in 0.3s ease-out;
 }

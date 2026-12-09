@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 56" width="240" height="56">
+  <circle cx="28" cy="28" r="24" fill="#173F3B"/>
+  <circle cx="28" cy="28" r="20" fill="none" stroke="#B58A4B" stroke-width="1.2"/>
+  <text x="28" y="32" text-anchor="middle" font-family="'DM Sans', sans-serif" font-size="13" font-weight="700" fill="#FAF8F4" letter-spacing="0.5">SNN</text>
+  <text x="62" y="24" font-family="'DM Sans', sans-serif" font-size="16" font-weight="700" fill="#173F3B">Sisi Ni Ndugu</text>
+  <text x="62" y="40" font-family="'DM Sans', sans-serif" font-size="9" fill="#B58A4B" letter-spacing="1.2">UMOJA WETU NDIO UDUGU WETU</text>
+</svg>

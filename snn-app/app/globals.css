@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand colors */
+  --color-brand: #173f3b;
+  --color-brand-50: #f3f8f7;
+  --color-brand-100: #d9e8e5;
+  --color-brand-200: #b3d0cb;
+  --color-brand-300: #7faea6;
+  --color-brand-400: #4d837b;
+  --color-brand-500: #2f5f59;
+  --color-brand-600: #173f3b;
+  --color-brand-700: #122f2c;
+  --color-brand-800: #0d2321;
+  --color-brand-900: #081816;
+
+  --color-ivory: #faf8f4;
+  --color-card: #ffffff;
+  --color-ink: #252b29;
+  --color-sage: #e7efeb;
+  --color-gold: #b58a4b;
+  --color-gold-light: #d4b074;
+  --color-gold-dark: #8c6a37;
+
+  /* Semantic status colors */
+  --color-success: #2f6b3e;
+  --color-success-soft: #e3f0e6;
+  --color-warning: #b58322;
+  --color-warning-soft: #f8efd9;
+  --color-error: #9b2c2c;
+  --color-error-soft: #f7e3e3;
+  --color-pending: #6b5b2e;
+  --color-pending-soft: #f0ead8;
+  --color-overdue: #9b2c2c;
+  --color-overdue-soft: #f7e3e3;
+  --color-info: #2b5c8a;
+  --color-info-soft: #dde8f3;
+
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --radius: 0.5rem;
+}
+
+:root {
+  --background: #faf8f4;
+  --foreground: #252b29;
+}
+
+* {
+  border-color: var(--color-sage);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-sans);
+  color: var(--color-brand);
+  letter-spacing: -0.01em;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cdd8d4;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a9b8b3;
+}
+
+/* Focus visible */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* Print styles for receipts */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+  }
+  .print-area {
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
+
+@keyframes snn-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: snn-fade-in 0.3s ease-out;
+}
+
+@keyframes snn-slide-in {
+  from { opacity: 0; transform: translateX(100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.animate-slide-in {
+  animation: snn-slide-in 0.25s ease-out;
+}

@@ -21,6 +21,19 @@ enum RoleEnum: string
     }
 
     // -------------------------------------------------------------------------
+    // portal() — which dashboard portal this role signs in to, or null when
+    // the role belongs to none (starter demo roles fall back to /dashboard).
+    // -------------------------------------------------------------------------
+    public function portal(): ?PortalEnum
+    {
+        return match ($this) {
+            self::SUPER_ADMIN, self::ADMIN => PortalEnum::ADMIN,
+            self::USER => PortalEnum::MEMBER,
+            self::EDITOR, self::AUTHOR, self::VIEWER => null,
+        };
+    }
+
+    // -------------------------------------------------------------------------
     // permissions() — which Permissions cases this role receives.
     //
     // super-admin returns [] intentionally — Gate::before grants everything.

@@ -1,0 +1,132 @@
+import {
+    AlertCircle,
+    BadgeCheck,
+    Bell,
+    DollarSign,
+    FileText,
+    Gift,
+    HeartHandshake,
+    LayoutDashboard,
+    Megaphone,
+    MessageSquare,
+    Receipt,
+    Settings,
+    Shield,
+    User,
+    Users,
+    Wallet,
+} from 'lucide-react';
+import type { NavNode } from '@/components/navigation';
+
+export interface NavGroup {
+    label: string;
+    items: NavNode[];
+}
+
+/** Member portal navigation (SNN_MASTER_CONTEXT.md section 13). */
+export const memberNav: NavGroup[] = [
+    {
+        label: 'Overview',
+        items: [
+            {
+                title: 'Dashboard',
+                href: '/member/dashboard',
+                icon: LayoutDashboard,
+            },
+        ],
+    },
+    {
+        label: 'My Membership',
+        items: [
+            { title: 'My Profile', href: '/member/profile', icon: User },
+            {
+                title: 'Family Information',
+                href: '/member/family',
+                icon: Users,
+            },
+            {
+                title: 'Next of Kin',
+                href: '/member/next-of-kin',
+                icon: HeartHandshake,
+            },
+            {
+                title: 'Membership Status',
+                href: '/member/membership',
+                icon: BadgeCheck,
+            },
+            {
+                title: 'Joining Fee',
+                href: '/member/joining-fee',
+                icon: DollarSign,
+            },
+        ],
+    },
+    {
+        label: 'Contributions',
+        items: [
+            {
+                title: 'Bereavement Campaigns',
+                href: '/member/campaigns',
+                icon: Megaphone,
+            },
+            {
+                title: 'My Contributions',
+                href: '/member/contributions',
+                icon: Wallet,
+            },
+            {
+                title: 'Outstanding Contributions',
+                href: '/member/outstanding',
+                icon: AlertCircle,
+            },
+            {
+                title: 'Payment History',
+                href: '/member/payment-history',
+                icon: Receipt,
+            },
+            { title: 'Receipts', href: '/member/receipts', icon: FileText },
+        ],
+    },
+    {
+        label: 'Support',
+        items: [
+            { title: 'Bereavement Claims', href: '/member/claims', icon: Gift },
+            {
+                title: 'Fund Distribution',
+                href: '/member/distributions',
+                icon: DollarSign,
+            },
+        ],
+    },
+    {
+        label: 'Community',
+        items: [
+            {
+                title: 'Announcements',
+                href: '/member/announcements',
+                icon: Megaphone,
+            },
+            {
+                title: 'Testimonials',
+                href: '/member/testimonials',
+                icon: MessageSquare,
+            },
+            {
+                title: 'Notifications',
+                href: '/member/notifications',
+                icon: Bell,
+            },
+        ],
+    },
+    {
+        label: 'Account',
+        items: [
+            {
+                title: 'Account Settings',
+                href: '/member/settings',
+                icon: Settings,
+            },
+            { title: 'Security', href: '/member/security', icon: Shield },
+        ],
+    },
+];

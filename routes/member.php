@@ -1,0 +1,45 @@
+<?php
+
+use App\Http\Controllers\PortalPageController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Member portal
+|--------------------------------------------------------------------------
+| Reachable only by accounts whose portal is "member" (the `user` role).
+| Admins and super-admins receive a 403 on every URL below.
+| UI-only phase: pages render fixture data; detail pages receive the `id` URL
+| parameter via PortalPageController.
+*/
+
+Route::middleware(['auth', 'verified', 'portal:member'])
+    ->prefix('member')
+    ->name('member.')
+    ->group(function () {
+        Route::inertia('announcements', 'member/announcements/index')->name('announcements.index');
+        Route::inertia('campaigns', 'member/campaigns/index')->name('campaigns.index');
+        Route::inertia('claims', 'member/claims/index')->name('claims.index');
+        Route::inertia('claims/create', 'member/claims/create')->name('claims.create');
+        Route::inertia('contributions', 'member/contributions')->name('contributions');
+        Route::inertia('dashboard', 'member/dashboard')->name('dashboard');
+        Route::inertia('distributions', 'member/distributions/index')->name('distributions.index');
+        Route::inertia('family', 'member/family')->name('family');
+        Route::inertia('joining-fee', 'member/joining-fee')->name('joining-fee');
+        Route::inertia('membership', 'member/membership')->name('membership');
+        Route::inertia('next-of-kin', 'member/next-of-kin')->name('next-of-kin');
+        Route::inertia('notifications', 'member/notifications')->name('notifications');
+        Route::inertia('outstanding', 'member/outstanding')->name('outstanding');
+        Route::inertia('payment-history', 'member/payment-history')->name('payment-history');
+        Route::inertia('profile', 'member/profile')->name('profile');
+        Route::inertia('receipts', 'member/receipts/index')->name('receipts.index');
+        Route::inertia('security', 'member/security')->name('security');
+        Route::inertia('settings', 'member/settings')->name('settings');
+        Route::inertia('testimonials', 'member/testimonials/index')->name('testimonials.index');
+        Route::inertia('testimonials/create', 'member/testimonials/create')->name('testimonials.create');
+        Route::get('announcements/{id}', PortalPageController::class)->defaults('component', 'member/announcements/show')->name('announcements.show');
+        Route::get('campaigns/{id}', PortalPageController::class)->defaults('component', 'member/campaigns/show')->name('campaigns.show');
+        Route::get('claims/{id}', PortalPageController::class)->defaults('component', 'member/claims/show')->name('claims.show');
+        Route::get('distributions/{id}', PortalPageController::class)->defaults('component', 'member/distributions/show')->name('distributions.show');
+        Route::get('receipts/{id}', PortalPageController::class)->defaults('component', 'member/receipts/show')->name('receipts.show');
+    });

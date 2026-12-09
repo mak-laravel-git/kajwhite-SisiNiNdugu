@@ -1,0 +1,30 @@
+<?php
+
+use App\Http\Controllers\PortalPageController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Public website
+|--------------------------------------------------------------------------
+| Open to everyone (guests and signed-in users). Login / registration /
+| password reset keep their existing Fortify routes.
+*/
+
+Route::inertia('/', 'public/home')->name('home');
+
+Route::inertia('about', 'public/about')->name('public.about');
+Route::inertia('activate-account', 'public/activate-account')->name('public.activate-account');
+Route::inertia('announcements', 'public/announcements/index')->name('public.announcements.index');
+Route::inertia('application-status', 'public/application-status')->name('public.application-status');
+Route::inertia('campaigns', 'public/campaigns/index')->name('public.campaigns.index');
+Route::inertia('contact', 'public/contact')->name('public.contact');
+Route::inertia('faq', 'public/faq')->name('public.faq');
+Route::inertia('membership', 'public/membership')->name('public.membership');
+Route::inertia('privacy-policy', 'public/privacy-policy')->name('public.privacy-policy');
+Route::inertia('registration-success', 'public/registration-success')->name('public.registration-success');
+Route::inertia('terms-and-conditions', 'public/terms-and-conditions')->name('public.terms-and-conditions');
+Route::inertia('testimonials', 'public/testimonials')->name('public.testimonials');
+Route::inertia('verify-email', 'public/verify-email')->name('public.verify-email');
+Route::get('announcements/{id}', PortalPageController::class)->defaults('component', 'public/announcements/show')->name('public.announcements.show');
+Route::get('campaigns/{id}', PortalPageController::class)->defaults('component', 'public/campaigns/show')->name('public.campaigns.show');

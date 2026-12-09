@@ -1,0 +1,84 @@
+<?php
+
+use App\Http\Controllers\PortalPageController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Admin portal
+|--------------------------------------------------------------------------
+| Reachable only by accounts whose portal is "admin" (`admin` / `super-admin`).
+| Members receive a 403 on every URL below.
+| UI-only phase: pages render fixture data; detail pages receive the `id` URL
+| parameter via PortalPageController.
+*/
+
+Route::middleware(['auth', 'verified', 'portal:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::inertia('administrative-fees', 'admin/administrative-fees')->name('administrative-fees');
+        Route::inertia('announcements', 'admin/announcements/index')->name('announcements.index');
+        Route::inertia('announcements/create', 'admin/announcements/create')->name('announcements.create');
+        Route::inertia('applications', 'admin/applications/index')->name('applications.index');
+        Route::inertia('campaigns', 'admin/campaigns/index')->name('campaigns.index');
+        Route::inertia('campaigns/create', 'admin/campaigns/create')->name('campaigns.create');
+        Route::inertia('claims', 'admin/claims/index')->name('claims.index');
+        Route::inertia('claims/create', 'admin/claims/create')->name('claims.create');
+        Route::inertia('contact-messages', 'admin/contact-messages/index')->name('contact-messages.index');
+        Route::inertia('contributions', 'admin/contributions/index')->name('contributions.index');
+        Route::inertia('dashboard', 'admin/dashboard')->name('dashboard');
+        Route::inertia('data-import', 'admin/data-import/index')->name('data-import.index');
+        Route::inertia('data-import/history', 'admin/data-import/history')->name('data-import.history');
+        Route::inertia('distributions', 'admin/distributions/index')->name('distributions.index');
+        Route::inertia('distributions/create', 'admin/distributions/create')->name('distributions.create');
+        Route::inertia('email-notifications', 'admin/email-notifications/index')->name('email-notifications.index');
+        Route::inertia('email-notifications/compose', 'admin/email-notifications/compose')->name('email-notifications.compose');
+        Route::inertia('email-notifications/history', 'admin/email-notifications/history')->name('email-notifications.history');
+        Route::inertia('email-notifications/templates', 'admin/email-notifications/templates')->name('email-notifications.templates');
+        Route::inertia('joining-fees', 'admin/joining-fees/index')->name('joining-fees.index');
+        Route::inertia('members', 'admin/members/index')->name('members.index');
+        Route::inertia('members/create', 'admin/members/create')->name('members.create');
+        Route::inertia('membership-eligibility', 'admin/membership-eligibility')->name('membership-eligibility');
+        Route::inertia('notifications', 'admin/notifications')->name('notifications');
+        Route::inertia('outstanding', 'admin/outstanding')->name('outstanding');
+        Route::inertia('payment-verification', 'admin/payment-verification/index')->name('payment-verification.index');
+        Route::inertia('profile', 'admin/profile')->name('profile');
+        Route::inertia('receipts', 'admin/receipts/index')->name('receipts.index');
+        Route::inertia('reports', 'admin/reports/index')->name('reports.index');
+        Route::inertia('reports/campaigns', 'admin/reports/campaigns')->name('reports.campaigns');
+        Route::inertia('reports/contributions', 'admin/reports/contributions')->name('reports.contributions');
+        Route::inertia('reports/distributions', 'admin/reports/distributions')->name('reports.distributions');
+        Route::inertia('reports/joining-fees', 'admin/reports/joining-fees')->name('reports.joining-fees');
+        Route::inertia('reports/members', 'admin/reports/members')->name('reports.members');
+        Route::inertia('reports/outstanding', 'admin/reports/outstanding')->name('reports.outstanding');
+        Route::inertia('settings', 'admin/settings/index')->name('settings.index');
+        Route::inertia('settings/accounts', 'admin/settings/accounts')->name('settings.accounts');
+        Route::inertia('settings/campaigns', 'admin/settings/campaigns')->name('settings.campaigns');
+        Route::inertia('settings/email', 'admin/settings/email')->name('settings.email');
+        Route::inertia('settings/general', 'admin/settings/general')->name('settings.general');
+        Route::inertia('settings/membership', 'admin/settings/membership')->name('settings.membership');
+        Route::inertia('settings/payment', 'admin/settings/payment')->name('settings.payment');
+        Route::inertia('settings/privacy', 'admin/settings/privacy')->name('settings.privacy');
+        Route::inertia('testimonials', 'admin/testimonials/index')->name('testimonials.index');
+        Route::inertia('website-content', 'admin/website-content/index')->name('website-content.index');
+        Route::inertia('website-content/about', 'admin/website-content/about')->name('website-content.about');
+        Route::inertia('website-content/home', 'admin/website-content/home')->name('website-content.home');
+        Route::inertia('website-content/legal', 'admin/website-content/legal')->name('website-content.legal');
+        Route::inertia('website-content/membership', 'admin/website-content/membership')->name('website-content.membership');
+        Route::get('announcements/{id}/edit', PortalPageController::class)->defaults('component', 'admin/announcements/edit')->name('announcements.edit');
+        Route::get('applications/{id}', PortalPageController::class)->defaults('component', 'admin/applications/show')->name('applications.show');
+        Route::get('campaigns/{id}', PortalPageController::class)->defaults('component', 'admin/campaigns/show')->name('campaigns.show');
+        Route::get('campaigns/{id}/contributions', PortalPageController::class)->defaults('component', 'admin/campaigns/contributions')->name('campaigns.contributions');
+        Route::get('campaigns/{id}/edit', PortalPageController::class)->defaults('component', 'admin/campaigns/edit')->name('campaigns.edit');
+        Route::get('claims/{id}', PortalPageController::class)->defaults('component', 'admin/claims/show')->name('claims.show');
+        Route::get('contact-messages/{id}', PortalPageController::class)->defaults('component', 'admin/contact-messages/show')->name('contact-messages.show');
+        Route::get('contributions/{id}', PortalPageController::class)->defaults('component', 'admin/contributions/show')->name('contributions.show');
+        Route::get('distributions/{id}', PortalPageController::class)->defaults('component', 'admin/distributions/show')->name('distributions.show');
+        Route::get('joining-fees/{id}', PortalPageController::class)->defaults('component', 'admin/joining-fees/show')->name('joining-fees.show');
+        Route::get('members/{id}', PortalPageController::class)->defaults('component', 'admin/members/show')->name('members.show');
+        Route::get('members/{id}/edit', PortalPageController::class)->defaults('component', 'admin/members/edit')->name('members.edit');
+        Route::get('payment-verification/{id}', PortalPageController::class)->defaults('component', 'admin/payment-verification/show')->name('payment-verification.show');
+        Route::get('receipts/{id}', PortalPageController::class)->defaults('component', 'admin/receipts/show')->name('receipts.show');
+        Route::get('testimonials/{id}', PortalPageController::class)->defaults('component', 'admin/testimonials/show')->name('testimonials.show');
+    });

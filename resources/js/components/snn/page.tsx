@@ -1,0 +1,44 @@
+import type { ReactNode } from 'react';
+import { PageHeader } from './page-header';
+import type { BreadcrumbItem } from './page-header';
+
+interface PortalPageProps {
+    title: string;
+    description?: string;
+    breadcrumbs?: BreadcrumbItem[];
+    actions?: ReactNode;
+    children: ReactNode;
+}
+
+function makePage(portal: 'member' | 'admin') {
+    return function PortalPage({
+        title,
+        description,
+        breadcrumbs,
+        actions,
+        children,
+    }: PortalPageProps) {
+        return (
+            <div className="mx-auto w-full max-w-7xl p-4 md:p-6">
+                <PageHeader
+                    title={title}
+                    description={description}
+                    breadcrumbs={
+                        breadcrumbs ?? [
+                            {
+                                label: 'Dashboard',
+                                href: `/${portal}/dashboard`,
+                            },
+                            { label: title },
+                        ]
+                    }
+                    actions={actions}
+                />
+                {children}
+            </div>
+        );
+    };
+}
+
+export const MemberPage = makePage('member');
+export const AdminPage = makePage('admin');

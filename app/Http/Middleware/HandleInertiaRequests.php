@@ -50,6 +50,7 @@ class HandleInertiaRequests extends Middleware
                     'is_super_admin' => $user->hasRole('super-admin'),
                 ]) : null,
             ],
+            'portal' => $user?->portal()?->value,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

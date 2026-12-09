@@ -10,6 +10,8 @@ import { useDevErrorFallback } from '@/hooks/useDevErrorFallback';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { AuthProvider } from '@/lib/auth';
+import { StoreProvider } from '@/lib/store';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -18,6 +20,8 @@ createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
+            case name.startsWith('public/'):
+            case name.startsWith('errors/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
@@ -43,7 +47,9 @@ createInertiaApp({
                         }
                     }}
                 >
-                    {app}
+                    <StoreProvider>
+                        <AuthProvider>{app}</AuthProvider>
+                    </StoreProvider>
                 </ErrorBoundary>
                 <Toaster
                     position="bottom-right"

@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     BookOpen,
     FolderGit2,
@@ -26,6 +26,8 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { adminNav } from '@/navigation/admin-nav';
+import { memberNav } from '@/navigation/member-nav';
 import { dashboard } from '@/routes';
 import adminPermissions from '@/routes/admin/permissions';
 import adminRoles from '@/routes/admin/roles';
@@ -124,13 +126,23 @@ const footerNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
+    const { portal } = usePage<{ portal?: 'admin' | 'member' | null }>().props;
+    const groups =
+        portal === 'admin' ? adminNav : portal === 'member' ? memberNav : null;
+    const home =
+        portal === 'admin'
+            ? '/admin/dashboard'
+            : portal === 'member'
+              ? '/member/dashboard'
+              : dashboard();
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
+                            <Link href={home} prefetch>
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
@@ -139,11 +151,31 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <SidebarNav items={mainNav} label="Platform" />
+                {groups ? (
+                    <>
+                        {groups.map((group) => (
+                            <SidebarNav
+                                key={group.label}
+                                items={group.items}
+                                label={group.label}
+                            />
+                        ))}
+                        {portal === 'admin' && (
+                            <SidebarNav
+                                items={mainNav.slice(2)}
+                                label="Access Control"
+                            />
+                        )}
+                    </>
+                ) : (
+                    <SidebarNav items={mainNav} label="Platform" />
+                )}
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
+                {!groups && (
+                    <NavFooter items={footerNavItems} className="mt-auto" />
+                )}
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

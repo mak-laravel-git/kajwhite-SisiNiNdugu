@@ -48,12 +48,12 @@ import {
 } from '@/lib/utils';
 
 const CHART_COLORS = [
-    '#173F3B',
-    '#B58A4B',
-    '#2F6B3E',
-    '#2B5C8A',
-    '#B58322',
-    '#9B2C2C',
+    'var(--color-brand)',
+    'var(--color-gold)',
+    'var(--color-success)',
+    'var(--color-info)',
+    'var(--color-warning)',
+    'var(--color-error)',
 ];
 
 export default function AdminDashboardPage() {
@@ -323,27 +323,33 @@ function DashboardContent() {
                                 <LineChart data={membershipGrowth}>
                                     <CartesianGrid
                                         strokeDasharray="3 3"
-                                        stroke="#E7EFEB"
+                                        stroke="var(--color-sage)"
                                     />
                                     <XAxis
                                         dataKey="month"
-                                        stroke="#252B29"
+                                        stroke="var(--color-ink)"
                                         fontSize={12}
                                     />
-                                    <YAxis stroke="#252B29" fontSize={12} />
+                                    <YAxis
+                                        stroke="var(--color-ink)"
+                                        fontSize={12}
+                                    />
                                     <Tooltip
                                         contentStyle={{
                                             background: '#fff',
-                                            border: '1px solid #E7EFEB',
+                                            border: '1px solid var(--color-sage)',
                                             borderRadius: 8,
                                         }}
                                     />
                                     <Line
                                         type="monotone"
                                         dataKey="members"
-                                        stroke="#173F3B"
+                                        stroke="var(--color-brand)"
                                         strokeWidth={2.5}
-                                        dot={{ fill: '#173F3B', r: 4 }}
+                                        dot={{
+                                            fill: 'var(--color-brand)',
+                                            r: 4,
+                                        }}
                                     />
                                 </LineChart>
                             </ResponsiveContainer>
@@ -361,24 +367,27 @@ function DashboardContent() {
                                 <BarChart data={monthlyContributions}>
                                     <CartesianGrid
                                         strokeDasharray="3 3"
-                                        stroke="#E7EFEB"
+                                        stroke="var(--color-sage)"
                                     />
                                     <XAxis
                                         dataKey="month"
-                                        stroke="#252B29"
+                                        stroke="var(--color-ink)"
                                         fontSize={12}
                                     />
-                                    <YAxis stroke="#252B29" fontSize={12} />
+                                    <YAxis
+                                        stroke="var(--color-ink)"
+                                        fontSize={12}
+                                    />
                                     <Tooltip
                                         contentStyle={{
                                             background: '#fff',
-                                            border: '1px solid #E7EFEB',
+                                            border: '1px solid var(--color-sage)',
                                             borderRadius: 8,
                                         }}
                                     />
                                     <Bar
                                         dataKey="amount"
-                                        fill="#B58A4B"
+                                        fill="var(--color-gold)"
                                         radius={[4, 4, 0, 0]}
                                     />
                                 </BarChart>
@@ -413,7 +422,7 @@ function DashboardContent() {
                                     <Tooltip
                                         contentStyle={{
                                             background: '#fff',
-                                            border: '1px solid #E7EFEB',
+                                            border: '1px solid var(--color-sage)',
                                             borderRadius: 8,
                                         }}
                                     />
@@ -447,7 +456,7 @@ function DashboardContent() {
                                     <Tooltip
                                         contentStyle={{
                                             background: '#fff',
-                                            border: '1px solid #E7EFEB',
+                                            border: '1px solid var(--color-sage)',
                                             borderRadius: 8,
                                         }}
                                     />
@@ -467,30 +476,33 @@ function DashboardContent() {
                                 <BarChart data={campaignPerf}>
                                     <CartesianGrid
                                         strokeDasharray="3 3"
-                                        stroke="#E7EFEB"
+                                        stroke="var(--color-sage)"
                                     />
                                     <XAxis
                                         dataKey="name"
-                                        stroke="#252B29"
+                                        stroke="var(--color-ink)"
                                         fontSize={11}
                                     />
-                                    <YAxis stroke="#252B29" fontSize={12} />
+                                    <YAxis
+                                        stroke="var(--color-ink)"
+                                        fontSize={12}
+                                    />
                                     <Tooltip
                                         contentStyle={{
                                             background: '#fff',
-                                            border: '1px solid #E7EFEB',
+                                            border: '1px solid var(--color-sage)',
                                             borderRadius: 8,
                                         }}
                                     />
                                     <Legend wrapperStyle={{ fontSize: 12 }} />
                                     <Bar
                                         dataKey="expected"
-                                        fill="#E7EFEB"
+                                        fill="var(--color-sage)"
                                         radius={[4, 4, 0, 0]}
                                     />
                                     <Bar
                                         dataKey="paid"
-                                        fill="#173F3B"
+                                        fill="var(--color-brand)"
                                         radius={[4, 4, 0, 0]}
                                     />
                                 </BarChart>

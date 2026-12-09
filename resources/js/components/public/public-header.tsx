@@ -35,40 +35,44 @@ export function PublicHeader() {
                             <p className="text-base leading-tight font-bold text-brand">
                                 Sisi Ni Ndugu
                             </p>
-                            <p className="text-[10px] tracking-wider text-gold-dark">
+                            <p className="hidden text-[10px] tracking-wider text-gold-dark xl:block">
                                 UMOJA WETU NDIO UDUGU WETU
                             </p>
                         </div>
                     </Link>
 
                     <nav
-                        className="hidden items-center gap-1 lg:flex"
+                        className="hidden items-center gap-0.5 lg:flex xl:gap-1"
                         aria-label="Main navigation"
                     >
                         {NAV_LINKS.map((link) => (
                             <Link
                                 key={link.href}
                                 href={link.href}
-                                className="rounded-md px-3 py-2 text-sm font-medium text-ink/80 transition-colors hover:bg-sage/50 hover:text-brand"
+                                className="rounded-md px-2 py-2 text-sm font-medium whitespace-nowrap text-ink/80 transition-colors hover:bg-sage/50 hover:text-brand xl:px-3"
                             >
                                 {link.label}
                             </Link>
                         ))}
                     </nav>
 
-                    <div className="hidden items-center gap-2 lg:flex">
+                    <div className="hidden flex-shrink-0 items-center gap-2 whitespace-nowrap lg:flex">
                         <ButtonLink
                             href="/login"
                             variant="outline"
                             size="sm"
                             leftIcon={<LogIn className="h-4 w-4" />}
                         >
-                            Member Login
+                            <span className="xl:hidden">Login</span>
+                            <span className="hidden xl:inline">
+                                Member Login
+                            </span>
                         </ButtonLink>
                         <ButtonLink
                             href="/register"
                             variant="primary"
                             size="sm"
+                            className="whitespace-nowrap"
                         >
                             Become a Member
                         </ButtonLink>

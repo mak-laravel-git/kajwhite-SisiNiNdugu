@@ -15,7 +15,9 @@
     --font-heading:
         var(--font-dm-sans, 'DM Sans'), ui-sans-serif, system-ui, sans-serif;
 
-    /* SNN brand palette (SNN_MASTER_CONTEXT.md section 4) */
+    /* SNN brand palette (SNN_MASTER_CONTEXT.md section 4).
+       SINGLE SOURCE OF TRUTH: change colours here only; the shadcn
+       variables in :root below reference these. */
     --color-brand: #173f3b;
     --color-brand-50: #f3f8f7;
     --color-brand-100: #d9e8e5;
@@ -95,38 +97,38 @@
 }
 
 :root {
-    --background: #faf8f4;
-    --foreground: #252b29;
+    --background: var(--color-ivory);
+    --foreground: var(--color-ink);
     --card: #ffffff;
-    --card-foreground: #252b29;
+    --card-foreground: var(--color-ink);
     --popover: #ffffff;
-    --popover-foreground: #252b29;
-    --primary: #173f3b;
+    --popover-foreground: var(--color-ink);
+    --primary: var(--color-brand);
     --primary-foreground: #ffffff;
-    --secondary: #e7efeb;
-    --secondary-foreground: #173f3b;
+    --secondary: var(--color-sage);
+    --secondary-foreground: var(--color-brand);
     --muted: #eef3f0;
     --muted-foreground: #5c6663;
-    --accent: #e7efeb;
-    --accent-foreground: #173f3b;
-    --destructive: #9b2c2c;
+    --accent: var(--color-sage);
+    --accent-foreground: var(--color-brand);
+    --destructive: var(--color-error);
     --destructive-foreground: #ffffff;
     --border: #dbe5e0;
     --input: #cfdbd6;
-    --ring: #173f3b;
-    --chart-1: #173f3b;
-    --chart-2: #b58a4b;
-    --chart-3: #2b5c8a;
-    --chart-4: #2f6b3e;
-    --chart-5: #9b2c2c;
-    --sidebar: #173f3b;
-    --sidebar-foreground: #faf8f4;
-    --sidebar-primary: #b58a4b;
+    --ring: var(--color-brand);
+    --chart-1: var(--color-brand);
+    --chart-2: var(--color-gold);
+    --chart-3: var(--color-info);
+    --chart-4: var(--color-success);
+    --chart-5: var(--color-error);
+    --sidebar: var(--color-brand);
+    --sidebar-foreground: var(--color-ivory);
+    --sidebar-primary: var(--color-gold);
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #2f5f59;
+    --sidebar-accent: var(--color-brand-500);
     --sidebar-accent-foreground: #ffffff;
-    --sidebar-border: #2f5f59;
-    --sidebar-ring: #b58a4b;
+    --sidebar-border: var(--color-brand-500);
+    --sidebar-ring: var(--color-gold);
     --radius: 0.5rem;
 }
 

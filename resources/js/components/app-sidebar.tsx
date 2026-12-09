@@ -39,6 +39,10 @@ import { PERMISSIONS } from '@/types/permissions';
 // Navigation tree — supports nesting to any depth, per-item permission gates,
 // badges, disabled/external links. Groups expand inline (or as a flyout when
 // the sidebar is collapsed to icons).
+const activeRow =
+    'data-[active=true]:bg-white/15 data-[active=true]:font-semibold data-[active=true]:text-white data-[active=true]:shadow-[inset_3px_0_0_var(--color-gold)] data-[active=true]:hover:bg-white/20 data-[active=true]:[&>svg]:text-gold-light';
+const navClassNames = { row: activeRow };
+
 const mainNav: NavNode[] = [
     {
         title: 'Dashboard',
@@ -155,6 +159,7 @@ export function AppSidebar() {
                     <>
                         {groups.map((group) => (
                             <SidebarNav
+                                classNames={navClassNames}
                                 key={group.label}
                                 items={group.items}
                                 label={group.label}
@@ -168,7 +173,11 @@ export function AppSidebar() {
                         )}
                     </>
                 ) : (
-                    <SidebarNav items={mainNav} label="Platform" />
+                    <SidebarNav
+                        items={mainNav}
+                        label="Platform"
+                        classNames={navClassNames}
+                    />
                 )}
             </SidebarContent>
 

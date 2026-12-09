@@ -130,7 +130,12 @@ function NavLeaf({ node, depth, currentPath, defaults }: NavNodeItemProps) {
             <NavRow node={node} defaults={defaults} />
         </a>
     ) : (
-        <Link href={node.href ?? '#'} prefetch onClick={handleNavigate}>
+        <Link
+            href={node.href ?? '#'}
+            prefetch
+            onClick={handleNavigate}
+            aria-current={active ? 'page' : undefined}
+        >
             <NavRow node={node} defaults={defaults} />
         </Link>
     );

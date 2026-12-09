@@ -125,7 +125,7 @@
     --sidebar-foreground: var(--color-ivory);
     --sidebar-primary: var(--color-gold);
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: var(--color-brand-500);
+    --sidebar-accent: color-mix(in srgb, white 8%, var(--color-brand));
     --sidebar-accent-foreground: #ffffff;
     --sidebar-border: var(--color-brand-500);
     --sidebar-ring: var(--color-gold);

@@ -140,4 +140,26 @@
     body {
         @apply bg-background text-foreground;
     }
+
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    summary,
+    select:not(:disabled),
+    input:is(
+            [type='button'],
+            [type='submit'],
+            [type='reset'],
+            [type='checkbox'],
+            [type='radio'],
+            [type='file']
+        ):not(:disabled),
+    label[for],
+    a[href] {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    [role='button'][aria-disabled='true'] {
+        cursor: not-allowed;
+    }
 }

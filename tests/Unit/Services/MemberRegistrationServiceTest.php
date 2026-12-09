@@ -1,0 +1,45 @@
+<?php
+
+use App\Enums\MemberStatusEnum;
+use App\Models\MemberProfile;
+use App\Models\User;
+use App\Services\MemberRegistrationService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+uses(TestCase::class, RefreshDatabase::class);
+
+/**
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function registrationData(array $overrides = []): array
+{
+    return [
+        'name' => 'Mariam Juma', 'email' => 'mariam@example.com', 'password' => 'Secret-pass-123',
+        'phone' => '+1 202-555-3000', 'country' => 'USA', 'state' => 'Maryland', 'city' => 'Silver Spring',
+        'next_of_kin' => ['name' => 'Hassan', 'relationship' => 'Spouse', 'phone' => '+1 202-555-3001'],
+        'spouse' => 'Hassan', 'father' => '', 'mother' => null,
+        'children' => ['Lisa', '  '], 'brothers' => ['David'], 'sisters' => [],
+        ...$overrides,
+    ];
+}
+
+test('registering creates the account, role, profile, kin and non blank family rows', function () {
+    $user = app(MemberRegistrationService::class)->register(registrationData());
+
+    $profile = $user->memberProfile;
+
+    expect($user->hasRole('user'))->toBeTrue()
+        ->and($profile->status)->toBe(MemberStatusEnum::PENDING_APPROVAL)
+        ->and($profile->membership_number)->toBeNull()
+        ->and($profile->nextOfKin->name)->toBe('Hassan')
+        ->and($profile->familyMembers->pluck('name')->sort()->values()->all())->toBe(['David', 'Hassan', 'Lisa']);
+});
+
+test('a failure while saving the profile rolls the whole registration back', function () {
+    expect(fn () => app(MemberRegistrationService::class)->register(registrationData(['phone' => null])))
+        ->toThrow(Exception::class);
+
+    expect(User::count())->toBe(0)->and(MemberProfile::count())->toBe(0);
+});

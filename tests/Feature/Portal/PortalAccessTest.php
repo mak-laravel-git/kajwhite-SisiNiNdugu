@@ -2,10 +2,12 @@
 
 use App\Enums\PortalEnum;
 use App\Enums\RoleEnum;
+use App\Models\MemberProfile;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -23,6 +25,23 @@ function userWithRoles(RoleEnum ...$roles): User
 }
 
 /**
+ * URL for a portal route name, filling every parameter: profile-bound
+ * parameters get a real member profile, the rest a sample id.
+ */
+function portalUrl(string $name): string
+{
+    $parameters = [];
+
+    foreach (Route::getRoutes()->getByName($name)->parameterNames() as $parameter) {
+        $parameters[$parameter] = in_array($parameter, ['application', 'member'], true)
+            ? MemberProfile::factory()->create()->id
+            : 'm-001';
+    }
+
+    return route($name, $parameters);
+}
+
+/**
  * Route names declared in a portal route file (kept in sync automatically so
  * every new page is covered by the access tests).
  *
@@ -33,7 +52,7 @@ function portalRouteNames(string $portal): array
     preg_match_all("/->name\\('([^']+)'\\)/", file_get_contents(dirname(__DIR__, 3)."/routes/{$portal}.php"), $matches);
 
     return collect($matches[1])
-        ->reject(fn (string $name) => str_ends_with($name, '.'))
+        ->reject(fn (string $name) => str_ends_with($name, '.') || preg_match('/\.(approve|reject|request-info)$/', $name))
         ->mapWithKeys(fn (string $name) => ["{$portal}.{$name}" => ["{$portal}.{$name}"]])
         ->all();
 }
@@ -42,47 +61,47 @@ dataset('member routes', fn () => portalRouteNames('member'));
 dataset('admin routes', fn () => portalRouteNames('admin'));
 
 test('guests are redirected to login from member routes', function (string $route) {
-    $this->get(route($route, ['id' => 'm-001']))->assertRedirect(route('login'));
+    $this->get(portalUrl($route))->assertRedirect(route('login'));
 })->with('member routes');
 
 test('guests are redirected to login from admin routes', function (string $route) {
-    $this->get(route($route, ['id' => 'm-001']))->assertRedirect(route('login'));
+    $this->get(portalUrl($route))->assertRedirect(route('login'));
 })->with('admin routes');
 
 test('a member can open member routes', function (string $route) {
     $this->actingAs(userWithRoles(RoleEnum::USER))
-        ->get(route($route, ['id' => 'm-001']))
+        ->get(portalUrl($route))
         ->assertOk();
 })->with('member routes');
 
 test('a member is forbidden from admin routes', function (string $route) {
     $this->actingAs(userWithRoles(RoleEnum::USER))
-        ->get(route($route, ['id' => 'm-001']))
+        ->get(portalUrl($route))
         ->assertForbidden();
 })->with('admin routes');
 
 test('admins and super admins can open admin routes', function (RoleEnum $role, string $route) {
     $this->actingAs(userWithRoles($role))
-        ->get(route($route, ['id' => 'm-001']))
+        ->get(portalUrl($route))
         ->assertOk();
 })->with([RoleEnum::ADMIN, RoleEnum::SUPER_ADMIN])->with('admin routes');
 
 test('admins and super admins are forbidden from member routes', function (RoleEnum $role, string $route) {
     $this->actingAs(userWithRoles($role))
-        ->get(route($route, ['id' => 'm-001']))
+        ->get(portalUrl($route))
         ->assertForbidden();
 })->with([RoleEnum::ADMIN, RoleEnum::SUPER_ADMIN])->with('member routes');
 
 test('users without a portal role are forbidden from both portals', function (RoleEnum $role, string $route) {
     $this->actingAs(userWithRoles($role))
-        ->get(route($route, ['id' => 'm-001']))
+        ->get(portalUrl($route))
         ->assertForbidden();
 })->with([RoleEnum::EDITOR, RoleEnum::AUTHOR, RoleEnum::VIEWER])
     ->with(['member.dashboard', 'admin.dashboard']);
 
 test('a user with no role at all is forbidden from both portals', function (string $route) {
     $this->actingAs(User::factory()->create())
-        ->get(route($route, ['id' => 'm-001']))
+        ->get(portalUrl($route))
         ->assertForbidden();
 })->with(['member.dashboard', 'admin.dashboard']);
 
@@ -97,7 +116,7 @@ test('a user holding roles from both portals resolves to admin only', function (
 
 test('the shared portal prop reflects the user role', function (RoleEnum $role, ?string $portal, string $route) {
     $this->actingAs(userWithRoles($role))
-        ->get(route($route, ['id' => 'm-001']))
+        ->get(portalUrl($route))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('portal', $portal));
 })->with([

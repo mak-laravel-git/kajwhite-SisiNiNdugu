@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 | parameter via PortalPageController.
 */
 
-Route::middleware(['auth', 'verified', 'portal:member'])
+Route::middleware(['auth', 'portal:member'])
     ->prefix('member')
     ->name('member.')
     ->group(function () {

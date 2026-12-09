@@ -84,7 +84,7 @@ test('an authenticated user visiting login ends on their dashboard', function ()
         ->assertRedirect(route('dashboard', absolute: false));
 });
 
-test('registration redirects to the generic dashboard for a user without a portal role', function () {
+test('registration redirects the new applicant to the member dashboard', function () {
     $this->skipUnlessFortifyHas(Features::registration());
 
     $this->post(route('register.store'), [
@@ -92,7 +92,14 @@ test('registration redirects to the generic dashboard for a user without a porta
         'email' => 'new@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
-    ])->assertRedirect(route('dashboard', absolute: false));
+        'phone' => '+1 202-555-0100',
+        'country' => 'USA',
+        'state' => 'Maryland',
+        'city' => 'Bowie',
+        'next_of_kin' => ['name' => 'Kin Person', 'relationship' => 'Sister', 'phone' => '+1 202-555-0101'],
+        'accept_privacy' => true,
+        'accept_terms' => true,
+    ])->assertRedirect(route('member.dashboard', absolute: false));
 });
 
 test('two factor login lands on the dashboard of the user role', function () {

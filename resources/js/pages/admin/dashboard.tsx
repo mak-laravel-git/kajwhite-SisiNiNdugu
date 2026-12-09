@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import {
     Users,
     UserPlus,
@@ -38,6 +39,7 @@ import Link from '@/components/snn/link';
 import { StatCard } from '@/components/snn/stat-card';
 import { useAuth } from '@/lib/auth';
 import { useStore } from '@/lib/store';
+import type { Member } from '@/lib/types';
 import {
     formatDate,
     formatCurrency,
@@ -46,6 +48,27 @@ import {
     claimStatusLabel,
     formatDateTime,
 } from '@/lib/utils';
+
+type DashboardProps = {
+    memberStats: {
+        totalMembers: number;
+        approved: number;
+        pending: number;
+        probationary: number;
+        eligible: number;
+        overdue: number;
+        removed: number;
+    };
+    membershipGrowth: { month: string; members: number }[];
+    recentApplications: Member[];
+    recentActivities: {
+        id: string;
+        adminName: string;
+        action: string;
+        target: string;
+        timestamp: string;
+    }[];
+};
 
 const CHART_COLORS = [
     'var(--color-brand)',
@@ -67,25 +90,23 @@ export default function AdminDashboardPage() {
 function DashboardContent() {
     const { data } = useStore();
     const { user } = useAuth();
+    const {
+        memberStats,
+        membershipGrowth,
+        recentApplications: recentApps,
+        recentActivities,
+    } = usePage<DashboardProps>().props;
+    const {
+        totalMembers,
+        approved,
+        pending: pendingApps,
+        probationary,
+        eligible,
+        overdue: overdueMembers,
+        removed,
+    } = memberStats;
 
-    // Stats
-    const totalMembers = data.members.filter((m) =>
-        ['approved', 'probationary', 'eligible'].includes(m.status),
-    ).length;
-    const pendingApps = data.members.filter(
-        (m) => m.status === 'pending_approval',
-    ).length;
-    const approved = data.members.filter(
-        (m) => m.status === 'approved' || m.status === 'eligible',
-    ).length;
-    const probationary = data.members.filter(
-        (m) => m.status === 'probationary',
-    ).length;
-    const eligible = data.members.filter((m) => m.status === 'eligible').length;
-    const overdueMembers = data.members.filter(
-        (m) => m.status === 'overdue_contribution',
-    ).length;
-    const removed = data.members.filter((m) => m.status === 'removed').length;
+    // Campaign / contribution widgets still use fixture data (no tables yet)
     const activeCampaigns = data.campaigns.filter(
         (c) => c.status === 'active',
     ).length;
@@ -109,12 +130,6 @@ function DashboardContent() {
     const pendingDistributions = data.distributions.filter(
         (d) => d.status === 'pending' || d.status === 'ready_for_distribution',
     ).length;
-
-    // Recent applications
-    const recentApps = data.members
-        .filter((m) => m.status === 'pending_approval')
-        .sort((a, b) => b.appliedAt.localeCompare(a.appliedAt))
-        .slice(0, 5);
 
     // Pending verifications
     const pendingContribs = data.contributions
@@ -157,20 +172,7 @@ function DashboardContent() {
             member: data.members.find((m) => m.id === cl.memberId),
         }));
 
-    // Recent activities
-    const recentActivities = data.adminActivities.slice(0, 6);
-
     // Charts data
-    // Membership growth (last 6 months)
-    const membershipGrowth = [
-        { month: 'Sep', members: 25 },
-        { month: 'Oct', members: 30 },
-        { month: 'Nov', members: 33 },
-        { month: 'Dec', members: 36 },
-        { month: 'Jan', members: 38 },
-        { month: 'Feb', members: totalMembers },
-    ];
-
     // Monthly contributions
     const monthlyContributions = [
         { month: 'Sep', amount: 580 },
@@ -724,6 +726,11 @@ function DashboardContent() {
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
+                    {recentActivities.length === 0 && (
+                        <p className="py-4 text-center text-sm text-ink/50">
+                            No administrative activity yet.
+                        </p>
+                    )}
                     <ul className="space-y-3">
                         {recentActivities.map((a) => (
                             <li

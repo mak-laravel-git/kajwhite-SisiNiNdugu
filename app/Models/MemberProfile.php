@@ -14,11 +14,16 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'user_id', 'phone', 'country', 'state', 'city', 'membership_number',
     'status', 'applied_at', 'accepted_privacy_at', 'accepted_terms_at',
+    'approved_at', 'probation_start_date', 'probation_end_date',
+    'rejected_at', 'rejection_reason', 'admin_notes', 'reviewed_by',
 ])]
 class MemberProfile extends Model
 {
     /** @use HasFactory<MemberProfileFactory> */
     use HasFactory;
+
+    /** Length of the probationary period after approval (master context: 90 days). */
+    public const PROBATION_DAYS = 90;
 
     /**
      * @return BelongsTo<User, $this>
@@ -26,6 +31,14 @@ class MemberProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 
     /**
@@ -54,6 +67,10 @@ class MemberProfile extends Model
             'applied_at' => 'datetime',
             'accepted_privacy_at' => 'datetime',
             'accepted_terms_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'probation_start_date' => 'datetime',
+            'probation_end_date' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
     }
 }

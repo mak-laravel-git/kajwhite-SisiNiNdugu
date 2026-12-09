@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,7 +23,7 @@ Route::middleware(['auth', 'portal:member'])
         Route::inertia('claims', 'member/claims/index')->name('claims.index');
         Route::inertia('claims/create', 'member/claims/create')->name('claims.create');
         Route::inertia('contributions', 'member/contributions')->name('contributions');
-        Route::inertia('dashboard', 'member/dashboard')->name('dashboard');
+        Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::inertia('distributions', 'member/distributions/index')->name('distributions.index');
         Route::inertia('family', 'member/family')->name('family');
         Route::inertia('joining-fee', 'member/joining-fee')->name('joining-fee');

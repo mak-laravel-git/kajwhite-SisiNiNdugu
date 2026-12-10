@@ -402,7 +402,10 @@ function matchesAccept(file: File, accept?: string): boolean {
         }
 
         // Exact MIME token with empty File.type — match by inferred extension map.
-        return !file.type && inferMimeFromFilename(file.name).toLowerCase() === token;
+        return (
+            !file.type &&
+            inferMimeFromFilename(file.name).toLowerCase() === token
+        );
     });
 }
 
@@ -850,13 +853,16 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
         useEffect(() => {
             previewsRef.current = filePreviews;
         }, [filePreviews]);
-        useEffect(
-            () => () => {
+        useEffect(() => {
+            // Re-arm on every mount: React StrictMode (dev) mounts, unmounts and
+            // re-mounts effects, so the cleanup below must not leave this false.
+            alive.current = true;
+
+            return () => {
                 alive.current = false;
                 previewsRef.current.forEach(revokePreview);
-            },
-            [],
-        );
+            };
+        }, []);
 
         // ── Imperative handle ────────────────────────────────────────────────────
         useImperativeHandle(
@@ -896,7 +902,8 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
                 }
             } else if (value instanceof File) {
                 const sameFile =
-                    filePreviews.length === 1 && filePreviews[0]?.file === value;
+                    filePreviews.length === 1 &&
+                    filePreviews[0]?.file === value;
 
                 if (!sameFile) {
                     filePreviews.forEach(revokePreview);
@@ -1105,13 +1112,13 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
             [processFiles],
         );
 
-        const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
+        const handleDragOver = useCallback((e: DragEvent<HTMLElement>) => {
             e.preventDefault();
             e.stopPropagation();
         }, []);
 
         const handleDragEnter = useCallback(
-            (e: DragEvent<HTMLDivElement>) => {
+            (e: DragEvent<HTMLElement>) => {
                 e.preventDefault();
                 e.stopPropagation();
 
@@ -1125,7 +1132,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
             [disabled],
         );
 
-        const handleDragLeave = useCallback((e: DragEvent<HTMLDivElement>) => {
+        const handleDragLeave = useCallback((e: DragEvent<HTMLElement>) => {
             e.preventDefault();
             e.stopPropagation();
             // Only un-highlight when the cursor truly leaves the zone — not when it
@@ -1138,7 +1145,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
         }, []);
 
         const handleDrop = useCallback(
-            (e: DragEvent<HTMLDivElement>) => {
+            (e: DragEvent<HTMLElement>) => {
                 e.preventDefault();
                 e.stopPropagation();
                 dragDepth.current = 0;
@@ -1380,6 +1387,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
                             Replace file
                         </Button>
                     )}
+                    {RejectionsEl}
                     {error && (
                         <p
                             className={cn(

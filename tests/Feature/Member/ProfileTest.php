@@ -272,3 +272,59 @@ test('a member without a profile gets an empty form and cannot save', function (
         ->patch(route('member.profile.update'), profilePayload(['email' => $user->email]))
         ->assertNotFound();
 });
+
+test('a photo is not stored when another field fails validation', function () {
+    Storage::fake('public');
+
+    $this->actingAs($this->member)
+        ->patch(route('member.profile.update'), profilePayload([
+            'email' => $this->member->email,
+            'phone' => '',
+            'avatar' => UploadedFile::fake()->image('avatar.png'),
+        ]))
+        ->assertSessionHasErrors('phone');
+
+    expect($this->member->refresh()->avatar)->toBeNull()
+        ->and(Storage::disk('public')->allFiles())->toBeEmpty();
+});
+
+test('unsupported or oversized photos are rejected with an avatar error', function (UploadedFile $file) {
+    Storage::fake('public');
+
+    $this->actingAs($this->member)
+        ->patch(route('member.profile.update'), profilePayload([
+            'email' => $this->member->email,
+            'avatar' => $file,
+        ]))
+        ->assertSessionHasErrors('avatar');
+
+    expect($this->member->refresh()->avatar)->toBeNull()
+        ->and(Storage::disk('public')->allFiles())->toBeEmpty();
+})->with([
+    'svg' => fn () => UploadedFile::fake()->create('logo.svg', 10, 'image/svg+xml'),
+    'heic' => fn () => UploadedFile::fake()->create('photo.heic', 100, 'image/heic'),
+    'pdf' => fn () => UploadedFile::fake()->create('doc.pdf', 100, 'application/pdf'),
+    'over 2 MB' => fn () => UploadedFile::fake()->image('big.jpg')->size(3000),
+]);
+
+test('replacing a photo removes the old file and stores the new one', function () {
+    Storage::fake('public');
+
+    $this->actingAs($this->member)->patch(route('member.profile.update'), profilePayload([
+        'email' => $this->member->email,
+        'avatar' => UploadedFile::fake()->image('first.jpg'),
+    ]));
+
+    $first = $this->member->refresh()->avatar;
+
+    $this->actingAs($this->member)->patch(route('member.profile.update'), profilePayload([
+        'email' => $this->member->email,
+        'avatar' => UploadedFile::fake()->image('second.png'),
+    ]));
+
+    $second = $this->member->refresh()->avatar;
+
+    expect($second)->not->toBe($first);
+    Storage::disk('public')->assertMissing($first);
+    Storage::disk('public')->assertExists($second);
+});

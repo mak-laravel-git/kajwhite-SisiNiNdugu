@@ -2,7 +2,6 @@ import type { UrlMethodPair } from '@inertiajs/core';
 import { useForm } from '@inertiajs/react';
 import { Loader2, Lock, UserPlus } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useRef, useState } from 'react';
 import FileUpload from '@/components/file-upload';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -11,6 +10,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    AVATAR_ACCEPT,
+    AVATAR_HINT,
+    AVATAR_MAX_MB,
+    submitMultipart,
+} from '@/lib/uploads';
 import { avatarUrl } from '@/types/admin';
 
 interface UserFormDefaults {
@@ -36,11 +41,6 @@ export function UserForm({
     defaults,
     onCancel,
 }: UserFormProps) {
-    // Keep the real File outside useForm — Inertia setData cloneDeep breaks File/Blob.
-    const [avatarFile, setAvatarFile] = useState<File | null>(null);
-    const avatarFileRef = useRef<File | null>(null);
-    avatarFileRef.current = avatarFile;
-
     const form = useForm(action, {
         name: defaults?.name ?? '',
         email: defaults?.email ?? '',
@@ -51,7 +51,7 @@ export function UserForm({
     });
 
     const existingAvatar =
-        isEdit && currentAvatar && !avatarFile && !form.data.remove_avatar
+        isEdit && currentAvatar && !form.data.avatar && !form.data.remove_avatar
             ? [
                   {
                       id: 'current',
@@ -64,33 +64,12 @@ export function UserForm({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        // HTTP POST + _method spoof so PHP populates $_FILES (PUT/PATCH multipart does not).
-        form.transform((data) => {
-            const payload: Record<string, unknown> = {
-                ...data,
-                _method: isEdit ? 'put' : 'post',
-                remove_avatar: data.remove_avatar ? true : false,
-            };
-
-            if (avatarFileRef.current instanceof File) {
-                payload.avatar = avatarFileRef.current;
-            } else {
-                delete payload.avatar;
-            }
-
-            return payload;
-        });
-        form.post(action.url, {
-            forceFormData: true,
-            preserveScroll: true,
+        submitMultipart(form, action.url, {
+            method: isEdit ? 'put' : 'post',
             onSuccess: () => {
                 if (!isEdit) {
-                    setAvatarFile(null);
                     form.reset();
                 }
-            },
-            onFinish: () => {
-                form.transform((data) => data);
             },
         });
     };
@@ -128,21 +107,18 @@ export function UserForm({
             <div className="mx-auto grid w-full max-w-md gap-2">
                 <Label className="text-center">Profile photo</Label>
                 <FileUpload
-                    accept="image/*"
-                    maxSize={2}
-                    value={avatarFile}
-                    onChange={(file) => {
-                        const next = (file as File | null) ?? null;
-                        setAvatarFile(next);
+                    accept={AVATAR_ACCEPT}
+                    maxSize={AVATAR_MAX_MB}
+                    value={form.data.avatar}
+                    onChange={(file) =>
                         form.setData((data) => ({
                             ...data,
-                            avatar: next,
+                            avatar: (file as File | null) ?? null,
                             remove_avatar: false,
-                        }));
-                    }}
+                        }))
+                    }
                     existingFiles={existingAvatar}
                     onRemoveExisting={() => {
-                        setAvatarFile(null);
                         form.setData((data) => ({
                             ...data,
                             avatar: null,
@@ -150,7 +126,7 @@ export function UserForm({
                         }));
                     }}
                     placeholder="Drag & drop an avatar, or click to browse"
-                    hint="PNG, JPG or WEBP"
+                    hint={AVATAR_HINT}
                     error={form.errors.avatar}
                     classNames={{ wrapper: 'w-full' }}
                 />

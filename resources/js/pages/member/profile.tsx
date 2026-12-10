@@ -1,7 +1,7 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { Save, X } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     cancelEmailChange,
     resendEmailChangeCode,
@@ -33,6 +33,12 @@ import {
     InputOTPSlot,
 } from '@/components/ui/input-otp';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
+import {
+    AVATAR_ACCEPT,
+    AVATAR_HINT,
+    AVATAR_MAX_MB,
+    submitMultipart,
+} from '@/lib/uploads';
 import { avatarUrl } from '@/types/admin';
 
 interface ProfileData {
@@ -50,11 +56,6 @@ export default function ProfilePage() {
     const { profile } = usePage<{ profile: ProfileData }>().props;
     const [editing, setEditing] = useState(false);
     const [otpOpen, setOtpOpen] = useState(Boolean(profile.pendingEmail));
-    // Keep the real File outside useForm — Inertia setData cloneDeep breaks File/Blob.
-    const [avatarFile, setAvatarFile] = useState<File | null>(null);
-    const avatarFileRef = useRef<File | null>(null);
-    avatarFileRef.current = avatarFile;
-
     const form = useForm({
         name: profile.name,
         email: profile.email,
@@ -70,22 +71,21 @@ export default function ProfilePage() {
     const resendForm = useForm({});
     const cancelForm = useForm({});
 
-    useEffect(() => {
-        if (profile.pendingEmail) {
-            setOtpOpen(true);
-        } else {
-            setOtpOpen(false);
-            otpForm.setData('code', '');
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [profile.pendingEmail]);
+    // Re-open (or close) the OTP dialog whenever the server's pending email changes.
+    const [seenPendingEmail, setSeenPendingEmail] = useState(
+        profile.pendingEmail,
+    );
+
+    if (profile.pendingEmail !== seenPendingEmail) {
+        setSeenPendingEmail(profile.pendingEmail);
+        setOtpOpen(Boolean(profile.pendingEmail));
+    }
 
     useEffect(() => {
         if (editing) {
             return;
         }
 
-        setAvatarFile(null);
         form.setData({
             name: profile.name,
             email: profile.email,
@@ -109,7 +109,7 @@ export default function ProfilePage() {
     ]);
 
     const existingAvatar =
-        profile.avatar && !avatarFile && !form.data.remove_avatar
+        profile.avatar && !form.data.avatar && !form.data.remove_avatar
             ? [
                   {
                       id: 'current',
@@ -125,7 +125,6 @@ export default function ProfilePage() {
     );
 
     const resetForm = () => {
-        setAvatarFile(null);
         form.setData({
             name: profile.name,
             email: profile.email,
@@ -146,28 +145,10 @@ export default function ProfilePage() {
             form.data.email.trim().toLowerCase() !==
             profile.email.trim().toLowerCase();
 
-        // HTTP POST + _method spoof so PHP populates $_FILES (PATCH multipart does not).
-        form.transform((data) => {
-            const payload: Record<string, unknown> = {
-                ...data,
-                _method: 'patch',
-                remove_avatar: data.remove_avatar ? true : false,
-            };
-
-            if (avatarFileRef.current instanceof File) {
-                payload.avatar = avatarFileRef.current;
-            } else {
-                delete payload.avatar;
-            }
-
-            return payload;
-        });
-        form.post(update.url(), {
-            forceFormData: true,
-            preserveScroll: true,
+        submitMultipart(form, update.url(), {
+            method: 'patch',
             onSuccess: () => {
                 setEditing(false);
-                setAvatarFile(null);
                 form.setData((data) => ({
                     ...data,
                     avatar: null,
@@ -177,9 +158,6 @@ export default function ProfilePage() {
                 if (emailChanged) {
                     setOtpOpen(true);
                 }
-            },
-            onFinish: () => {
-                form.transform((data) => data);
             },
         });
     };
@@ -284,7 +262,7 @@ export default function ProfilePage() {
                         <CardContent className="space-y-4 text-center">
                             <div className="relative mx-auto h-24 w-24">
                                 {displayAvatar &&
-                                !avatarFile &&
+                                !form.data.avatar &&
                                 !form.data.remove_avatar ? (
                                     <img
                                         src={displayAvatar}
@@ -313,22 +291,20 @@ export default function ProfilePage() {
                                         Profile photo
                                     </p>
                                     <FileUpload
-                                        accept="image/*"
-                                        maxSize={2}
-                                        value={avatarFile}
-                                        onChange={(file) => {
-                                            const next =
-                                                (file as File | null) ?? null;
-                                            setAvatarFile(next);
+                                        accept={AVATAR_ACCEPT}
+                                        maxSize={AVATAR_MAX_MB}
+                                        value={form.data.avatar}
+                                        onChange={(file) =>
                                             form.setData((data) => ({
                                                 ...data,
-                                                avatar: next,
+                                                avatar:
+                                                    (file as File | null) ??
+                                                    null,
                                                 remove_avatar: false,
-                                            }));
-                                        }}
+                                            }))
+                                        }
                                         existingFiles={existingAvatar}
                                         onRemoveExisting={() => {
-                                            setAvatarFile(null);
                                             form.setData((data) => ({
                                                 ...data,
                                                 avatar: null,
@@ -336,7 +312,7 @@ export default function ProfilePage() {
                                             }));
                                         }}
                                         placeholder="Drag & drop a photo, or click to browse"
-                                        hint="PNG, JPG or WEBP"
+                                        hint={AVATAR_HINT}
                                         error={form.errors.avatar}
                                         classNames={{ wrapper: 'w-full' }}
                                     />

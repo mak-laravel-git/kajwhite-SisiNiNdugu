@@ -2,11 +2,13 @@
 
 namespace App\Http\Requests\Member;
 
+use App\Concerns\ImageUploadRules;
 use App\Concerns\ProfileValidationRules;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateMemberProfileRequest extends FormRequest
 {
+    use ImageUploadRules;
     use ProfileValidationRules;
 
     public function authorize(): bool
@@ -26,9 +28,17 @@ class UpdateMemberProfileRequest extends FormRequest
             'country' => ['required', 'string', 'in:USA'],
             'state' => ['required', 'string', 'max:100'],
             'city' => ['required', 'string', 'max:100'],
-            'avatar' => ['nullable', 'image', 'max:2048'],
+            'avatar' => $this->avatarRules(),
             'remove_avatar' => ['nullable', 'boolean'],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->avatarMessages();
     }
 
     protected function prepareForValidation(): void

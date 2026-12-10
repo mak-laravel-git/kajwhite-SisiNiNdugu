@@ -33,6 +33,7 @@ import { useInitials } from '@/hooks/use-initials';
 import { cn, LOGO_SRC, toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import type { BreadcrumbItem, NavItem } from '@/types';
+import { avatarUrl } from '@/types/admin';
 
 type Props = {
     breadcrumbs?: BreadcrumbItem[];
@@ -221,7 +222,11 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                 >
                                     <Avatar className="size-8 overflow-hidden rounded-full">
                                         <AvatarImage
-                                            src={auth.user?.avatar}
+                                            src={
+                                                avatarUrl(
+                                                    auth.user?.avatar ?? null,
+                                                ) ?? undefined
+                                            }
                                             alt={auth.user?.name}
                                         />
                                         <AvatarFallback className="rounded-lg bg-neutral-200 text-black dark:bg-neutral-700 dark:text-white">

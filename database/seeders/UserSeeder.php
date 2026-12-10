@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Enums\MemberStatusEnum;
 use App\Enums\RoleEnum;
+use App\Models\MemberProfile;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -30,6 +32,22 @@ class UserSeeder extends Seeder
 
             if ($role && RoleEnum::from($role)) {
                 $user->syncRoles([$role]);
+            }
+
+            if ($role === RoleEnum::USER->value) {
+                MemberProfile::firstOrCreate(
+                    ['user_id' => $user->id],
+                    [
+                        'phone' => '+1 202-555-0100',
+                        'country' => 'USA',
+                        'state' => 'Maryland',
+                        'city' => 'Silver Spring',
+                        'status' => MemberStatusEnum::PENDING_APPROVAL,
+                        'applied_at' => now(),
+                        'accepted_privacy_at' => now(),
+                        'accepted_terms_at' => now(),
+                    ],
+                );
             }
 
             $created++;

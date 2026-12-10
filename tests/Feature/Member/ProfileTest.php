@@ -256,21 +256,33 @@ test('admins and guests cannot use the profile endpoints', function () {
     $this->patch(route('member.profile.update'), profilePayload())->assertRedirect(route('login'));
 });
 
-test('a member without a profile gets an empty form and cannot save', function () {
-    $user = User::factory()->create();
+test('a member without a profile sees their account details and can save to create one', function () {
+    $user = User::factory()->create([
+        'name' => 'No Profile Yet',
+        'email' => 'noprofile@example.com',
+    ]);
     $user->assignRole(RoleEnum::USER->value);
 
     $this->actingAs($user)
         ->get(route('member.profile'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('profile.name', '')
-            ->where('profile.email', '')
+            ->where('profile.name', 'No Profile Yet')
+            ->where('profile.email', 'noprofile@example.com')
             ->where('profile.phone', ''));
 
     $this->actingAs($user)
         ->patch(route('member.profile.update'), profilePayload(['email' => $user->email]))
-        ->assertNotFound();
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $user->refresh();
+
+    expect($user->memberProfile)->not->toBeNull()
+        ->and($user->name)->toBe('Amina Hassan')
+        ->and($user->memberProfile->phone)->toBe('2405550199')
+        ->and($user->memberProfile->state)->toBe('Virginia')
+        ->and($user->memberProfile->city)->toBe('Arlington');
 });
 
 test('a photo is not stored when another field fails validation', function () {

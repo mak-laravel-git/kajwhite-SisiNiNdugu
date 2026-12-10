@@ -46,7 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
             $renderable = in_array($status, [403, 404], true)
                 || (in_array($status, [500, 503], true) && app()->isProduction());
 
-            if (! $renderable || $request->expectsJson() && ! $request->header(X - Inertia)) {
+            if (! $renderable || ($request->expectsJson() && ! $request->header('X-Inertia'))) {
                 return $response;
             }
 

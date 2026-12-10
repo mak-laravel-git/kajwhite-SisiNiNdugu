@@ -72,6 +72,26 @@ test('the create page always loads and explains why filing is blocked', function
             ->where('blockedReason', fn ($reason) => str_contains($reason, 'probationary')));
 });
 
+test('an eligible member can open the claim create page with canSubmit true', function () {
+    $this->actingAs($this->member)->get(route('member.claims.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('member/claims/create')
+            ->where('canSubmit', true)
+            ->where('blockedReason', null));
+});
+
+test('a removed member cannot submit claims from the create page', function () {
+    $profile = MemberProfile::factory()->removed()->create();
+    $profile->user->assignRole(RoleEnum::USER->value);
+
+    $this->actingAs($profile->user)->get(route('member.claims.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('canSubmit', false)
+            ->where('blockedReason', fn ($reason) => is_string($reason) && $reason !== ''));
+});
+
 test('validation rejects bad input', function (array $overrides, string $field) {
     $this->actingAs($this->member)->post(route('member.claims.store'), claimPayload($overrides))->assertSessionHasErrors($field);
 

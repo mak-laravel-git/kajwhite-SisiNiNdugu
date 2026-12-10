@@ -70,6 +70,14 @@ class MemberProfile extends Model
     }
 
     /**
+     * @return HasMany<MembershipEvent, $this>
+     */
+    public function membershipEvents(): HasMany
+    {
+        return $this->hasMany(MembershipEvent::class);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

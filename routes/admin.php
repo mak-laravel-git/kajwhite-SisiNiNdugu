@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\ClaimController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MemberController;
+use App\Http\Controllers\Admin\MembershipEligibilityController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -50,7 +51,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
         Route::get('members/create', [MemberController::class, 'create'])->name('members.create');
         Route::post('members', [MemberController::class, 'store'])->name('members.store');
-        Route::inertia('membership-eligibility', 'admin/membership-eligibility')->name('membership-eligibility');
+        Route::get('membership-eligibility', [MembershipEligibilityController::class, 'index'])->name('membership-eligibility');
+        Route::post('membership-eligibility/{profile}/eligible', [MembershipEligibilityController::class, 'markEligible'])->name('membership-eligibility.mark-eligible');
+        Route::post('membership-eligibility/{profile}/remove', [MembershipEligibilityController::class, 'remove'])->name('membership-eligibility.remove');
         Route::inertia('notifications', 'admin/notifications')->name('notifications');
         Route::inertia('outstanding', 'admin/outstanding')->name('outstanding');
         Route::inertia('payment-verification', 'admin/payment-verification/index')->name('payment-verification.index');

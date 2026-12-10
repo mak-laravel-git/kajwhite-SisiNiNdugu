@@ -1,5 +1,7 @@
+import { useForm, usePage } from '@inertiajs/react';
 import { Save } from 'lucide-react';
-import React, { useState } from 'react';
+import React from 'react';
+import { update } from '@/actions/App/Http/Controllers/Member/NextOfKinController';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -9,31 +11,30 @@ import {
 } from '@/components/snn/card';
 import { Input, Select } from '@/components/snn/input';
 import { MemberPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
+
+interface NextOfKinData {
+    name: string;
+    relationship: string;
+    contactNumber: string;
+}
+
+const RELATIONSHIPS = [
+    'Spouse',
+    'Child',
+    'Brother',
+    'Sister',
+    'Mother',
+    'Father',
+    'Other',
+];
 
 export default function NextOfKinPage() {
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const member = user?.memberId
-        ? data.members.find((m) => m.id === user.memberId)
-        : null;
-    const [form, setForm] = useState(
-        member?.nextOfKin ?? { name: '', relationship: '', contactNumber: '' },
-    );
+    const { nextOfKin } = usePage<{ nextOfKin: NextOfKinData }>().props;
+    const form = useForm<NextOfKinData>({ ...nextOfKin });
 
-    if (!member) {
-        return null;
-    }
-
-    const handleSave = () => {
-        dispatch({
-            type: 'UPDATE_MEMBER',
-            member: { ...member, nextOfKin: form },
-        });
-        toast.success('Next of kin updated');
+    const handleSave = (e: React.FormEvent) => {
+        e.preventDefault();
+        form.put(update.url(), { preserveScroll: true });
     };
 
     return (
@@ -45,56 +46,57 @@ export default function NextOfKinPage() {
                 <CardHeader>
                     <CardTitle>Next of Kin Details</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                    <Input
-                        label="Full Name"
-                        required
-                        value={form.name}
-                        onChange={(e) =>
-                            setForm({ ...form, name: e.target.value })
-                        }
-                    />
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <Select
-                            label="Relationship"
-                            required
-                            value={form.relationship}
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    relationship: e.target.value,
-                                })
-                            }
-                        >
-                            <option value="">Select...</option>
-                            <option value="Spouse">Spouse</option>
-                            <option value="Child">Child</option>
-                            <option value="Brother">Brother</option>
-                            <option value="Sister">Sister</option>
-                            <option value="Mother">Mother</option>
-                            <option value="Father">Father</option>
-                            <option value="Other">Other</option>
-                        </Select>
+                <CardContent>
+                    <form onSubmit={handleSave} className="space-y-4">
                         <Input
-                            label="Contact Number"
+                            label="Full Name"
                             required
-                            value={form.contactNumber}
+                            value={form.data.name}
                             onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    contactNumber: e.target.value,
-                                })
+                                form.setData('name', e.target.value)
                             }
+                            error={form.errors.name}
                         />
-                    </div>
-                    <div className="flex justify-end">
-                        <Button
-                            onClick={handleSave}
-                            leftIcon={<Save className="h-4 w-4" />}
-                        >
-                            Save Changes
-                        </Button>
-                    </div>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <Select
+                                label="Relationship"
+                                required
+                                value={form.data.relationship}
+                                onChange={(e) =>
+                                    form.setData('relationship', e.target.value)
+                                }
+                                error={form.errors.relationship}
+                            >
+                                <option value="">Select...</option>
+                                {RELATIONSHIPS.map((r) => (
+                                    <option key={r} value={r}>
+                                        {r}
+                                    </option>
+                                ))}
+                            </Select>
+                            <Input
+                                label="Contact Number"
+                                required
+                                value={form.data.contactNumber}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'contactNumber',
+                                        e.target.value,
+                                    )
+                                }
+                                error={form.errors.contactNumber}
+                            />
+                        </div>
+                        <div className="flex justify-end">
+                            <Button
+                                type="submit"
+                                disabled={form.processing}
+                                leftIcon={<Save className="h-4 w-4" />}
+                            >
+                                Save Changes
+                            </Button>
+                        </div>
+                    </form>
                 </CardContent>
             </Card>
         </MemberPage>

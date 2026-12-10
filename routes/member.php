@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\FamilyController;
+use App\Http\Controllers\Member\NextOfKinController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,7 +33,8 @@ Route::middleware(['auth', 'portal:member'])
         Route::delete('family/{familyMember}', [FamilyController::class, 'destroy'])->name('family.destroy');
         Route::inertia('joining-fee', 'member/joining-fee')->name('joining-fee');
         Route::inertia('membership', 'member/membership')->name('membership');
-        Route::inertia('next-of-kin', 'member/next-of-kin')->name('next-of-kin');
+        Route::get('next-of-kin', [NextOfKinController::class, 'edit'])->name('next-of-kin');
+        Route::put('next-of-kin', [NextOfKinController::class, 'update'])->name('next-of-kin.update');
         Route::inertia('notifications', 'member/notifications')->name('notifications');
         Route::inertia('outstanding', 'member/outstanding')->name('outstanding');
         Route::inertia('payment-history', 'member/payment-history')->name('payment-history');

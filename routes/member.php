@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Member\DashboardController;
+use App\Http\Controllers\Member\FamilyController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,7 +26,10 @@ Route::middleware(['auth', 'portal:member'])
         Route::inertia('contributions', 'member/contributions')->name('contributions');
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::inertia('distributions', 'member/distributions/index')->name('distributions.index');
-        Route::inertia('family', 'member/family')->name('family');
+        Route::get('family', [FamilyController::class, 'index'])->name('family');
+        Route::post('family', [FamilyController::class, 'store'])->name('family.store');
+        Route::patch('family/{familyMember}', [FamilyController::class, 'update'])->name('family.update');
+        Route::delete('family/{familyMember}', [FamilyController::class, 'destroy'])->name('family.destroy');
         Route::inertia('joining-fee', 'member/joining-fee')->name('joining-fee');
         Route::inertia('membership', 'member/membership')->name('membership');
         Route::inertia('next-of-kin', 'member/next-of-kin')->name('next-of-kin');

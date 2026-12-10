@@ -1,5 +1,12 @@
-import { Plus, Trash2, Users } from 'lucide-react';
+import { router, useForm, usePage } from '@inertiajs/react';
+import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 import React, { useState } from 'react';
+import {
+    destroy,
+    store,
+    update,
+} from '@/actions/App/Http/Controllers/Member/FamilyController';
+import { ConfirmDeleteDialog } from '@/components/admin/confirm-delete-dialog';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -9,11 +16,12 @@ import {
 } from '@/components/snn/card';
 import { Input, Select } from '@/components/snn/input';
 import { MemberPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import type { FamilyMember } from '@/lib/types';
-import { generateId } from '@/lib/utils';
+
+interface FamilyRow {
+    id: string;
+    name: string;
+    relationship: string;
+}
 
 const RELATIONSHIPS = [
     { value: 'spouse', label: 'Spouse' },
@@ -24,46 +32,87 @@ const RELATIONSHIPS = [
     { value: 'sister', label: 'Sister' },
 ];
 
+const labelFor = (value: string) =>
+    RELATIONSHIPS.find((r) => r.value === value)?.label ?? value;
+
+function FamilyForm({ row, onDone }: { row?: FamilyRow; onDone: () => void }) {
+    const form = useForm({
+        name: row?.name ?? '',
+        relationship: row?.relationship ?? 'child',
+    });
+
+    const submit = (e: React.FormEvent) => {
+        e.preventDefault();
+
+        const options = {
+            preserveScroll: true,
+            onSuccess: onDone,
+        };
+
+        if (row) {
+            form.patch(update.url(Number(row.id)), options);
+        } else {
+            form.post(store.url(), options);
+        }
+    };
+
+    return (
+        <form
+            onSubmit={submit}
+            className="flex flex-col gap-2 rounded-md border border-brand/30 bg-sage/20 p-3 sm:flex-row sm:items-start"
+        >
+            <Input
+                label="Name"
+                value={form.data.name}
+                onChange={(e) => form.setData('name', e.target.value)}
+                error={form.errors.name}
+                maxLength={255}
+                autoFocus
+                className="flex-1"
+            />
+            <Select
+                label="Relationship"
+                value={form.data.relationship}
+                onChange={(e) => form.setData('relationship', e.target.value)}
+                error={form.errors.relationship}
+                className="sm:w-44"
+            >
+                {RELATIONSHIPS.map((r) => (
+                    <option key={r.value} value={r.value}>
+                        {r.label}
+                    </option>
+                ))}
+            </Select>
+            <div className="flex gap-2 sm:mt-6">
+                <Button type="submit" size="sm" disabled={form.processing}>
+                    Save
+                </Button>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={onDone}
+                    disabled={form.processing}
+                >
+                    Cancel
+                </Button>
+            </div>
+        </form>
+    );
+}
+
 export default function FamilyPage() {
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const member = user?.memberId
-        ? data.members.find((m) => m.id === user.memberId)
-        : null;
-    const [family, setFamily] = useState<FamilyMember[]>(member?.family ?? []);
+    const { family } = usePage<{ family: FamilyRow[] }>().props;
+    const [adding, setAdding] = useState(false);
+    const [editingId, setEditingId] = useState<string | null>(null);
 
-    if (!member) {
-        return null;
-    }
-
-    const update = (newFamily: FamilyMember[]) => {
-        setFamily(newFamily);
-        dispatch({
-            type: 'UPDATE_MEMBER',
-            member: { ...member, family: newFamily },
-        });
+    const startAdding = () => {
+        setEditingId(null);
+        setAdding(true);
     };
 
-    const addFamilyMember = () => {
-        update([
-            ...family,
-            { id: generateId('f'), name: '', relationship: 'child' },
-        ]);
-    };
-
-    const removeFamilyMember = (id: string) => {
-        update(family.filter((f) => f.id !== id));
-        toast.success('Family member removed');
-    };
-
-    const updateFamilyMember = (
-        id: string,
-        field: keyof FamilyMember,
-        value: string,
-    ) => {
-        update(family.map((f) => (f.id === id ? { ...f, [field]: value } : f)));
-    };
+    const remove = (id: string) =>
+        router.delete(destroy.url(Number(id)), { preserveScroll: true });
 
     return (
         <MemberPage
@@ -72,7 +121,7 @@ export default function FamilyPage() {
             actions={
                 <Button
                     size="sm"
-                    onClick={addFamilyMember}
+                    onClick={startAdding}
                     leftIcon={<Plus className="h-4 w-4" />}
                 >
                     Add Family Member
@@ -84,81 +133,84 @@ export default function FamilyPage() {
                     <CardTitle>Family Members</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    {family.length === 0 ? (
-                        <div className="py-10 text-center">
-                            <Users className="mx-auto mb-2 h-10 w-10 text-ink/30" />
-                            <p className="text-sm text-ink/60">
-                                No family members added yet.
-                            </p>
-                            <Button
-                                onClick={addFamilyMember}
-                                className="mt-3"
-                                leftIcon={<Plus className="h-4 w-4" />}
-                            >
-                                Add Family Member
-                            </Button>
-                        </div>
-                    ) : (
-                        <div className="space-y-3">
-                            {family.map((f) => (
+                    <div className="space-y-3">
+                        {adding && (
+                            <FamilyForm onDone={() => setAdding(false)} />
+                        )}
+                        {family.length === 0 && !adding && (
+                            <div className="py-10 text-center">
+                                <Users className="mx-auto mb-2 h-10 w-10 text-ink/30" />
+                                <p className="text-sm text-ink/60">
+                                    No family members added yet.
+                                </p>
+                                <Button
+                                    onClick={startAdding}
+                                    className="mt-3"
+                                    leftIcon={<Plus className="h-4 w-4" />}
+                                >
+                                    Add Family Member
+                                </Button>
+                            </div>
+                        )}
+                        {family.map((f) =>
+                            editingId === f.id ? (
+                                <FamilyForm
+                                    key={f.id}
+                                    row={f}
+                                    onDone={() => setEditingId(null)}
+                                />
+                            ) : (
                                 <div
                                     key={f.id}
-                                    className="flex items-end gap-2 rounded-md border border-sage/70 p-3"
+                                    className="flex items-center gap-3 rounded-md border border-sage/70 p-3"
                                 >
-                                    <Input
-                                        label="Name"
-                                        value={f.name}
-                                        onChange={(e) =>
-                                            updateFamilyMember(
-                                                f.id,
-                                                'name',
-                                                e.target.value,
-                                            )
-                                        }
-                                        className="flex-1"
-                                    />
-                                    <Select
-                                        label="Relationship"
-                                        value={f.relationship}
-                                        onChange={(e) =>
-                                            updateFamilyMember(
-                                                f.id,
-                                                'relationship',
-                                                e.target.value,
-                                            )
-                                        }
-                                        className="w-40"
-                                    >
-                                        {RELATIONSHIPS.map((r) => (
-                                            <option
-                                                key={r.value}
-                                                value={r.value}
-                                            >
-                                                {r.label}
-                                            </option>
-                                        ))}
-                                    </Select>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate font-medium text-ink">
+                                            {f.name}
+                                        </p>
+                                        <p className="text-xs text-ink/60">
+                                            {labelFor(f.relationship)}
+                                        </p>
+                                    </div>
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        onClick={() => removeFamilyMember(f.id)}
-                                        className="text-error hover:bg-error-soft"
-                                        aria-label="Remove"
+                                        onClick={() => {
+                                            setAdding(false);
+                                            setEditingId(f.id);
+                                        }}
+                                        aria-label={`Edit ${f.name}`}
                                     >
-                                        <Trash2 className="h-4 w-4" />
+                                        <Pencil className="h-4 w-4" />
                                     </Button>
+                                    <ConfirmDeleteDialog
+                                        title="Remove family member?"
+                                        description={`${f.name} will be removed from your family information.`}
+                                        confirmLabel="Remove"
+                                        onConfirm={() => remove(f.id)}
+                                    >
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="text-error hover:bg-error-soft"
+                                            aria-label={`Remove ${f.name}`}
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </ConfirmDeleteDialog>
                                 </div>
-                            ))}
-                        </div>
-                    )}
+                            ),
+                        )}
+                    </div>
                     <div className="mt-6 rounded-md bg-sage/40 p-4">
                         <p className="text-xs text-ink/70">
                             <strong>
                                 Covered relationships for bereavement support:
                             </strong>{' '}
                             Spouse, Child, Brother, Sister, Mother, Father. Add
-                            only family members you have. Changes are saved
-                            automatically.
+                            only family members you have. You can have one
+                            spouse, one father and one mother. Press Save to
+                            keep your changes.
                         </p>
                     </div>
                 </CardContent>

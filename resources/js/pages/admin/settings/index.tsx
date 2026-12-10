@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import {
     Globe,
     Users,
@@ -8,7 +9,6 @@ import {
     UserCog,
 } from 'lucide-react';
 import React from 'react';
-import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import { AdminPage } from '@/components/snn/page';
 
@@ -65,7 +65,11 @@ export default function AdminSettingsPage() {
         >
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {sections.map((s) => (
-                    <ButtonLink key={s.href} href={s.href}>
+                    <Link
+                        key={s.href}
+                        href={s.href}
+                        className="block h-full rounded-xl focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
+                    >
                         <Card className="h-full transition-shadow hover:shadow-md">
                             <CardContent>
                                 <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-brand/10 text-brand">
@@ -77,7 +81,7 @@ export default function AdminSettingsPage() {
                                 <p className="text-xs text-ink/60">{s.desc}</p>
                             </CardContent>
                         </Card>
-                    </ButtonLink>
+                    </Link>
                 ))}
             </div>
         </AdminPage>

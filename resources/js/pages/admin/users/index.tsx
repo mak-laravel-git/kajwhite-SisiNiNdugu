@@ -1,4 +1,4 @@
-import { Head, Link, WhenVisible, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Calendar,
     Eye,
@@ -6,9 +6,7 @@ import {
     Pencil,
     Plus,
     Search,
-    ShieldCheck,
     Trash2,
-    UserCheck,
     Users,
     UsersRound,
 } from 'lucide-react';
@@ -20,14 +18,6 @@ import { DataPagination } from '@/components/admin/data-pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
     Table,
     TableBody,
@@ -45,26 +35,21 @@ import { PERMISSIONS } from '@/types/permissions';
 
 interface UsersIndexProps {
     users: Paginated<AdminUser>;
-    roles: string[];
-    filters: { search: string; role: string };
+    filters: { search: string };
     superAdminCount: number;
-    stats?: { total: number; verified: number; roles: number };
+    portalAdminCount: number;
 }
-
-const ALL_ROLES = 'all';
 
 export default function UsersIndex({
     users: paginated,
-    roles,
     filters,
     superAdminCount,
-    stats,
+    portalAdminCount,
 }: UsersIndexProps) {
     const { can } = usePermission();
     const actorIsSuperAdmin =
         usePage().props.auth.user?.is_super_admin ?? false;
     const [search, setSearch] = useState(filters.search ?? '');
-    const [role, setRole] = useState(filters.role || ALL_ROLES);
     const firstRender = useRef(true);
 
     useEffect(() => {
@@ -79,14 +64,13 @@ export default function UsersIndex({
                 users.index().url,
                 {
                     search: search || undefined,
-                    role: role === ALL_ROLES ? undefined : role,
                 },
                 { preserveState: true, preserveScroll: true, replace: true },
             );
         }, 350);
 
         return () => clearTimeout(timeout);
-    }, [search, role]);
+    }, [search]);
 
     const handleDelete = (user: AdminUser) => {
         router.delete(users.destroy(user.id).url, { preserveScroll: true });
@@ -94,98 +78,41 @@ export default function UsersIndex({
 
     return (
         <>
-            <Head title="Users" />
+            <Head title="Administrators" />
 
             <div className="w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8">
                 <AdminPageHeader
-                    title="Users"
-                    description="Manage accounts, assign roles, and control platform access."
+                    title="Administrators"
+                    description="Manage administrator accounts for the admin portal."
                     icon={Users}
                 >
                     {can(PERMISSIONS.USERS.CREATE) && (
                         <Button asChild>
                             <Link href={users.create().url}>
-                                <Plus className="h-4 w-4" /> Add user
+                                <Plus className="h-4 w-4" /> Add administrator
                             </Link>
                         </Button>
                     )}
                 </AdminPageHeader>
 
-                {/* Deferred stats — loaded when scrolled into view */}
-                <WhenVisible
-                    data="stats"
-                    fallback={
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            {[0, 1, 2].map((i) => (
-                                <Skeleton key={i} className="h-24 rounded-xl" />
-                            ))}
-                        </div>
-                    }
-                >
-                    {stats && (
-                        <motion.div
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="grid gap-4 sm:grid-cols-3"
-                        >
-                            <StatCard
-                                label="Total users"
-                                value={stats.total}
-                                icon={UsersRound}
-                            />
-                            <StatCard
-                                label="Verified"
-                                value={stats.verified}
-                                icon={UserCheck}
-                            />
-                            <StatCard
-                                label="Roles"
-                                value={stats.roles}
-                                icon={ShieldCheck}
-                            />
-                        </motion.div>
-                    )}
-                </WhenVisible>
-
-                {/* Filters */}
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <div className="relative w-full sm:max-w-xs">
-                        <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search by name or email…"
-                            className="pl-9"
-                        />
-                    </div>
-                    <Select value={role} onValueChange={setRole}>
-                        <SelectTrigger className="w-full sm:w-48">
-                            <SelectValue placeholder="Filter by role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ALL_ROLES}>All roles</SelectItem>
-                            {roles.map((r) => (
-                                <SelectItem
-                                    key={r}
-                                    value={r}
-                                    className="capitalize"
-                                >
-                                    {r}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                <div className="relative w-full sm:max-w-xs">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Search by name or email…"
+                        className="pl-9"
+                    />
                 </div>
 
-                {/* Table */}
                 <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
                     <div className="overflow-x-auto">
                         <Table>
                             <TableHeader>
                                 <TableRow className="bg-muted/50 hover:bg-muted/50">
-                                    <TableHead>User</TableHead>
+                                    <TableHead>Administrator</TableHead>
                                     <TableHead className="hidden md:table-cell">
-                                        Roles
+                                        Role
                                     </TableHead>
                                     <TableHead className="hidden lg:table-cell">
                                         Joined
@@ -203,14 +130,13 @@ export default function UsersIndex({
                                                 (r) =>
                                                     r.name === SUPER_ADMIN_ROLE,
                                             );
-                                        // Only a super-admin may edit/delete a super-admin account.
                                         const canManage =
                                             !targetIsSuperAdmin ||
                                             actorIsSuperAdmin;
-                                        // The last super-admin can never be deleted.
                                         const lockDelete =
-                                            targetIsSuperAdmin &&
-                                            superAdminCount <= 1;
+                                            portalAdminCount <= 1 ||
+                                            (targetIsSuperAdmin &&
+                                                superAdminCount <= 1);
 
                                         return (
                                             <motion.tr
@@ -335,7 +261,7 @@ export default function UsersIndex({
                                                                     size="icon"
                                                                     disabled
                                                                     className="text-muted-foreground"
-                                                                    title="The last super administrator cannot be deleted."
+                                                                    title="At least one administrator must remain."
                                                                 >
                                                                     <Trash2 className="h-4 w-4" />
                                                                 </Button>
@@ -387,10 +313,10 @@ export default function UsersIndex({
                             <div className="px-4 py-16 text-center">
                                 <UsersRound className="mx-auto h-10 w-10 text-muted-foreground/40" />
                                 <h3 className="mt-4 text-sm font-semibold">
-                                    No users found
+                                    No administrators found
                                 </h3>
                                 <p className="mt-1 text-xs text-muted-foreground">
-                                    Try adjusting your search or filters.
+                                    Try adjusting your search.
                                 </p>
                             </div>
                         )}
@@ -421,31 +347,9 @@ function Avatar({ user }: { user: AdminUser }) {
     );
 }
 
-function StatCard({
-    label,
-    value,
-    icon: Icon,
-}: {
-    label: string;
-    value: number;
-    icon: typeof Users;
-}) {
-    return (
-        <div className="flex items-center gap-4 rounded-xl border bg-card p-5 shadow-sm">
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Icon className="h-5 w-5" />
-            </div>
-            <div>
-                <p className="text-2xl font-bold tabular-nums">{value}</p>
-                <p className="text-xs text-muted-foreground">{label}</p>
-            </div>
-        </div>
-    );
-}
-
 UsersIndex.layout = {
     breadcrumbs: [
         { title: 'Dashboard', href: dashboard() },
-        { title: 'Users', href: users.index() },
+        { title: 'Administrators', href: users.index() },
     ],
 };

@@ -3,8 +3,10 @@
 use App\Enums\MemberStatusEnum;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Notifications\MemberAccountCreatedNotification;
 use App\Services\MemberRegistrationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -42,4 +44,21 @@ test('a failure while saving the profile rolls the whole registration back', fun
         ->toThrow(Exception::class);
 
     expect(User::count())->toBe(0)->and(MemberProfile::count())->toBe(0);
+});
+
+test('createByAdmin creates a pending applicant and sends an activation notification', function () {
+    Notification::fake();
+
+    $payload = registrationData();
+    unset($payload['password']);
+
+    $user = app(MemberRegistrationService::class)->createByAdmin($payload);
+    $profile = $user->memberProfile;
+
+    expect($user->hasRole('user'))->toBeTrue()
+        ->and($profile->status)->toBe(MemberStatusEnum::PENDING_APPROVAL)
+        ->and($profile->membership_number)->toBeNull()
+        ->and($profile->nextOfKin->name)->toBe('Hassan');
+
+    Notification::assertSentTo($user, MemberAccountCreatedNotification::class);
 });

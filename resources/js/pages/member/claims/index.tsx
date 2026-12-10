@@ -1,5 +1,6 @@
-import { Plus, Gift } from 'lucide-react';
-import React, { useMemo } from 'react';
+import { usePage } from '@inertiajs/react';
+import { Gift, Plus } from 'lucide-react';
+import React from 'react';
 import { StatusBadge } from '@/components/snn/badge';
 import { ButtonLink } from '@/components/snn/button';
 import { Card } from '@/components/snn/card';
@@ -7,30 +8,13 @@ import { EmptyState } from '@/components/snn/empty-state';
 import Link from '@/components/snn/link';
 import { MemberPage } from '@/components/snn/page';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
+import type { Claim } from '@/lib/types';
 import { formatDate, claimStatusLabel } from '@/lib/utils';
 
+type Props = { claims: Claim[]; canSubmit: boolean };
+
 export default function MemberClaimsPage() {
-    const { user } = useAuth();
-    const { data } = useStore();
-    const member = user?.memberId
-        ? data.members.find((m) => m.id === user.memberId)
-        : null;
-
-    const claims = useMemo(() => {
-        if (!member) {
-            return [];
-        }
-
-        return data.claims
-            .filter((c) => c.memberId === member.id)
-            .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
-    }, [data.claims, member]);
-
-    if (!member) {
-        return null;
-    }
+    const { claims, canSubmit } = usePage<Props>().props;
 
     return (
         <MemberPage
@@ -93,7 +77,11 @@ export default function MemberClaimsPage() {
                     <EmptyState
                         icon={<Gift className="h-6 w-6" />}
                         title="No claims submitted"
-                        description="Submit a bereavement claim when you experience a qualifying loss."
+                        description={
+                            canSubmit
+                                ? 'Submit a bereavement claim when you experience a qualifying loss.'
+                                : 'Bereavement claims open once your membership is eligible. You can read the rules on the claim form.'
+                        }
                         action={
                             <ButtonLink
                                 href="/member/claims/create"

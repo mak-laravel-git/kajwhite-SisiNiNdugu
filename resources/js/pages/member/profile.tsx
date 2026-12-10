@@ -1,5 +1,15 @@
-import { Save, X, Camera } from 'lucide-react';
-import React, { useState } from 'react';
+import { useForm, usePage } from '@inertiajs/react';
+import { REGEXP_ONLY_DIGITS } from 'input-otp';
+import { Save, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+    cancelEmailChange,
+    resendEmailChangeCode,
+    update,
+    verifyEmailChange,
+} from '@/actions/App/Http/Controllers/Member/ProfileController';
+import FileUpload from '@/components/file-upload';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -9,37 +19,172 @@ import {
 } from '@/components/snn/card';
 import { Input, Select } from '@/components/snn/input';
 import { MemberPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import type { Member } from '@/lib/types';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import {
+    InputOTP,
+    InputOTPGroup,
+    InputOTPSlot,
+} from '@/components/ui/input-otp';
+import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
+import {
+    AVATAR_ACCEPT,
+    AVATAR_HINT,
+    AVATAR_MAX_MB,
+    submitMultipart,
+} from '@/lib/uploads';
+import { avatarUrl } from '@/types/admin';
+
+interface ProfileData {
+    name: string;
+    email: string;
+    phone: string;
+    country: string;
+    state: string;
+    city: string;
+    avatar: string | null;
+    pendingEmail: string | null;
+}
 
 export default function ProfilePage() {
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const member = user?.memberId
-        ? data.members.find((m) => m.id === user.memberId)
-        : null;
+    const { profile } = usePage<{ profile: ProfileData }>().props;
     const [editing, setEditing] = useState(false);
-    const [form, setForm] = useState<Member | null>(member ?? null);
+    const [otpOpen, setOtpOpen] = useState(Boolean(profile.pendingEmail));
+    const form = useForm({
+        name: profile.name,
+        email: profile.email,
+        phone: profile.phone,
+        country: profile.country || 'USA',
+        state: profile.state,
+        city: profile.city,
+        avatar: null as File | null,
+        remove_avatar: false,
+    });
 
-    if (!member || !form) {
-        return null;
+    const otpForm = useForm({ code: '' });
+    const resendForm = useForm({});
+    const cancelForm = useForm({});
+
+    // Re-open (or close) the OTP dialog whenever the server's pending email changes.
+    const [seenPendingEmail, setSeenPendingEmail] = useState(
+        profile.pendingEmail,
+    );
+
+    if (profile.pendingEmail !== seenPendingEmail) {
+        setSeenPendingEmail(profile.pendingEmail);
+        setOtpOpen(Boolean(profile.pendingEmail));
     }
 
-    const handleSave = () => {
-        dispatch({ type: 'UPDATE_MEMBER', member: form });
-        toast.success(
-            'Profile updated',
-            'Your personal information has been saved.',
-        );
+    useEffect(() => {
+        if (editing) {
+            return;
+        }
+
+        form.setData({
+            name: profile.name,
+            email: profile.email,
+            phone: profile.phone,
+            country: profile.country || 'USA',
+            state: profile.state,
+            city: profile.city,
+            avatar: null,
+            remove_avatar: false,
+        });
+        // form.setData is stable for this Inertia form instance.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [
+        editing,
+        profile.name,
+        profile.email,
+        profile.phone,
+        profile.country,
+        profile.state,
+        profile.city,
+    ]);
+
+    const existingAvatar =
+        profile.avatar && !form.data.avatar && !form.data.remove_avatar
+            ? [
+                  {
+                      id: 'current',
+                      path: profile.avatar,
+                      url: avatarUrl(profile.avatar) ?? '',
+                      mime_type: 'image/*',
+                  },
+              ]
+            : [];
+
+    const displayAvatar = avatarUrl(
+        form.data.remove_avatar ? null : profile.avatar,
+    );
+
+    const resetForm = () => {
+        form.setData({
+            name: profile.name,
+            email: profile.email,
+            phone: profile.phone,
+            country: profile.country || 'USA',
+            state: profile.state,
+            city: profile.city,
+            avatar: null,
+            remove_avatar: false,
+        });
+        form.clearErrors();
         setEditing(false);
     };
 
-    const handleCancel = () => {
-        setForm(member);
-        setEditing(false);
+    const handleSave = (e: React.FormEvent) => {
+        e.preventDefault();
+        const emailChanged =
+            form.data.email.trim().toLowerCase() !==
+            profile.email.trim().toLowerCase();
+
+        submitMultipart(form, update.url(), {
+            method: 'patch',
+            onSuccess: () => {
+                setEditing(false);
+                form.setData((data) => ({
+                    ...data,
+                    avatar: null,
+                    remove_avatar: false,
+                }));
+
+                if (emailChanged) {
+                    setOtpOpen(true);
+                }
+            },
+        });
+    };
+
+    const handleVerify = (e: React.FormEvent) => {
+        e.preventDefault();
+        otpForm.post(verifyEmailChange.url(), {
+            preserveScroll: true,
+            onSuccess: () => {
+                otpForm.setData('code', '');
+                setOtpOpen(false);
+            },
+        });
+    };
+
+    const handleResend = () => {
+        resendForm.post(resendEmailChangeCode.url(), { preserveScroll: true });
+    };
+
+    const handleCancelEmailChange = () => {
+        cancelForm.delete(cancelEmailChange.url(), {
+            preserveScroll: true,
+            onSuccess: () => {
+                otpForm.setData('code', '');
+                setOtpOpen(false);
+            },
+        });
     };
 
     return (
@@ -52,15 +197,19 @@ export default function ProfilePage() {
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={handleCancel}
+                            type="button"
+                            onClick={resetForm}
                             leftIcon={<X className="h-4 w-4" />}
+                            disabled={form.processing}
                         >
                             Cancel
                         </Button>
                         <Button
                             size="sm"
-                            onClick={handleSave}
+                            type="submit"
+                            form="member-profile-form"
                             leftIcon={<Save className="h-4 w-4" />}
+                            disabled={form.processing}
                         >
                             Save Changes
                         </Button>
@@ -69,6 +218,7 @@ export default function ProfilePage() {
                     <Button
                         size="sm"
                         variant="outline"
+                        type="button"
                         onClick={() => setEditing(true)}
                     >
                         Edit Profile
@@ -76,105 +226,252 @@ export default function ProfilePage() {
                 )
             }
         >
-            <div className="grid gap-6 lg:grid-cols-3">
-                {/* Photo + summary */}
-                <Card>
-                    <CardContent className="text-center">
-                        <div className="relative mx-auto mb-3 h-24 w-24">
-                            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-brand text-3xl font-bold text-white">
-                                {member.fullName.charAt(0)}
+            {profile.pendingEmail && (
+                <Card className="mb-6 border-brand/20 bg-sage/40">
+                    <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <p className="text-sm font-medium text-brand">
+                                Confirm your new email
+                            </p>
+                            <p className="text-xs text-ink/60">
+                                We sent a 6-digit code to{' '}
+                                <span className="font-medium text-ink">
+                                    {profile.pendingEmail}
+                                </span>
+                                . Your login email stays{' '}
+                                <span className="font-medium text-ink">
+                                    {profile.email}
+                                </span>{' '}
+                                until you verify.
+                            </p>
+                        </div>
+                        <Button
+                            size="sm"
+                            type="button"
+                            onClick={() => setOtpOpen(true)}
+                        >
+                            Enter code
+                        </Button>
+                    </CardContent>
+                </Card>
+            )}
+
+            <form id="member-profile-form" onSubmit={handleSave}>
+                <div className="grid gap-6 lg:grid-cols-3">
+                    <Card>
+                        <CardContent className="space-y-4 text-center">
+                            <div className="relative mx-auto h-24 w-24">
+                                {displayAvatar &&
+                                !form.data.avatar &&
+                                !form.data.remove_avatar ? (
+                                    <img
+                                        src={displayAvatar}
+                                        alt={profile.name}
+                                        className="h-24 w-24 rounded-full object-cover"
+                                    />
+                                ) : (
+                                    <div className="flex h-24 w-24 items-center justify-center rounded-full bg-brand text-3xl font-bold text-white">
+                                        {(form.data.name || profile.name || '?')
+                                            .charAt(0)
+                                            .toUpperCase()}
+                                    </div>
+                                )}
+                            </div>
+                            <div>
+                                <p className="font-semibold text-brand">
+                                    {form.data.name || profile.name}
+                                </p>
+                                <p className="text-xs text-ink/50">
+                                    {profile.email}
+                                </p>
                             </div>
                             {editing && (
+                                <div className="text-left">
+                                    <p className="mb-2 text-sm font-medium text-ink">
+                                        Profile photo
+                                    </p>
+                                    <FileUpload
+                                        accept={AVATAR_ACCEPT}
+                                        maxSize={AVATAR_MAX_MB}
+                                        value={form.data.avatar}
+                                        onChange={(file) =>
+                                            form.setData((data) => ({
+                                                ...data,
+                                                avatar:
+                                                    (file as File | null) ??
+                                                    null,
+                                                remove_avatar: false,
+                                            }))
+                                        }
+                                        existingFiles={existingAvatar}
+                                        onRemoveExisting={() => {
+                                            form.setData((data) => ({
+                                                ...data,
+                                                avatar: null,
+                                                remove_avatar: true,
+                                            }));
+                                        }}
+                                        placeholder="Drag & drop a photo, or click to browse"
+                                        hint={AVATAR_HINT}
+                                        error={form.errors.avatar}
+                                        classNames={{ wrapper: 'w-full' }}
+                                    />
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card className="lg:col-span-2">
+                        <CardHeader>
+                            <CardTitle>Personal Information</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <Input
+                                label="Full Name"
+                                value={form.data.name}
+                                readOnly={!editing}
+                                onChange={(e) =>
+                                    form.setData('name', e.target.value)
+                                }
+                                error={form.errors.name}
+                            />
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <Input
+                                    label="Email"
+                                    type="email"
+                                    value={form.data.email}
+                                    readOnly={!editing}
+                                    onChange={(e) =>
+                                        form.setData('email', e.target.value)
+                                    }
+                                    error={form.errors.email}
+                                />
+                                <Input
+                                    label="Phone"
+                                    value={form.data.phone}
+                                    readOnly={!editing}
+                                    onChange={(e) =>
+                                        form.setData('phone', e.target.value)
+                                    }
+                                    error={form.errors.phone}
+                                />
+                            </div>
+                            <div className="grid gap-4 sm:grid-cols-3">
+                                <Select
+                                    label="Country"
+                                    value={form.data.country}
+                                    disabled={!editing}
+                                    onChange={(e) =>
+                                        form.setData('country', e.target.value)
+                                    }
+                                    error={form.errors.country}
+                                >
+                                    <option value="USA">USA</option>
+                                </Select>
+                                <Input
+                                    label="State"
+                                    value={form.data.state}
+                                    readOnly={!editing}
+                                    onChange={(e) =>
+                                        form.setData('state', e.target.value)
+                                    }
+                                    error={form.errors.state}
+                                />
+                                <Input
+                                    label="City"
+                                    value={form.data.city}
+                                    readOnly={!editing}
+                                    onChange={(e) =>
+                                        form.setData('city', e.target.value)
+                                    }
+                                    error={form.errors.city}
+                                />
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </form>
+
+            <Dialog open={otpOpen} onOpenChange={setOtpOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Verify new email</DialogTitle>
+                        <DialogDescription>
+                            Enter the 6-digit code sent to{' '}
+                            <span className="font-medium text-foreground">
+                                {profile.pendingEmail}
+                            </span>
+                            .
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleVerify} className="space-y-4">
+                        <div className="flex flex-col items-center gap-3 py-2">
+                            <InputOTP
+                                maxLength={OTP_MAX_LENGTH}
+                                value={otpForm.data.code}
+                                onChange={(value) =>
+                                    otpForm.setData('code', value)
+                                }
+                                disabled={otpForm.processing}
+                                pattern={REGEXP_ONLY_DIGITS}
+                                autoFocus
+                            >
+                                <InputOTPGroup>
+                                    {Array.from(
+                                        { length: OTP_MAX_LENGTH },
+                                        (_, index) => (
+                                            <InputOTPSlot
+                                                key={index}
+                                                index={index}
+                                            />
+                                        ),
+                                    )}
+                                </InputOTPGroup>
+                            </InputOTP>
+                            <InputError
+                                message={
+                                    otpForm.errors.code ??
+                                    (resendForm.errors as { email?: string })
+                                        .email
+                                }
+                            />
+                        </div>
+                        <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={handleCancelEmailChange}
+                                disabled={cancelForm.processing}
+                            >
+                                Cancel change
+                            </Button>
+                            <div className="flex gap-2">
                                 <Button
                                     type="button"
-                                    variant="gold"
+                                    variant="outline"
                                     size="sm"
-                                    className="absolute right-0 bottom-0 h-7 w-7 rounded-full p-0 shadow-md"
-                                    title="Upload photo (simulated)"
+                                    onClick={handleResend}
+                                    disabled={resendForm.processing}
                                 >
-                                    <Camera className="h-3.5 w-3.5" />
+                                    Resend code
                                 </Button>
-                            )}
-                        </div>
-                        <p className="font-semibold text-brand">
-                            {member.fullName}
-                        </p>
-                        <p className="text-xs text-ink/50">{member.email}</p>
-                        {editing && (
-                            <p className="mt-2 text-[10px] text-ink/40">
-                                Photo upload is simulated in this prototype.
-                            </p>
-                        )}
-                    </CardContent>
-                </Card>
-
-                {/* Form */}
-                <Card className="lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle>Personal Information</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <Input
-                            label="Full Name"
-                            value={form.fullName}
-                            disabled={!editing}
-                            onChange={(e) =>
-                                setForm({ ...form, fullName: e.target.value })
-                            }
-                        />
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <Input
-                                label="Email"
-                                type="email"
-                                value={form.email}
-                                disabled={!editing}
-                                onChange={(e) =>
-                                    setForm({ ...form, email: e.target.value })
-                                }
-                            />
-                            <Input
-                                label="Phone"
-                                value={form.phone}
-                                disabled={!editing}
-                                onChange={(e) =>
-                                    setForm({ ...form, phone: e.target.value })
-                                }
-                            />
-                        </div>
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            <Select
-                                label="Country"
-                                value={form.country}
-                                disabled={!editing}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        country: e.target.value,
-                                    })
-                                }
-                            >
-                                <option value="USA">USA</option>
-                            </Select>
-                            <Input
-                                label="State"
-                                value={form.state}
-                                disabled={!editing}
-                                onChange={(e) =>
-                                    setForm({ ...form, state: e.target.value })
-                                }
-                            />
-                            <Input
-                                label="City"
-                                value={form.city}
-                                disabled={!editing}
-                                onChange={(e) =>
-                                    setForm({ ...form, city: e.target.value })
-                                }
-                            />
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
+                                <Button
+                                    type="submit"
+                                    size="sm"
+                                    disabled={
+                                        otpForm.processing ||
+                                        otpForm.data.code.length !==
+                                            OTP_MAX_LENGTH
+                                    }
+                                >
+                                    Verify
+                                </Button>
+                            </div>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </MemberPage>
     );
 }

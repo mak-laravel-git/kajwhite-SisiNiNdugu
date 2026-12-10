@@ -5,49 +5,41 @@ import { UserForm } from '@/components/admin/user-form';
 import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
 import users from '@/routes/admin/users';
-import type { AdminUser, RoleRef } from '@/types/admin';
+import type { AdminUser } from '@/types/admin';
 
 interface EditUserProps {
     user: AdminUser;
-    roles: RoleRef[];
-    userRoles: string[];
     isLastSuperAdmin: boolean;
 }
 
-export default function EditUser({
-    user,
-    roles,
-    userRoles,
-    isLastSuperAdmin,
-}: EditUserProps) {
+export default function EditUser({ user, isLastSuperAdmin }: EditUserProps) {
     return (
         <>
             <Head title={`Edit ${user.name}`} />
 
             <div className="w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8">
                 <AdminPageHeader
-                    title="Edit user"
-                    description={`Update ${user.name}'s account and roles.`}
+                    title="Edit administrator"
+                    description={`Update ${user.name}'s account details.`}
                     icon={Pencil}
                 >
                     <Button variant="outline" asChild>
                         <Link href={users.index().url}>
-                            <ArrowLeft className="h-4 w-4" /> Back to users
+                            <ArrowLeft className="h-4 w-4" /> Back to
+                            administrators
                         </Link>
                     </Button>
                 </AdminPageHeader>
 
-                <div className="max-w-3xl rounded-xl border bg-card p-6 shadow-sm">
+                <div className="w-full rounded-xl border bg-card p-6 shadow-sm">
                     <UserForm
                         action={users.update(user.id)}
-                        roles={roles}
                         isEdit
                         currentAvatar={user.avatar}
                         isLastSuperAdmin={isLastSuperAdmin}
                         defaults={{
                             name: user.name,
                             email: user.email,
-                            roles: userRoles,
                         }}
                         onCancel={() => router.visit(users.index().url)}
                     />
@@ -60,7 +52,7 @@ export default function EditUser({
 EditUser.layout = {
     breadcrumbs: [
         { title: 'Dashboard', href: dashboard() },
-        { title: 'Users', href: users.index() },
+        { title: 'Administrators', href: users.index() },
         { title: 'Edit', href: users.index() },
     ],
 };

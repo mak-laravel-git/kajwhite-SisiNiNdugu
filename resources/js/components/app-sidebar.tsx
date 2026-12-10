@@ -2,15 +2,9 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     BookOpen,
     FolderGit2,
-    KeyRound,
     LayoutGrid,
-    LockKeyhole,
-    Settings,
-    Shield,
     ShieldCheck,
     Upload,
-    User,
-    Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
@@ -29,8 +23,6 @@ import {
 import { adminNav } from '@/navigation/admin-nav';
 import { memberNav } from '@/navigation/member-nav';
 import { dashboard } from '@/routes';
-import adminPermissions from '@/routes/admin/permissions';
-import adminRoles from '@/routes/admin/roles';
 import adminUsers from '@/routes/admin/users';
 import { index as fileUploadDemo } from '@/routes/file-upload-demo';
 import type { NavItem } from '@/types';
@@ -42,6 +34,15 @@ import { PERMISSIONS } from '@/types/permissions';
 const activeRow =
     'data-[active=true]:bg-white/15 data-[active=true]:font-semibold data-[active=true]:text-white data-[active=true]:shadow-[inset_3px_0_0_var(--color-gold)] data-[active=true]:hover:bg-white/20 data-[active=true]:[&>svg]:text-gold-light';
 const navClassNames = { row: activeRow };
+
+const administrationNav: NavNode[] = [
+    {
+        title: 'Administration',
+        href: adminUsers.index(),
+        icon: ShieldCheck,
+        permissions: [PERMISSIONS.USERS.INDEX],
+    },
+];
 
 const mainNav: NavNode[] = [
     {
@@ -56,64 +57,7 @@ const mainNav: NavNode[] = [
         icon: Upload,
         permissions: [PERMISSIONS.FILE_UPLOAD.INDEX],
     },
-    {
-        title: 'Access Control',
-        icon: ShieldCheck,
-        permissions: [
-            PERMISSIONS.USERS.INDEX,
-            PERMISSIONS.ROLES.INDEX,
-            PERMISSIONS.PERMISSIONS.INDEX,
-        ],
-        items: [
-            {
-                title: 'Users',
-                href: adminUsers.index(),
-                icon: Users,
-                permissions: [PERMISSIONS.USERS.INDEX],
-            },
-            {
-                title: 'Roles',
-                href: adminRoles.index(),
-                icon: Shield,
-                permissions: [PERMISSIONS.ROLES.INDEX],
-            },
-            {
-                title: 'Permissions',
-                href: adminPermissions.index(),
-                icon: KeyRound,
-                permissions: [PERMISSIONS.PERMISSIONS.INDEX],
-            },
-            {
-                title: 'Settings',
-                icon: Settings,
-                permissions: [PERMISSIONS.SETTINGS.INDEX],
-                classNames: {
-                    icon: 'size-5',
-                },
-                items: [
-                    {
-                        title: 'Profile',
-                        href: '#',
-                        icon: User,
-                        permissions: [PERMISSIONS.SETTINGS.INDEX],
-                    },
-                    {
-                        title: 'Security',
-                        icon: Shield,
-                        permissions: [PERMISSIONS.SETTINGS.INDEX],
-                        items: [
-                            {
-                                title: 'Password',
-                                href: '#',
-                                icon: LockKeyhole,
-                                permissions: [PERMISSIONS.SETTINGS.INDEX],
-                            },
-                        ],
-                    },
-                ],
-            },
-        ],
-    },
+    ...administrationNav,
 ];
 
 const footerNavItems: NavItem[] = [
@@ -167,8 +111,8 @@ export function AppSidebar() {
                         ))}
                         {portal === 'admin' && (
                             <SidebarNav
-                                items={mainNav.slice(2)}
-                                label="Access Control"
+                                items={administrationNav}
+                                classNames={navClassNames}
                             />
                         )}
                     </>

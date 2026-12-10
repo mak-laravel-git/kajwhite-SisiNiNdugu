@@ -1,56 +1,92 @@
-import { Clock, CheckCircle2 } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
+import { CheckCircle2, Clock } from 'lucide-react';
 import React from 'react';
 import { StatusBadge } from '@/components/snn/badge';
+import { ButtonLink } from '@/components/snn/button';
 import {
     Card,
     CardContent,
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
+import { EmptyState } from '@/components/snn/empty-state';
 import { MemberPage } from '@/components/snn/page';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import {
-    formatDate,
-    membershipStatusLabel,
-    joiningFeeStatusLabel,
-    daysUntil,
-} from '@/lib/utils';
+import { formatDate, membershipStatusLabel } from '@/lib/utils';
+
+interface TimelineEvent {
+    key: string;
+    label: string;
+    at: string | null;
+    detail: string | null;
+}
+
+interface MembershipData {
+    hasProfile: boolean;
+    fullName: string;
+    membershipNumber: number | string | null;
+    status: string | null;
+    appliedAt: string | null;
+    approvedAt: string | null;
+    rejectedAt: string | null;
+    rejectionReason: string | null;
+    removedAt: string | null;
+    removalReason: string | null;
+    reapplicationEligibleAt: string | null;
+    probation: {
+        startDate: string | null;
+        endDate: string | null;
+        daysTotal: number;
+        daysCompleted: number;
+        daysRemaining: number;
+        percent: number;
+        active: boolean;
+    } | null;
+    eligibility: {
+        isEligible: boolean;
+        label: string;
+        message: string;
+    };
+    timeline: TimelineEvent[];
+    joiningFee: null;
+}
+
+function DetailRow({
+    label,
+    children,
+}: {
+    label: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="flex justify-between gap-4">
+            <span className="text-ink/60">{label}</span>
+            <span className="text-right font-medium text-ink">{children}</span>
+        </div>
+    );
+}
 
 export default function MembershipPage() {
-    const { user } = useAuth();
-    const { data } = useStore();
-    const member = user?.memberId
-        ? data.members.find((m) => m.id === user.memberId)
-        : null;
+    const { membership } = usePage<{ membership: MembershipData }>().props;
 
-    if (!member) {
-        return null;
+    if (!membership.hasProfile) {
+        return (
+            <MemberPage
+                title="Membership Status"
+                description="Your current membership information and progress"
+            >
+                <EmptyState
+                    title="No membership record yet"
+                    description="Complete registration to start your membership application."
+                />
+            </MemberPage>
+        );
     }
 
-    const joiningFee = data.joiningFees.find(
-        (j) => j.id === member.joiningFeeId,
-    );
-    const probationDays =
-        member.probationStartDate && member.probationEndDate
-            ? Math.max(
-                  1,
-                  daysUntil(member.probationEndDate, member.probationStartDate),
-              )
-            : 90;
-    const probationCompleted = member.probationStartDate
-        ? Math.max(
-              0,
-              Math.min(
-                  probationDays,
-                  daysUntil(
-                      new Date().toISOString(),
-                      member.probationStartDate,
-                  ),
-              ),
-          )
-        : 0;
-    const probationPct = Math.round((probationCompleted / probationDays) * 100);
+    const showProbation =
+        membership.probation !== null &&
+        (membership.probation.active ||
+            membership.status === 'probationary' ||
+            Boolean(membership.probation.startDate));
 
     return (
         <MemberPage
@@ -63,76 +99,73 @@ export default function MembershipPage() {
                         <CardTitle>Membership Details</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3 text-sm">
-                        <div className="flex justify-between">
-                            <span className="text-ink/60">Member Name</span>
-                            <span className="font-medium">
-                                {member.fullName}
-                            </span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-ink/60">
-                                Membership Number
-                            </span>
-                            <span className="font-medium">
-                                {member.membershipNumber ?? 'Not yet assigned'}
-                            </span>
-                        </div>
-                        <div className="flex justify-between">
+                        <DetailRow label="Member Name">
+                            {membership.fullName}
+                        </DetailRow>
+                        <DetailRow label="Membership Number">
+                            {membership.membershipNumber ?? 'Not yet assigned'}
+                        </DetailRow>
+                        <div className="flex justify-between gap-4">
                             <span className="text-ink/60">Status</span>
-                            <StatusBadge
-                                status={member.status}
-                                labelMap={membershipStatusLabel}
-                            />
+                            {membership.status ? (
+                                <StatusBadge
+                                    status={membership.status}
+                                    labelMap={membershipStatusLabel}
+                                />
+                            ) : (
+                                <span className="font-medium">—</span>
+                            )}
                         </div>
-                        <div className="flex justify-between">
-                            <span className="text-ink/60">Applied</span>
-                            <span className="font-medium">
-                                {formatDate(member.appliedAt)}
-                            </span>
-                        </div>
-                        {member.approvedAt && (
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Approved</span>
-                                <span className="font-medium">
-                                    {formatDate(member.approvedAt)}
-                                </span>
-                            </div>
+                        <DetailRow label="Eligibility">
+                            {membership.eligibility.label}
+                        </DetailRow>
+                        {membership.appliedAt && (
+                            <DetailRow label="Applied">
+                                {formatDate(membership.appliedAt)}
+                            </DetailRow>
                         )}
-                        {member.removedAt && (
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Removed</span>
-                                <span className="font-medium">
-                                    {formatDate(member.removedAt)}
-                                </span>
-                            </div>
+                        {membership.approvedAt && (
+                            <DetailRow label="Approved">
+                                {formatDate(membership.approvedAt)}
+                            </DetailRow>
                         )}
-                        {member.rejectionReason && (
+                        {membership.removedAt && (
+                            <DetailRow label="Removed">
+                                {formatDate(membership.removedAt)}
+                            </DetailRow>
+                        )}
+                        <p className="border-t border-sage/70 pt-3 text-xs text-ink/60">
+                            {membership.eligibility.message}
+                        </p>
+                        {membership.rejectionReason && (
                             <div className="border-t border-sage/70 pt-2">
                                 <p className="mb-1 text-xs text-ink/60">
                                     Rejection reason:
                                 </p>
                                 <p className="text-sm text-ink">
-                                    {member.rejectionReason}
+                                    {membership.rejectionReason}
                                 </p>
                             </div>
                         )}
-                        {member.removalReason && (
+                        {membership.removalReason && (
                             <div className="border-t border-sage/70 pt-2">
                                 <p className="mb-1 text-xs text-ink/60">
                                     Removal reason:
                                 </p>
                                 <p className="text-sm text-ink">
-                                    {member.removalReason}
+                                    {membership.removalReason}
                                 </p>
                             </div>
                         )}
-                        {member.reapplicationEligibleAt && (
+                        {membership.reapplicationEligibleAt && (
                             <div className="border-t border-sage/70 pt-2">
                                 <p className="text-xs text-ink/60">
                                     Eligible to reapply on:
                                 </p>
                                 <p className="text-sm font-medium text-brand">
-                                    {formatDate(member.reapplicationEligibleAt)}
+                                    {formatDate(
+                                        membership.reapplicationEligibleAt,
+                                    )}
                                 </p>
                             </div>
                         )}
@@ -144,51 +177,21 @@ export default function MembershipPage() {
                         <CardTitle>Joining Fee</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3 text-sm">
-                        {joiningFee ? (
-                            <>
-                                <div className="flex justify-between">
-                                    <span className="text-ink/60">Amount</span>
-                                    <span className="font-medium">
-                                        ${joiningFee.amount}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-ink/60">Status</span>
-                                    <StatusBadge
-                                        status={joiningFee.status}
-                                        labelMap={joiningFeeStatusLabel}
-                                    />
-                                </div>
-                                {joiningFee.paymentReference && (
-                                    <div className="flex justify-between">
-                                        <span className="text-ink/60">
-                                            Reference
-                                        </span>
-                                        <span className="font-medium">
-                                            {joiningFee.paymentReference}
-                                        </span>
-                                    </div>
-                                )}
-                                {joiningFee.verifiedAt && (
-                                    <div className="flex justify-between">
-                                        <span className="text-ink/60">
-                                            Verified
-                                        </span>
-                                        <span className="font-medium">
-                                            {formatDate(joiningFee.verifiedAt)}
-                                        </span>
-                                    </div>
-                                )}
-                            </>
-                        ) : (
-                            <p className="text-ink/60">
-                                No joining fee record.
-                            </p>
-                        )}
+                        <p className="text-ink/60">
+                            Joining fee tracking is managed on a separate page.
+                            Payment records will appear here once available.
+                        </p>
+                        <ButtonLink
+                            href="/member/joining-fee"
+                            size="sm"
+                            variant="outline"
+                        >
+                            Open joining fee
+                        </ButtonLink>
                     </CardContent>
                 </Card>
 
-                {member.status === 'probationary' && (
+                {showProbation && membership.probation && (
                     <Card className="border-l-4 border-l-info lg:col-span-2">
                         <CardContent>
                             <div className="flex items-start gap-3">
@@ -204,7 +207,8 @@ export default function MembershipPage() {
                                             </p>
                                             <p className="font-medium">
                                                 {formatDate(
-                                                    member.probationStartDate,
+                                                    membership.probation
+                                                        .startDate,
                                                 )}
                                             </p>
                                         </div>
@@ -214,7 +218,8 @@ export default function MembershipPage() {
                                             </p>
                                             <p className="font-medium">
                                                 {formatDate(
-                                                    member.probationEndDate,
+                                                    membership.probation
+                                                        .endDate,
                                                 )}
                                             </p>
                                         </div>
@@ -223,26 +228,25 @@ export default function MembershipPage() {
                                                 Days Remaining
                                             </p>
                                             <p className="font-medium">
-                                                {Math.max(
-                                                    0,
-                                                    daysUntil(
-                                                        member.probationEndDate ??
-                                                            new Date().toISOString(),
-                                                    ),
-                                                )}
+                                                {
+                                                    membership.probation
+                                                        .daysRemaining
+                                                }
                                             </p>
                                         </div>
                                     </div>
                                     <div className="mt-3">
                                         <div className="mb-1 flex justify-between text-xs">
                                             <span>Progress</span>
-                                            <span>{probationPct}%</span>
+                                            <span>
+                                                {membership.probation.percent}%
+                                            </span>
                                         </div>
                                         <div className="h-2 overflow-hidden rounded-full bg-sage">
                                             <div
                                                 className="h-full rounded-full bg-info"
                                                 style={{
-                                                    width: `${probationPct}%`,
+                                                    width: `${membership.probation.percent}%`,
                                                 }}
                                             />
                                         </div>
@@ -252,6 +256,44 @@ export default function MembershipPage() {
                         </CardContent>
                     </Card>
                 )}
+
+                <Card className="lg:col-span-2">
+                    <CardHeader>
+                        <CardTitle>Membership Timeline</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        {membership.timeline.length === 0 ? (
+                            <p className="text-sm text-ink/60">
+                                No membership events yet.
+                            </p>
+                        ) : (
+                            <ol className="space-y-3">
+                                {membership.timeline.map((event) => (
+                                    <li
+                                        key={event.key}
+                                        className="flex gap-3 border-l-2 border-sage pl-3"
+                                    >
+                                        <div>
+                                            <p className="text-sm font-medium text-brand">
+                                                {event.label}
+                                            </p>
+                                            {event.at && (
+                                                <p className="text-xs text-ink/50">
+                                                    {formatDate(event.at)}
+                                                </p>
+                                            )}
+                                            {event.detail && (
+                                                <p className="mt-0.5 text-xs text-ink/70">
+                                                    {event.detail}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+                    </CardContent>
+                </Card>
 
                 <Card className="bg-sage/40 lg:col-span-2">
                     <CardContent>

@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\ClaimRelationshipEnum;
+use App\Enums\ClaimStatusEnum;
+use App\Enums\MemberStatusEnum;
+use App\Models\AdminActivity;
+use App\Models\Claim;
+use App\Models\ClaimDocument;
+use App\Models\MemberProfile;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+class ClaimSubmissionService
+{
+    /**
+     * Why this member cannot file a claim, or null when they can. Bereavement
+     * support starts once the probationary period is over (status "eligible").
+     */
+    public function blockedReason(?MemberProfile $profile): ?string
+    {
+        return match (true) {
+            $profile === null => 'Complete your membership registration before filing a claim.',
+            $profile->status === MemberStatusEnum::ELIGIBLE => null,
+            $profile->status === MemberStatusEnum::PROBATIONARY => 'Bereavement support opens once your probationary period ends and your membership becomes eligible.',
+            $profile->status === MemberStatusEnum::OVERDUE_CONTRIBUTION => 'Clear your overdue contribution to restore eligibility before filing a claim.',
+            default => 'Only eligible members can file a bereavement claim.',
+        };
+    }
+
+    /**
+     * File a claim as the member themselves.
+     *
+     * @param  array{deceasedName: string, relationship: string, dateOfDeath: string, description: string, nextOfKinName: string, nextOfKinContact: string}  $data
+     * @param  list<UploadedFile>  $documents
+     *
+     * @throws ValidationException
+     */
+    public function submitForMember(MemberProfile $profile, User $member, array $data, array $documents): Claim
+    {
+        $reason = $this->blockedReason($profile);
+
+        if ($reason !== null) {
+            throw ValidationException::withMessages(['claim' => $reason]);
+        }
+
+        return $this->create($profile, $member, $data, $documents, 'Claim submitted');
+    }
+
+    /**
+     * File a claim on a member's behalf (no eligibility gate; the admin
+     * verifies the circumstances during review).
+     *
+     * @param  array{deceasedName: string, relationship: string, dateOfDeath: string, description: string, nextOfKinName: string, nextOfKinContact: string}  $data
+     * @param  list<UploadedFile>  $documents
+     *
+     * @throws ValidationException
+     */
+    public function submitForAdmin(MemberProfile $profile, User $admin, array $data, array $documents): Claim
+    {
+        $claim = $this->create($profile, $admin, $data, $documents, 'Claim created by SNN admin');
+
+        AdminActivity::create([
+            'admin_id' => $admin->id,
+            'action' => 'Created bereavement claim',
+            'target' => "{$claim->reference} ({$profile->user->name})",
+        ]);
+
+        return $claim;
+    }
+
+    /**
+     * Answer an information request: attach the note and any extra evidence
+     * and send the claim back to review. Returns false when the claim is not
+     * waiting for information.
+     *
+     * @param  list<UploadedFile>  $documents
+     */
+    public function addInformation(Claim $claim, User $member, string $note, array $documents): bool
+    {
+        $stored = [];
+
+        try {
+            return DB::transaction(function () use ($claim, $member, $note, $documents, &$stored): bool {
+                $locked = Claim::query()->whereKey($claim->getKey())->lockForUpdate()->firstOrFail();
+
+                if (! $locked->status->acceptsInformation()) {
+                    return false;
+                }
+
+                $this->storeDocuments($locked, $member, $documents, $stored);
+                $locked->update(['status' => ClaimStatusEnum::UNDER_REVIEW]);
+                $locked->events()->create([
+                    'actor_id' => $member->id,
+                    'event' => 'Additional information provided',
+                    'note' => $note,
+                ]);
+
+                return true;
+            });
+        } catch (Throwable $e) {
+            Storage::disk(ClaimDocument::DISK)->delete($stored);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<UploadedFile>  $documents
+     */
+    private function create(MemberProfile $profile, User $actor, array $data, array $documents, string $event): Claim
+    {
+        $stored = [];
+
+        try {
+            return DB::transaction(function () use ($profile, $actor, $data, $documents, $event, &$stored): Claim {
+                MemberProfile::query()->whereKey($profile->getKey())->lockForUpdate()->firstOrFail();
+
+                $this->assertNotDuplicate($profile, $data['deceasedName'], $data['dateOfDeath']);
+
+                $claim = $profile->claims()->create([
+                    'created_by' => $actor->id,
+                    'deceased_name' => $data['deceasedName'],
+                    'relationship' => ClaimRelationshipEnum::from($data['relationship']),
+                    'date_of_death' => $data['dateOfDeath'],
+                    'description' => $data['description'],
+                    'next_of_kin_name' => $data['nextOfKinName'],
+                    'next_of_kin_phone' => $data['nextOfKinContact'],
+                    'status' => ClaimStatusEnum::SUBMITTED,
+                    'submitted_at' => now(),
+                ]);
+
+                $claim->update(['reference' => Claim::referenceFor($claim->id)]);
+                $this->storeDocuments($claim, $actor, $documents, $stored);
+                $claim->events()->create(['actor_id' => $actor->id, 'event' => $event]);
+
+                return $claim;
+            });
+        } catch (Throwable $e) {
+            Storage::disk(ClaimDocument::DISK)->delete($stored);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * One live claim per member, deceased person and date of death.
+     *
+     * @throws ValidationException
+     */
+    private function assertNotDuplicate(MemberProfile $profile, string $deceasedName, string $dateOfDeath): void
+    {
+        $exists = $profile->claims()
+            ->where('status', '!=', ClaimStatusEnum::REJECTED->value)
+            ->whereDate('date_of_death', $dateOfDeath)
+            ->whereRaw('lower(deceased_name) = ?', [mb_strtolower(trim($deceasedName))])
+            ->exists();
+
+        if ($exists) {
+            throw ValidationException::withMessages([
+                'deceasedName' => 'A claim for this person and date of death already exists.',
+            ]);
+        }
+    }
+
+    /**
+     * @param  list<UploadedFile>  $documents
+     * @param  list<string>  $stored  Paths written so far (collected so a failed transaction can clean up).
+     */
+    private function storeDocuments(Claim $claim, User $actor, array $documents, array &$stored): void
+    {
+        foreach ($documents as $file) {
+            $path = $file->store("claims/{$claim->id}", ClaimDocument::DISK);
+            $stored[] = $path;
+
+            $claim->documents()->create([
+                'original_name' => $file->getClientOriginalName(),
+                'path' => $path,
+                'mime_type' => (string) $file->getMimeType(),
+                'size' => $file->getSize(),
+                'uploaded_by' => $actor->id,
+            ]);
+        }
+    }
+}

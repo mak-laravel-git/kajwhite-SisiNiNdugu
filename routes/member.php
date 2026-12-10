@@ -1,6 +1,11 @@
 <?php
 
+use App\Http\Controllers\Member\ClaimController;
 use App\Http\Controllers\Member\DashboardController;
+use App\Http\Controllers\Member\FamilyController;
+use App\Http\Controllers\Member\MembershipController;
+use App\Http\Controllers\Member\NextOfKinController;
+use App\Http\Controllers\Member\ProfileController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,19 +25,31 @@ Route::middleware(['auth', 'portal:member'])
     ->group(function () {
         Route::inertia('announcements', 'member/announcements/index')->name('announcements.index');
         Route::inertia('campaigns', 'member/campaigns/index')->name('campaigns.index');
-        Route::inertia('claims', 'member/claims/index')->name('claims.index');
-        Route::inertia('claims/create', 'member/claims/create')->name('claims.create');
+        Route::get('claims', [ClaimController::class, 'index'])->name('claims.index');
+        Route::get('claims/create', [ClaimController::class, 'create'])->name('claims.create');
+        Route::post('claims', [ClaimController::class, 'store'])->name('claims.store');
+        Route::get('claims/{claim}', [ClaimController::class, 'show'])->name('claims.show');
+        Route::post('claims/{claim}/information', [ClaimController::class, 'information'])->name('claims.information');
+        Route::get('claims/{claim}/documents/{document}', [ClaimController::class, 'document'])->name('claims.documents.show');
         Route::inertia('contributions', 'member/contributions')->name('contributions');
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::inertia('distributions', 'member/distributions/index')->name('distributions.index');
-        Route::inertia('family', 'member/family')->name('family');
+        Route::get('family', [FamilyController::class, 'index'])->name('family');
+        Route::post('family', [FamilyController::class, 'store'])->name('family.store');
+        Route::patch('family/{familyMember}', [FamilyController::class, 'update'])->name('family.update');
+        Route::delete('family/{familyMember}', [FamilyController::class, 'destroy'])->name('family.destroy');
         Route::inertia('joining-fee', 'member/joining-fee')->name('joining-fee');
-        Route::inertia('membership', 'member/membership')->name('membership');
-        Route::inertia('next-of-kin', 'member/next-of-kin')->name('next-of-kin');
+        Route::get('membership', [MembershipController::class, 'show'])->name('membership');
+        Route::get('next-of-kin', [NextOfKinController::class, 'edit'])->name('next-of-kin');
+        Route::put('next-of-kin', [NextOfKinController::class, 'update'])->name('next-of-kin.update');
         Route::inertia('notifications', 'member/notifications')->name('notifications');
         Route::inertia('outstanding', 'member/outstanding')->name('outstanding');
         Route::inertia('payment-history', 'member/payment-history')->name('payment-history');
-        Route::inertia('profile', 'member/profile')->name('profile');
+        Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
+        Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::post('profile/email-change/verify', [ProfileController::class, 'verifyEmailChange'])->name('profile.email-change.verify');
+        Route::post('profile/email-change/resend', [ProfileController::class, 'resendEmailChangeCode'])->name('profile.email-change.resend');
+        Route::delete('profile/email-change', [ProfileController::class, 'cancelEmailChange'])->name('profile.email-change.cancel');
         Route::inertia('receipts', 'member/receipts/index')->name('receipts.index');
         Route::inertia('security', 'member/security')->name('security');
         Route::inertia('settings', 'member/settings')->name('settings');
@@ -40,7 +57,6 @@ Route::middleware(['auth', 'portal:member'])
         Route::inertia('testimonials/create', 'member/testimonials/create')->name('testimonials.create');
         Route::get('announcements/{id}', PortalPageController::class)->defaults('component', 'member/announcements/show')->name('announcements.show');
         Route::get('campaigns/{id}', PortalPageController::class)->defaults('component', 'member/campaigns/show')->name('campaigns.show');
-        Route::get('claims/{id}', PortalPageController::class)->defaults('component', 'member/claims/show')->name('claims.show');
         Route::get('distributions/{id}', PortalPageController::class)->defaults('component', 'member/distributions/show')->name('distributions.show');
         Route::get('receipts/{id}', PortalPageController::class)->defaults('component', 'member/receipts/show')->name('receipts.show');
     });

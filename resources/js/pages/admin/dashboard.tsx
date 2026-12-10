@@ -39,7 +39,7 @@ import Link from '@/components/snn/link';
 import { StatCard } from '@/components/snn/stat-card';
 import { useAuth } from '@/lib/auth';
 import { useStore } from '@/lib/store';
-import type { Member } from '@/lib/types';
+import type { Claim, Member } from '@/lib/types';
 import {
     formatDate,
     formatCurrency,
@@ -61,6 +61,7 @@ type DashboardProps = {
     };
     membershipGrowth: { month: string; members: number }[];
     recentApplications: Member[];
+    pendingClaims: Claim[];
     recentActivities: {
         id: string;
         adminName: string;
@@ -94,6 +95,7 @@ function DashboardContent() {
         memberStats,
         membershipGrowth,
         recentApplications: recentApps,
+        pendingClaims,
         recentActivities,
     } = usePage<DashboardProps>().props;
     const {
@@ -157,19 +159,6 @@ function DashboardContent() {
             ...c,
             member: data.members.find((m) => m.id === c.memberId),
             campaign: data.campaigns.find((cp) => cp.id === c.campaignId),
-        }));
-
-    // Pending claims
-    const pendingClaims = data.claims
-        .filter((cl) =>
-            ['submitted', 'under_review', 'additional_info_required'].includes(
-                cl.status,
-            ),
-        )
-        .slice(0, 5)
-        .map((cl) => ({
-            ...cl,
-            member: data.members.find((m) => m.id === cl.memberId),
         }));
 
     // Charts data
@@ -696,7 +685,7 @@ function DashboardContent() {
                                                     {cl.deceasedName}
                                                 </p>
                                                 <p className="text-xs text-ink/50">
-                                                    {cl.member?.fullName} ·{' '}
+                                                    {cl.memberName} ·{' '}
                                                     {cl.claimReference}
                                                 </p>
                                             </div>

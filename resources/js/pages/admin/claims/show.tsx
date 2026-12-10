@@ -1,5 +1,20 @@
-import { CheckCircle2, XCircle, MessageSquare, Megaphone } from 'lucide-react';
+import { useForm, usePage } from '@inertiajs/react';
+import {
+    AlertTriangle,
+    CheckCircle2,
+    MessageSquare,
+    ShieldCheck,
+    XCircle,
+} from 'lucide-react';
 import React, { useState } from 'react';
+import {
+    approve,
+    document as documentRoute,
+    reject,
+    requestInfo,
+} from '@/actions/App/Http/Controllers/Admin/ClaimController';
+import { ClaimDocuments } from '@/components/claims/claim-documents';
+import { ClaimTimeline } from '@/components/claims/claim-timeline';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
@@ -10,150 +25,66 @@ import {
 } from '@/components/snn/card';
 import { Textarea } from '@/components/snn/input';
 import { ConfirmDialog } from '@/components/snn/modal';
-import { useParams, useRouter } from '@/components/snn/navigation';
 import { AdminPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import type { Claim, Campaign } from '@/lib/types';
-import { formatDate, claimStatusLabel, generateId, addDays } from '@/lib/utils';
+import type { Claim } from '@/lib/types';
+import { formatDate, claimStatusLabel } from '@/lib/utils';
+
+type Action = 'approve' | 'reject' | 'request';
+
+const OPEN_STATUSES: Claim['status'][] = [
+    'submitted',
+    'under_review',
+    'additional_info_required',
+];
+
+function Row({
+    label,
+    children,
+}: {
+    label: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="flex justify-between gap-4">
+            <span className="text-ink/60">{label}</span>
+            <span className="text-right font-medium">{children}</span>
+        </div>
+    );
+}
 
 export default function AdminClaimDetailPage() {
-    const params = useParams();
-    const router = useRouter();
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const claim = data.claims.find((c) => c.id === params.id);
-    const [action, setAction] = useState<
-        'approve' | 'reject' | 'request' | 'create_campaign' | null
-    >(null);
-    const [notes, setNotes] = useState('');
+    const { claim } = usePage<{ claim: Claim }>().props;
+    const [action, setAction] = useState<Action | null>(null);
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const form = useForm({ notes: '' });
+    const claimId = Number(claim.id);
 
-    if (!claim) {
-        return (
-            <AdminPage title="Claim not found">
-                <Card>
-                    <CardContent className="py-10 text-center">
-                        <ButtonLink href="/admin/claims" variant="outline">
-                            Back
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </AdminPage>
-        );
-    }
+    const endpoints = {
+        approve: approve.url(claimId),
+        reject: reject.url(claimId),
+        request: requestInfo.url(claimId),
+    } as const;
 
-    const member = data.members.find((m) => m.id === claim.memberId);
-    const campaign = claim.relatedCampaignId
-        ? data.campaigns.find((c) => c.id === claim.relatedCampaignId)
-        : null;
+    const cancel = () => {
+        setAction(null);
+        setConfirmOpen(false);
+        form.reset();
+        form.clearErrors();
+    };
 
-    const updateClaim = (updates: Partial<Claim>, eventDesc: string) => {
-        const now = new Date().toISOString();
-        dispatch({
-            type: 'UPDATE_CLAIM',
-            claim: {
-                ...claim,
-                ...updates,
-                timeline: [
-                    ...claim.timeline,
-                    { date: now, event: eventDesc, actor: user!.name },
-                ],
-            },
-        });
-        dispatch({
-            type: 'ADD_NOTIFICATION',
-            notification: {
-                id: generateId('n'),
-                userId: member!.userId,
-                type: 'claim_status_update',
-                title: 'Claim Status Updated',
-                message: `Your claim ${claim.claimReference} status: ${eventDesc}`,
-                read: false,
-                createdAt: now,
-                link: `/member/claims/${claim.id}`,
-            },
-        });
-        dispatch({
-            type: 'ADD_ADMIN_ACTIVITY',
-            activity: {
-                id: generateId('aa'),
-                adminId: user!.id,
-                adminName: user!.name,
-                action: eventDesc,
-                target: claim.claimReference,
-                timestamp: now,
-            },
+    const submit = () => {
+        if (!action) {
+            return;
+        }
+
+        form.post(endpoints[action], {
+            preserveScroll: true,
+            onSuccess: cancel,
+            onFinish: () => setConfirmOpen(false),
         });
     };
 
-    const handleApprove = () => {
-        updateClaim(
-            { status: 'approved', adminNotes: notes || claim.adminNotes },
-            'Claim approved by administrator',
-        );
-        toast.success('Claim approved');
-        setConfirmOpen(false);
-        setAction(null);
-        setNotes('');
-    };
-
-    const handleReject = () => {
-        updateClaim(
-            { status: 'rejected', adminNotes: notes || 'Claim rejected.' },
-            'Claim rejected by administrator',
-        );
-        toast.info('Claim rejected');
-        setConfirmOpen(false);
-        setAction(null);
-        setNotes('');
-    };
-
-    const handleCreateCampaign = () => {
-        const now = new Date().toISOString();
-        const campaignId = generateId('c');
-        const announcementDate = now.slice(0, 10);
-        const newCampaign: Campaign = {
-            id: campaignId,
-            title: `Bereavement Support — ${claim.deceasedName.split(' ').slice(-1)[0]} Family`,
-            claimId: claim.id,
-            deceasedName: claim.deceasedName,
-            publicDescription: `It is with deep sorrow that we announce the passing of ${claim.deceasedName}, ${claim.relationship} of our member ${member?.fullName}. The SNN community stands with the family during this difficult time.`,
-            adminNotes: `Auto-created from claim ${claim.claimReference}`,
-            announcementDate,
-            deadline: addDays(
-                announcementDate,
-                data.settings.campaignDeadlineDays,
-            ).slice(0, 10),
-            requiredAmount: data.settings.joiningFee,
-            expectedContributors: data.members.filter((m) =>
-                ['eligible', 'probationary'].includes(m.status),
-            ).length,
-            status: 'active',
-            visibility: 'public',
-            relatedAnnouncementId: null,
-            createdAt: now,
-        };
-        dispatch({ type: 'ADD_CAMPAIGN', campaign: newCampaign });
-        updateClaim(
-            {
-                status: 'campaign_created',
-                relatedCampaignId: campaignId,
-                adminNotes: notes || claim.adminNotes,
-            },
-            `Campaign ${campaignId.toUpperCase()} created from claim`,
-        );
-        toast.success(
-            'Campaign created',
-            `Campaign ${newCampaign.title} is now active.`,
-        );
-        setConfirmOpen(false);
-        setAction(null);
-        setNotes('');
-        router.push(`/admin/campaigns/${campaignId}`);
-    };
+    const isOpen = OPEN_STATUSES.includes(claim.status);
 
     return (
         <AdminPage
@@ -176,50 +107,33 @@ export default function AdminClaimDetailPage() {
                             />
                         </CardHeader>
                         <CardContent className="space-y-3 text-sm">
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Member</span>
+                            <Row label="Member">
                                 <ButtonLink
-                                    href={`/admin/members/${member?.id}`}
+                                    href={`/admin/members/${claim.memberId}`}
                                     variant="ghost"
                                     size="sm"
                                     className="h-auto p-0"
                                 >
-                                    {member?.fullName}
+                                    {claim.memberName}
                                 </ButtonLink>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Deceased</span>
-                                <span className="font-medium">
-                                    {claim.deceasedName}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">
-                                    Relationship
-                                </span>
-                                <span className="font-medium capitalize">
+                            </Row>
+                            <Row label="Deceased">{claim.deceasedName}</Row>
+                            <Row label="Relationship">
+                                <span className="capitalize">
                                     {claim.relationship}
                                 </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">
-                                    Date of Death
-                                </span>
-                                <span className="font-medium">
-                                    {formatDate(claim.dateOfDeath)}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Submitted</span>
-                                <span className="font-medium">
-                                    {formatDate(claim.submittedAt)}
-                                </span>
-                            </div>
+                            </Row>
+                            <Row label="Date of Death">
+                                {formatDate(claim.dateOfDeath)}
+                            </Row>
+                            <Row label="Submitted">
+                                {formatDate(claim.submittedAt)}
+                            </Row>
                             <div className="border-t border-sage/70 pt-3">
                                 <p className="mb-1 text-xs text-ink/60">
                                     Description
                                 </p>
-                                <p className="text-sm text-ink/80">
+                                <p className="text-sm break-words whitespace-pre-line text-ink/80">
                                     {claim.description}
                                 </p>
                             </div>
@@ -228,37 +142,82 @@ export default function AdminClaimDetailPage() {
 
                     <Card>
                         <CardHeader>
+                            <CardTitle>Next of Kin (payee)</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-2 text-sm">
+                            <Row label="Name">{claim.nextOfKinName}</Row>
+                            <Row label="Contact">{claim.nextOfKinContact}</Row>
+                            <p className="pt-1 text-xs text-ink/50">
+                                Funds go to the verified next of kin only.
+                            </p>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Supporting Documents</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <ClaimDocuments
+                                documents={claim.supportingDocuments}
+                                urlFor={(id) =>
+                                    documentRoute.url({
+                                        claim: claimId,
+                                        document: Number(id),
+                                    })
+                                }
+                            />
+                            <p className="mt-3 text-xs text-ink/50">
+                                Private evidence: only SNN reviewers and the
+                                member who filed the claim can open these.
+                            </p>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
                             <CardTitle>Status Timeline</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <ol className="space-y-3">
-                                {claim.timeline.map((t, i) => (
-                                    <li
-                                        key={i}
-                                        className="flex items-start gap-3 text-sm"
-                                    >
-                                        <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-brand/10 text-[10px] text-brand">
-                                            {i + 1}
-                                        </div>
-                                        <div>
-                                            <p className="font-medium text-ink">
-                                                {t.event}
-                                            </p>
-                                            <p className="text-xs text-ink/50">
-                                                {formatDate(t.date)} · {t.actor}
-                                            </p>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ol>
+                            <ClaimTimeline events={claim.timeline} />
                         </CardContent>
                     </Card>
                 </div>
 
                 <div className="space-y-4">
-                    {!['approved', 'rejected', 'campaign_created'].includes(
-                        claim.status,
-                    ) && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Verification</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-3 text-sm">
+                            <div className="flex items-start gap-2">
+                                {claim.familyRecordMatch ? (
+                                    <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-success" />
+                                ) : (
+                                    <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600" />
+                                )}
+                                <p className="text-ink/70">
+                                    {claim.familyRecordMatch
+                                        ? "Matches a relative in the member's family record."
+                                        : "No matching relative in the member's family record. Verify the relationship with documents."}
+                                </p>
+                            </div>
+                            <div className="flex items-start gap-2">
+                                {claim.memberEligible ? (
+                                    <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-success" />
+                                ) : (
+                                    <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600" />
+                                )}
+                                <p className="text-ink/70">
+                                    {claim.memberEligible
+                                        ? 'The member is currently eligible.'
+                                        : 'The member is not currently eligible for bereavement support.'}
+                                </p>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {isOpen && (
                         <Card className="border-l-4 border-l-gold">
                             <CardHeader>
                                 <CardTitle>Review Claim</CardTitle>
@@ -295,44 +254,17 @@ export default function AdminClaimDetailPage() {
                         </Card>
                     )}
 
-                    {claim.status === 'approved' &&
-                        !claim.relatedCampaignId && (
-                            <Card className="border-l-4 border-l-success">
-                                <CardHeader>
-                                    <CardTitle>Create Campaign</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <p className="mb-3 text-xs text-ink/60">
-                                        This claim is approved but has no
-                                        campaign. Create one now:
-                                    </p>
-                                    <Button
-                                        className="w-full"
-                                        onClick={() =>
-                                            setAction('create_campaign')
-                                        }
-                                        leftIcon={
-                                            <Megaphone className="h-4 w-4" />
-                                        }
-                                    >
-                                        Create Campaign
-                                    </Button>
-                                </CardContent>
-                            </Card>
-                        )}
-
-                    {campaign && (
+                    {claim.status === 'approved' && (
                         <Card className="border-l-4 border-l-success">
+                            <CardHeader>
+                                <CardTitle>Next step</CardTitle>
+                            </CardHeader>
                             <CardContent>
                                 <p className="text-xs text-ink/60">
-                                    Related campaign
+                                    This claim is approved. A support campaign
+                                    for the verified next of kin is created from
+                                    the Campaigns area.
                                 </p>
-                                <ButtonLink
-                                    href={`/admin/campaigns/${campaign.id}`}
-                                    className="mt-1 h-auto max-w-full text-left whitespace-normal"
-                                >
-                                    {campaign.title}
-                                </ButtonLink>
                             </CardContent>
                         </Card>
                     )}
@@ -343,23 +275,24 @@ export default function AdminClaimDetailPage() {
                                 <Textarea
                                     label={
                                         action === 'reject'
-                                            ? 'Rejection reason'
+                                            ? 'Rejection reason (shown to the member)'
                                             : action === 'request'
-                                              ? 'Info requested'
-                                              : 'Notes (optional)'
+                                              ? 'What is needed (shown to the member)'
+                                              : 'Note (optional, shown to the member)'
                                     }
-                                    value={notes}
-                                    onChange={(e) => setNotes(e.target.value)}
+                                    required={action !== 'approve'}
+                                    value={form.data.notes}
+                                    onChange={(e) =>
+                                        form.setData('notes', e.target.value)
+                                    }
+                                    error={form.errors.notes}
                                     rows={3}
                                 />
                                 <div className="flex gap-2">
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={() => {
-                                            setAction(null);
-                                            setNotes('');
-                                        }}
+                                        onClick={cancel}
                                     >
                                         Cancel
                                     </Button>
@@ -370,24 +303,16 @@ export default function AdminClaimDetailPage() {
                                                 ? 'danger'
                                                 : 'primary'
                                         }
-                                        onClick={() => setConfirmOpen(true)}
+                                        disabled={form.processing}
+                                        onClick={() =>
+                                            action === 'request'
+                                                ? submit()
+                                                : setConfirmOpen(true)
+                                        }
                                     >
                                         Confirm
                                     </Button>
                                 </div>
-                            </CardContent>
-                        </Card>
-                    )}
-
-                    {claim.adminNotes && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Admin Notes</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <p className="text-sm text-ink/70">
-                                    {claim.adminNotes}
-                                </p>
                             </CardContent>
                         </Card>
                     )}
@@ -397,28 +322,16 @@ export default function AdminClaimDetailPage() {
             <ConfirmDialog
                 open={confirmOpen}
                 onClose={() => setConfirmOpen(false)}
-                onConfirm={() => {
-                    if (action === 'approve') {
-                        handleApprove();
-                    } else if (action === 'reject') {
-                        handleReject();
-                    } else if (action === 'create_campaign') {
-                        handleCreateCampaign();
-                    }
-                }}
+                onConfirm={submit}
                 title={
                     action === 'approve'
                         ? 'Approve this claim?'
-                        : action === 'reject'
-                          ? 'Reject this claim?'
-                          : 'Create a campaign from this claim?'
+                        : 'Reject this claim?'
                 }
                 description={
                     action === 'approve'
-                        ? 'The member will be notified.'
-                        : action === 'reject'
-                          ? 'The member will be notified with the reason.'
-                          : 'A new active campaign will be created and members notified.'
+                        ? 'The decision is final and visible to the member on their claim page.'
+                        : 'The decision is final and the member will see your reason on their claim page.'
                 }
                 confirmLabel="Confirm"
                 danger={action === 'reject'}

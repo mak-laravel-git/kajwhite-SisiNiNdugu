@@ -14,6 +14,13 @@ class NextOfKin extends Model
     /** @use HasFactory<NextOfKinFactory> */
     use HasFactory;
 
+    /**
+     * Relationships a member can name for their next of kin.
+     *
+     * @var list<string>
+     */
+    public const RELATIONSHIPS = ['Spouse', 'Child', 'Brother', 'Sister', 'Mother', 'Father', 'Other'];
+
     protected $table = 'next_of_kin';
 
     /**

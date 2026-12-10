@@ -107,11 +107,11 @@ export const adminNav: NavGroup[] = [
                 href: '/admin/testimonials',
                 icon: MessageSquare,
             },
-            {
-                title: 'Website Content',
-                href: '/admin/website-content',
-                icon: Globe,
-            },
+            // {
+            //     title: 'Website Content',
+            //     href: '/admin/website-content',
+            //     icon: Globe,
+            // },
             {
                 title: 'Contact Messages',
                 href: '/admin/contact-messages',

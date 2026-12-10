@@ -2,24 +2,20 @@
 
 namespace App\Http\Requests\User;
 
-use App\Support\SuperAdmin;
+use App\Concerns\ImageUploadRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Validator;
 
 class StoreUserRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
+    use ImageUploadRules;
+
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * Get the validation rules that apply to the request.
-     *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
@@ -27,29 +23,10 @@ class StoreUserRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users',
-            'password' => 'required|min:8',
-            'avatar' => 'nullable|image|max:2048',
+            'password' => 'required|min:8|confirmed',
+            'avatar' => $this->avatarRules(),
             'remove_avatar' => 'nullable|boolean',
-            'roles' => 'nullable|array',
-            'roles.*' => 'string|exists:roles,name',
         ];
-    }
-
-    /**
-     * Enforce that only a super-admin may grant the super-admin role.
-     */
-    public function withValidator(Validator $validator): void
-    {
-        $validator->after(function (Validator $validator): void {
-            $roles = (array) $this->input('roles', []);
-
-            if (SuperAdmin::isGrantedBy($roles) && ! $this->user()->isSuperAdmin()) {
-                $validator->errors()->add(
-                    'roles',
-                    'Only a super administrator can assign the super-admin role.'
-                );
-            }
-        });
     }
 
     public function messages(): array
@@ -63,10 +40,8 @@ class StoreUserRequest extends FormRequest
             'email.unique' => 'The email address has already been taken.',
             'password.required' => 'The password field is required.',
             'password.min' => 'The password field must be at least 8 characters long.',
-            'avatar.image' => 'The avatar field must be an image.',
-            'avatar.mimes' => 'The avatar field must be an image.',
-            'avatar.max' => 'The avatar field must be less than 2048 kilobytes.',
-            'roles.*.exists' => 'One of the selected roles is invalid.',
+            'password.confirmed' => 'The password confirmation does not match.',
+            ...$this->avatarMessages(),
         ];
     }
 
@@ -77,7 +52,6 @@ class StoreUserRequest extends FormRequest
             'email' => 'Email',
             'password' => 'Password',
             'avatar' => 'Avatar',
-            'roles' => 'Roles',
         ];
     }
 }

@@ -5,6 +5,12 @@ namespace App\Enums;
 enum MemberStatusEnum: string
 {
     case PENDING_APPROVAL = 'pending_approval';
+
+    /**
+     * Reserved / unused. Approval assigns {@see self::PROBATIONARY} directly;
+     * nothing in the app currently writes this value. Kept for dashboard
+     * aggregates and activeStatuses() compatibility — do not remove casually.
+     */
     case APPROVED = 'approved';
     case PROBATIONARY = 'probationary';
     case ELIGIBLE = 'eligible';

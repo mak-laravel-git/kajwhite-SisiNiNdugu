@@ -316,9 +316,45 @@ export function fileProgressKey(file: File): string {
     return `${file.name}::${file.size}::${file.lastModified}`;
 }
 
+/** Fallback MIME when the browser leaves `File.type` empty (common on Windows). */
+function inferMimeFromFilename(name: string): string {
+    const ext = name.includes('.')
+        ? name.slice(name.lastIndexOf('.') + 1).toLowerCase()
+        : '';
+
+    const byExt: Record<string, string> = {
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        png: 'image/png',
+        gif: 'image/gif',
+        webp: 'image/webp',
+        bmp: 'image/bmp',
+        svg: 'image/svg+xml',
+        heic: 'image/heic',
+        heif: 'image/heif',
+        mp4: 'video/mp4',
+        webm: 'video/webm',
+        mov: 'video/quicktime',
+        pdf: 'application/pdf',
+        txt: 'text/plain',
+        csv: 'text/csv',
+        doc: 'application/msword',
+        docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        xls: 'application/vnd.ms-excel',
+        xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    };
+
+    return byExt[ext] ?? '';
+}
+
+function resolveFileMime(file: File): string {
+    return (file.type || inferMimeFromFilename(file.name)).toLowerCase();
+}
+
 /**
  * Mirror the browser's `accept` matching so drag-dropped files honour the same
  * filter as the OS dialog. Supports `.ext`, `type/*`, and exact `type/subtype`.
+ * Falls back to filename extensions when `file.type` is empty (Windows).
  */
 function matchesAccept(file: File, accept?: string): boolean {
     if (!accept) {
@@ -335,7 +371,7 @@ function matchesAccept(file: File, accept?: string): boolean {
     }
 
     const name = file.name.toLowerCase();
-    const mime = file.type.toLowerCase();
+    const mime = resolveFileMime(file);
 
     return tokens.some((token) => {
         if (token.startsWith('.')) {
@@ -343,16 +379,40 @@ function matchesAccept(file: File, accept?: string): boolean {
         }
 
         if (token.endsWith('/*')) {
-            return mime.startsWith(token.slice(0, -1));
+            const prefix = token.slice(0, -1);
+
+            if (mime.startsWith(prefix)) {
+                return true;
+            }
+
+            // Empty MIME: honour wildcard groups via extension map.
+            if (!mime && prefix === 'image/') {
+                return /\.(jpe?g|png|gif|webp|bmp|svg|heic|heif)$/i.test(name);
+            }
+
+            if (!mime && prefix === 'video/') {
+                return /\.(mp4|webm|mov|m4v|avi)$/i.test(name);
+            }
+
+            return false;
         }
 
-        return mime === token;
+        if (mime === token) {
+            return true;
+        }
+
+        // Exact MIME token with empty File.type — match by inferred extension map.
+        return (
+            !file.type &&
+            inferMimeFromFilename(file.name).toLowerCase() === token
+        );
     });
 }
 
 /** Build a lightweight preview. Object URLs reference the file — no base64 copy. */
 function buildPreview(file: File): FilePreview {
-    const type = resolveFileType(file.type);
+    const mime = resolveFileMime(file);
+    const type = resolveFileType(mime);
     const key = `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`;
     const preview = type === 'other' ? '' : URL.createObjectURL(file);
 
@@ -554,6 +614,8 @@ interface FileCardProps {
     progress?: number;
     /** Show indeterminate spinner (no numeric value). */
     loading?: boolean;
+    /** Keep the remove control visible without requiring hover. */
+    alwaysShowRemove?: boolean;
     classNames?: Pick<
         FileUploadClassNames,
         'card' | 'cardMedia' | 'cardInfo' | 'removeButton' | 'progressOverlay'
@@ -571,6 +633,7 @@ function FileCard({
     onCancel,
     progress,
     loading = false,
+    alwaysShowRemove = false,
     classNames = {},
 }: FileCardProps) {
     const ext = resolveExtLabel(mime);
@@ -729,8 +792,10 @@ function FileCard({
                         onRemove();
                     }}
                     className={cn(
-                        'absolute top-1.5 right-1.5 z-10 h-6 w-6',
-                        'opacity-0 shadow-md transition-opacity group-hover:opacity-100',
+                        'absolute top-1.5 right-1.5 z-10 h-6 w-6 shadow-md',
+                        alwaysShowRemove
+                            ? 'opacity-100'
+                            : 'opacity-0 transition-opacity group-hover:opacity-100',
                         classNames.removeButton,
                     )}
                     aria-label={`Remove ${name}`}
@@ -788,13 +853,16 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
         useEffect(() => {
             previewsRef.current = filePreviews;
         }, [filePreviews]);
-        useEffect(
-            () => () => {
+        useEffect(() => {
+            // Re-arm on every mount: React StrictMode (dev) mounts, unmounts and
+            // re-mounts effects, so the cleanup below must not leave this false.
+            alive.current = true;
+
+            return () => {
                 alive.current = false;
                 previewsRef.current.forEach(revokePreview);
-            },
-            [],
-        );
+            };
+        }, []);
 
         // ── Imperative handle ────────────────────────────────────────────────────
         useImperativeHandle(
@@ -814,20 +882,43 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
             [onChange],
         );
 
-        // ── Sync when value is cleared externally (form.reset() etc.) ────────────
+        // ── Sync controlled `value` ↔ local previews ─────────────────────────────
         // Render-time reconciliation — React's recommended alternative to an
-        // effect for "adjust state when a prop changes". When the controlled
-        // value drops to empty we release the object URLs and clear the cards.
-        // The follow-up setState re-renders before commit, so the revoked URLs
-        // are never painted.
+        // effect for "adjust state when a prop changes".
+        // - Cleared value → drop local previews
+        // - Parent holds a File but previews were lost (remount/desync) → rebuild
         const [prevValue, setPrevValue] = useState(value);
 
         if (value !== prevValue) {
             setPrevValue(value);
 
-            if (!value && filePreviews.length) {
-                filePreviews.forEach(revokePreview);
-                setFilePreviews([]);
+            const cleared =
+                value == null || (Array.isArray(value) && value.length === 0);
+
+            if (cleared) {
+                if (filePreviews.length) {
+                    filePreviews.forEach(revokePreview);
+                    setFilePreviews([]);
+                }
+            } else if (value instanceof File) {
+                const sameFile =
+                    filePreviews.length === 1 &&
+                    filePreviews[0]?.file === value;
+
+                if (!sameFile) {
+                    filePreviews.forEach(revokePreview);
+                    setFilePreviews([buildPreview(value)]);
+                }
+            } else if (Array.isArray(value)) {
+                const files = value.filter((f): f is File => f instanceof File);
+                const same =
+                    files.length === filePreviews.length &&
+                    files.every((f, i) => filePreviews[i]?.file === f);
+
+                if (!same) {
+                    filePreviews.forEach(revokePreview);
+                    setFilePreviews(files.map(buildPreview));
+                }
             }
         }
 
@@ -1021,13 +1112,13 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
             [processFiles],
         );
 
-        const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
+        const handleDragOver = useCallback((e: DragEvent<HTMLElement>) => {
             e.preventDefault();
             e.stopPropagation();
         }, []);
 
         const handleDragEnter = useCallback(
-            (e: DragEvent<HTMLDivElement>) => {
+            (e: DragEvent<HTMLElement>) => {
                 e.preventDefault();
                 e.stopPropagation();
 
@@ -1041,7 +1132,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
             [disabled],
         );
 
-        const handleDragLeave = useCallback((e: DragEvent<HTMLDivElement>) => {
+        const handleDragLeave = useCallback((e: DragEvent<HTMLElement>) => {
             e.preventDefault();
             e.stopPropagation();
             // Only un-highlight when the cursor truly leaves the zone — not when it
@@ -1054,7 +1145,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
         }, []);
 
         const handleDrop = useCallback(
-            (e: DragEvent<HTMLDivElement>) => {
+            (e: DragEvent<HTMLElement>) => {
                 e.preventDefault();
                 e.stopPropagation();
                 dragDepth.current = 0;
@@ -1157,23 +1248,14 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
         ) : null;
 
         const DropZoneEl = canAddMore && (
-            <div
-                role="button"
-                tabIndex={disabled ? -1 : 0}
+            <label
                 aria-label="Upload area – click or drag files here"
                 onDragOver={handleDragOver}
                 onDragEnter={handleDragEnter}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
-                onClick={() => !disabled && inputRef.current?.click()}
-                onKeyDown={(e) => {
-                    if ((e.key === 'Enter' || e.key === ' ') && !disabled) {
-                        e.preventDefault();
-                        inputRef.current?.click();
-                    }
-                }}
                 className={cn(
-                    'flex flex-col items-center justify-center gap-2 px-6 py-10 text-center',
+                    'flex cursor-pointer flex-col items-center justify-center gap-2 px-6 py-10 text-center',
                     'rounded-xl border-2 border-dashed transition-all duration-200 select-none',
                     'hover:border-primary hover:bg-primary/5',
                     isDragging
@@ -1193,8 +1275,8 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
                     disabled={disabled}
                     required={required && totalFiles === 0}
                     onChange={handleChange}
+                    onClick={(e) => e.stopPropagation()}
                     className="sr-only"
-                    tabIndex={-1}
                 />
                 <div
                     className={cn(
@@ -1218,7 +1300,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
                         {accept && ` · ${accept}`}
                     </p>
                 </div>
-            </div>
+            </label>
         );
 
         const showAggregateRow = isUploading && !hasPerFile && totalFiles > 0;
@@ -1260,8 +1342,25 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
             const ft = resolveFileType(f.mime_type);
 
             return (
-                <div className={cn('w-full', className, classNames.wrapper)}>
+                <div
+                    className={cn(
+                        'w-full space-y-2',
+                        className,
+                        classNames.wrapper,
+                    )}
+                >
                     {LightboxEl}
+                    <input
+                        ref={inputRef}
+                        type="file"
+                        multiple={false}
+                        accept={accept}
+                        disabled={disabled || isUploading}
+                        onChange={handleChange}
+                        onClick={(e) => e.stopPropagation()}
+                        className="sr-only"
+                        tabIndex={-1}
+                    />
                     <FileCard
                         name={f.name ?? f.path.split('/').pop() ?? 'File'}
                         size={f.size}
@@ -1273,9 +1372,22 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
                                 ? () => onRemoveExisting(f.id)
                                 : undefined
                         }
+                        alwaysShowRemove
                         onPreview={makeOnPreview('existing', 0, ft)}
                         classNames={classNames}
                     />
+                    {!disabled && !isUploading && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="w-full"
+                            onClick={() => inputRef.current?.click()}
+                        >
+                            Replace file
+                        </Button>
+                    )}
+                    {RejectionsEl}
                     {error && (
                         <p
                             className={cn(
@@ -1310,7 +1422,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
                         size={p.file.size}
                         preview={p.preview}
                         type={p.type}
-                        mime={p.file.type}
+                        mime={resolveFileMime(p.file)}
                         onRemove={
                             !isUploading ? () => handleRemoveNew(0) : undefined
                         }
@@ -1406,7 +1518,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
                                     size={p.file.size}
                                     preview={p.preview}
                                     type={p.type}
-                                    mime={p.file.type}
+                                    mime={resolveFileMime(p.file)}
                                     onRemove={
                                         !isUploading
                                             ? () => handleRemoveNew(idx)

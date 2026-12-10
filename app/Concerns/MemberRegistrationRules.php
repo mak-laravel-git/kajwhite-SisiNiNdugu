@@ -2,7 +2,9 @@
 
 namespace App\Concerns;
 
+use App\Models\NextOfKin;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Validation\Rule;
 
 trait MemberRegistrationRules
 {
@@ -24,7 +26,7 @@ trait MemberRegistrationRules
             'city' => ['required', 'string', 'max:100'],
             'next_of_kin' => ['required', 'array'],
             'next_of_kin.name' => ['required', 'string', 'max:255'],
-            'next_of_kin.relationship' => ['required', 'string', 'in:Spouse,Child,Brother,Sister,Mother,Father,Other'],
+            'next_of_kin.relationship' => ['required', 'string', Rule::in(NextOfKin::RELATIONSHIPS)],
             'next_of_kin.phone' => ['required', 'string', 'max:30'],
             'spouse' => $optionalName,
             'father' => $optionalName,

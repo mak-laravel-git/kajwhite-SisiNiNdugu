@@ -45,28 +45,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 ->middleware('permission:'.PermissionEnum::USERS_DELETE->value);
         });
 
-        // Roles — full CRUD with grouped permission assignment.
-        Route::controller(RoleController::class)->group(function () {
-            Route::get('roles', 'index')->name('roles.index')
-                ->middleware('permission:'.PermissionEnum::ROLES_INDEX->value);
-            Route::get('roles/create', 'create')->name('roles.create')
-                ->middleware('permission:'.PermissionEnum::ROLES_CREATE->value);
-            Route::post('roles', 'store')->name('roles.store')
-                ->middleware(['permission:'.PermissionEnum::ROLES_CREATE->value, HandlePrecognitiveRequests::class]);
-            Route::get('roles/{role}/edit', 'edit')->name('roles.edit')
-                ->middleware('permission:'.PermissionEnum::ROLES_EDIT->value);
-            Route::put('roles/{role}', 'update')->name('roles.update')
-                ->middleware(['permission:'.PermissionEnum::ROLES_EDIT->value, HandlePrecognitiveRequests::class]);
-            Route::delete('roles/{role}', 'destroy')->name('roles.destroy')
-                ->middleware('permission:'.PermissionEnum::ROLES_DELETE->value);
-        });
+        // Roles / Permissions UI is hidden; routes remain but are hard-blocked.
+        Route::middleware('deny')->group(function () {
+            Route::controller(RoleController::class)->group(function () {
+                Route::get('roles', 'index')->name('roles.index');
+                Route::get('roles/create', 'create')->name('roles.create');
+                Route::post('roles', 'store')->name('roles.store');
+                Route::get('roles/{role}/edit', 'edit')->name('roles.edit');
+                Route::put('roles/{role}', 'update')->name('roles.update');
+                Route::delete('roles/{role}', 'destroy')->name('roles.destroy');
+            });
 
-        // Permissions — read-only listing + CSV / Excel export.
-        Route::controller(PermissionController::class)->group(function () {
-            Route::get('permissions', 'index')->name('permissions.index')
-                ->middleware('permission:'.PermissionEnum::PERMISSIONS_INDEX->value);
-            Route::get('permissions/export', 'export')->name('permissions.export')
-                ->middleware('permission:'.PermissionEnum::PERMISSIONS_EXPORT->value);
+            Route::controller(PermissionController::class)->group(function () {
+                Route::get('permissions', 'index')->name('permissions.index');
+                Route::get('permissions/export', 'export')->name('permissions.export');
+            });
         });
     });
 });

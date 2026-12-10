@@ -1,5 +1,8 @@
-import { Send, Info } from 'lucide-react';
-import React, { useState } from 'react';
+import { router, useForm, usePage } from '@inertiajs/react';
+import { Info, Lock, Send } from 'lucide-react';
+import React from 'react';
+import { store } from '@/actions/App/Http/Controllers/Member/ClaimController';
+import { ClaimEvidenceField } from '@/components/claims/claim-evidence-field';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -7,115 +10,47 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
-import { FileUpload } from '@/components/snn/file-upload';
 import { Input, Select, Textarea } from '@/components/snn/input';
-import { useRouter } from '@/components/snn/navigation';
 import { MemberPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import type { Claim } from '@/lib/types';
-import { generateId } from '@/lib/utils';
+import { submitMultipart } from '@/lib/uploads';
+
+type Props = {
+    canSubmit: boolean;
+    blockedReason: string | null;
+    nextOfKin: { name: string; contactNumber: string };
+    relationships: { value: string; label: string }[];
+};
+
+type ClaimForm = {
+    deceasedName: string;
+    relationship: string;
+    dateOfDeath: string;
+    description: string;
+    nextOfKinName: string;
+    nextOfKinContact: string;
+    documents: File[];
+};
 
 export default function CreateClaimPage() {
-    const router = useRouter();
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const member = user?.memberId
-        ? data.members.find((m) => m.id === user.memberId)
-        : null;
-    const [submitting, setSubmitting] = useState(false);
-    const [form, setForm] = useState({
+    const { canSubmit, blockedReason, nextOfKin, relationships } =
+        usePage<Props>().props;
+    const form = useForm<ClaimForm>({
         deceasedName: '',
         relationship: '',
         dateOfDeath: '',
         description: '',
-        nextOfKinName: member?.nextOfKin.name ?? '',
-        nextOfKinContact: member?.nextOfKin.contactNumber ?? '',
+        nextOfKinName: nextOfKin.name,
+        nextOfKinContact: nextOfKin.contactNumber,
+        documents: [],
     });
-
-    if (!member) {
-        return null;
-    }
+    const errors = form.errors as Record<string, string | undefined>;
+    const today = new Date().toISOString().slice(0, 10);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-
-        if (
-            !form.deceasedName ||
-            !form.relationship ||
-            !form.dateOfDeath ||
-            !form.description
-        ) {
-            toast.error('Please complete all required fields');
-
-            return;
-        }
-
-        setSubmitting(true);
-        setTimeout(() => {
-            const claimId = generateId('cl');
-            const claimNum = data.claims.length + 1;
-            const now = new Date().toISOString();
-            const newClaim: Claim = {
-                id: claimId,
-                claimReference: `SNN-CL-${String(claimNum).padStart(3, '0')}`,
-                memberId: member.id,
-                deceasedName: form.deceasedName,
-                relationship: form.relationship as any,
-                dateOfDeath: form.dateOfDeath,
-                description: form.description,
-                nextOfKinName: form.nextOfKinName,
-                nextOfKinContact: form.nextOfKinContact,
-                supportingDocuments: [],
-                status: 'submitted',
-                adminNotes: '',
-                submittedAt: now,
-                relatedCampaignId: null,
-                timeline: [
-                    {
-                        date: now,
-                        event: 'Claim submitted by member',
-                        actor: member.fullName,
-                    },
-                ],
-            };
-            dispatch({ type: 'ADD_CLAIM', claim: newClaim });
-            dispatch({
-                type: 'ADD_NOTIFICATION',
-                notification: {
-                    id: generateId('n'),
-                    userId: user!.id,
-                    type: 'claim_status_update',
-                    title: 'Claim Submitted',
-                    message: `Your bereavement claim ${newClaim.claimReference} has been submitted for review.`,
-                    read: false,
-                    createdAt: now,
-                    link: `/member/claims/${claimId}`,
-                },
-            });
-            data.users
-                .filter((u) => u.role === 'admin')
-                .forEach((admin) => {
-                    dispatch({
-                        type: 'ADD_NOTIFICATION',
-                        notification: {
-                            id: generateId('n'),
-                            userId: admin.id,
-                            type: 'claim_status_update',
-                            title: 'New Claim Submitted',
-                            message: `${member.fullName} submitted a bereavement claim for review.`,
-                            read: false,
-                            createdAt: now,
-                            link: `/admin/claims/${claimId}`,
-                        },
-                    });
-                });
-            setSubmitting(false);
-            toast.success('Claim submitted', 'Your claim is now under review.');
-            router.push(`/member/claims/${claimId}`);
-        }, 800);
+        submitMultipart(form, store.url(), {
+            errorMessage: 'Please fix the highlighted fields.',
+        });
     };
 
     return (
@@ -135,130 +70,169 @@ export default function CreateClaimPage() {
                             <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-gold" />
                             <div className="text-xs text-ink/70">
                                 <p className="mb-1 font-semibold text-brand">
-                                    Covered Family Relationships
+                                    Covered family relationships
                                 </p>
                                 <p>
                                     SNN provides bereavement support for the
-                                    loss of: eligible member, spouse, child,
-                                    brother, sister, mother, or father.
+                                    loss of an eligible member, spouse, child,
+                                    brother, sister, mother or father. Only
+                                    eligible members can file a claim.
                                 </p>
                                 <p className="mt-2">
-                                    The exact claim submission process and
-                                    required documentation are being finalized.
-                                    This is a proposed prototype workflow.
+                                    SNN may ask for documents to verify the
+                                    claim, the relationship and your next of
+                                    kin. Funds are sent to the verified next of
+                                    kin.
                                 </p>
                             </div>
                         </div>
                     </CardContent>
                 </Card>
 
+                {!canSubmit && (
+                    <Card className="mb-4 border-amber-300 bg-amber-50">
+                        <CardContent>
+                            <div className="flex items-start gap-2 text-sm text-amber-900">
+                                <Lock className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                                <p>{blockedReason}</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+
                 <Card>
                     <CardHeader>
                         <CardTitle>Claim Details</CardTitle>
                     </CardHeader>
                     <CardContent>
+                        {errors.claim && (
+                            <p
+                                className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700"
+                                role="alert"
+                            >
+                                {errors.claim}
+                            </p>
+                        )}
                         <form onSubmit={handleSubmit} className="space-y-4">
-                            <Input
-                                label="Deceased Person's Name"
-                                required
-                                value={form.deceasedName}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        deceasedName: e.target.value,
-                                    })
-                                }
-                            />
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <Select
-                                    label="Relationship to You"
+                            <fieldset
+                                disabled={!canSubmit}
+                                className="space-y-4"
+                            >
+                                <Input
+                                    label="Deceased Person's Name"
                                     required
-                                    value={form.relationship}
+                                    value={form.data.deceasedName}
                                     onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            relationship: e.target.value,
-                                        })
+                                        form.setData(
+                                            'deceasedName',
+                                            e.target.value,
+                                        )
                                     }
-                                >
-                                    <option value="">Select...</option>
-                                    <option value="self">Self</option>
-                                    <option value="spouse">Spouse</option>
-                                    <option value="child">Child</option>
-                                    <option value="brother">Brother</option>
-                                    <option value="sister">Sister</option>
-                                    <option value="mother">Mother</option>
-                                    <option value="father">Father</option>
-                                </Select>
-                                <Input
-                                    label="Date of Death"
-                                    type="date"
+                                    error={form.errors.deceasedName}
+                                />
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Select
+                                        label="Relationship to You"
+                                        required
+                                        value={form.data.relationship}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'relationship',
+                                                e.target.value,
+                                            )
+                                        }
+                                        error={form.errors.relationship}
+                                    >
+                                        <option value="">Select...</option>
+                                        {relationships.map((r) => (
+                                            <option
+                                                key={r.value}
+                                                value={r.value}
+                                            >
+                                                {r.label}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                    <Input
+                                        label="Date of Death"
+                                        type="date"
+                                        required
+                                        max={today}
+                                        value={form.data.dateOfDeath}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'dateOfDeath',
+                                                e.target.value,
+                                            )
+                                        }
+                                        error={form.errors.dateOfDeath}
+                                    />
+                                </div>
+                                <Textarea
+                                    label="Description"
                                     required
-                                    value={form.dateOfDeath}
+                                    rows={4}
+                                    value={form.data.description}
                                     onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            dateOfDeath: e.target.value,
-                                        })
+                                        form.setData(
+                                            'description',
+                                            e.target.value,
+                                        )
                                     }
+                                    error={form.errors.description}
+                                    placeholder="Brief, respectful description of the loss..."
                                 />
-                            </div>
-                            <Textarea
-                                label="Description"
-                                required
-                                rows={4}
-                                value={form.description}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        description: e.target.value,
-                                    })
-                                }
-                                placeholder="Brief, respectful description of the loss..."
-                            />
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <Input
-                                    label="Next of Kin Name"
-                                    value={form.nextOfKinName}
-                                    onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            nextOfKinName: e.target.value,
-                                        })
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Input
+                                        label="Next of Kin Name"
+                                        required
+                                        value={form.data.nextOfKinName}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'nextOfKinName',
+                                                e.target.value,
+                                            )
+                                        }
+                                        error={form.errors.nextOfKinName}
+                                    />
+                                    <Input
+                                        label="Next of Kin Contact"
+                                        required
+                                        value={form.data.nextOfKinContact}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'nextOfKinContact',
+                                                e.target.value,
+                                            )
+                                        }
+                                        error={form.errors.nextOfKinContact}
+                                    />
+                                </div>
+                                <ClaimEvidenceField
+                                    required
+                                    files={form.data.documents}
+                                    onChange={(documents) =>
+                                        form.setData('documents', documents)
                                     }
+                                    errors={errors}
                                 />
-                                <Input
-                                    label="Next of Kin Contact"
-                                    value={form.nextOfKinContact}
-                                    onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            nextOfKinContact: e.target.value,
-                                        })
-                                    }
-                                />
-                            </div>
-                            <FileUpload
-                                label="Supporting Documents (simulated)"
-                                accept="image/*,.pdf"
-                                hint="Death certificate or supporting documentation (simulated upload — no real documents required)"
-                            />
+                            </fieldset>
                             <div className="flex justify-end gap-2 border-t border-sage/70 pt-4">
                                 <Button
                                     type="button"
                                     variant="outline"
                                     onClick={() =>
-                                        router.push('/member/claims')
+                                        router.visit('/member/claims')
                                     }
                                 >
                                     Cancel
                                 </Button>
                                 <Button
                                     type="submit"
-                                    disabled={submitting}
+                                    disabled={!canSubmit || form.processing}
                                     leftIcon={<Send className="h-4 w-4" />}
                                 >
-                                    {submitting
+                                    {form.processing
                                         ? 'Submitting...'
                                         : 'Submit Claim'}
                                 </Button>

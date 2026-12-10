@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\ApplicationController;
+use App\Http\Controllers\Admin\ClaimController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MemberController;
+use App\Http\Controllers\Admin\MembershipEligibilityController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,8 +28,14 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('applications', [ApplicationController::class, 'index'])->name('applications.index');
         Route::inertia('campaigns', 'admin/campaigns/index')->name('campaigns.index');
         Route::inertia('campaigns/create', 'admin/campaigns/create')->name('campaigns.create');
-        Route::inertia('claims', 'admin/claims/index')->name('claims.index');
-        Route::inertia('claims/create', 'admin/claims/create')->name('claims.create');
+        Route::get('claims', [ClaimController::class, 'index'])->name('claims.index');
+        Route::get('claims/create', [ClaimController::class, 'create'])->name('claims.create');
+        Route::post('claims', [ClaimController::class, 'store'])->name('claims.store');
+        Route::get('claims/{claim}', [ClaimController::class, 'show'])->name('claims.show');
+        Route::post('claims/{claim}/approve', [ClaimController::class, 'approve'])->name('claims.approve');
+        Route::post('claims/{claim}/reject', [ClaimController::class, 'reject'])->name('claims.reject');
+        Route::post('claims/{claim}/request-info', [ClaimController::class, 'requestInfo'])->name('claims.request-info');
+        Route::get('claims/{claim}/documents/{document}', [ClaimController::class, 'document'])->name('claims.documents.show');
         Route::inertia('contact-messages', 'admin/contact-messages/index')->name('contact-messages.index');
         Route::inertia('contributions', 'admin/contributions/index')->name('contributions.index');
         Route::get('dashboard', DashboardController::class)->name('dashboard');
@@ -41,8 +49,11 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::inertia('email-notifications/templates', 'admin/email-notifications/templates')->name('email-notifications.templates');
         Route::inertia('joining-fees', 'admin/joining-fees/index')->name('joining-fees.index');
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
-        Route::inertia('members/create', 'admin/members/create')->name('members.create');
-        Route::inertia('membership-eligibility', 'admin/membership-eligibility')->name('membership-eligibility');
+        Route::get('members/create', [MemberController::class, 'create'])->name('members.create');
+        Route::post('members', [MemberController::class, 'store'])->name('members.store');
+        Route::get('membership-eligibility', [MembershipEligibilityController::class, 'index'])->name('membership-eligibility');
+        Route::post('membership-eligibility/{profile}/eligible', [MembershipEligibilityController::class, 'markEligible'])->name('membership-eligibility.mark-eligible');
+        Route::post('membership-eligibility/{profile}/remove', [MembershipEligibilityController::class, 'remove'])->name('membership-eligibility.remove');
         Route::inertia('notifications', 'admin/notifications')->name('notifications');
         Route::inertia('outstanding', 'admin/outstanding')->name('outstanding');
         Route::inertia('payment-verification', 'admin/payment-verification/index')->name('payment-verification.index');
@@ -77,7 +88,6 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('campaigns/{id}', PortalPageController::class)->defaults('component', 'admin/campaigns/show')->name('campaigns.show');
         Route::get('campaigns/{id}/contributions', PortalPageController::class)->defaults('component', 'admin/campaigns/contributions')->name('campaigns.contributions');
         Route::get('campaigns/{id}/edit', PortalPageController::class)->defaults('component', 'admin/campaigns/edit')->name('campaigns.edit');
-        Route::get('claims/{id}', PortalPageController::class)->defaults('component', 'admin/claims/show')->name('claims.show');
         Route::get('contact-messages/{id}', PortalPageController::class)->defaults('component', 'admin/contact-messages/show')->name('contact-messages.show');
         Route::get('contributions/{id}', PortalPageController::class)->defaults('component', 'admin/contributions/show')->name('contributions.show');
         Route::get('distributions/{id}', PortalPageController::class)->defaults('component', 'admin/distributions/show')->name('distributions.show');

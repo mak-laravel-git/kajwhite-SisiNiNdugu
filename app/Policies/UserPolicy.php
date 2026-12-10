@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\User;
+use App\Support\PortalAdmin;
 
 class UserPolicy
 {
@@ -18,10 +19,15 @@ class UserPolicy
     }
 
     /**
-     * Only a super-admin may delete a super-admin account.
+     * Only a super-admin may delete a super-admin account, and the last
+     * portal administrator can never be deleted.
      */
     public function delete(User $actor, User $target): bool
     {
+        if (PortalAdmin::isLast($target)) {
+            return false;
+        }
+
         return ! $target->isSuperAdmin() || $actor->isSuperAdmin();
     }
 }

@@ -49,6 +49,8 @@ class MemberProfileResource extends JsonResource
             'userId' => (string) $this->user_id,
             'fullName' => $this->user->name,
             'email' => $this->user->email,
+            'avatar' => $this->user->avatar,
+            'pendingEmail' => $this->user->pending_email,
             'phone' => $this->phone,
             'country' => $this->country,
             'state' => $this->state,
@@ -72,9 +74,9 @@ class MemberProfileResource extends JsonResource
             'rejectedAt' => $this->rejected_at?->toIso8601String(),
             'rejectionReason' => $this->rejection_reason,
             'adminNotes' => $this->admin_notes ?? '',
-            'removedAt' => null,
-            'removalReason' => null,
-            'reapplicationEligibleAt' => null,
+            'removedAt' => $this->removed_at?->toIso8601String(),
+            'removalReason' => $this->removal_reason,
+            'reapplicationEligibleAt' => $this->reapplication_eligible_at?->toIso8601String(),
             'joiningFeeId' => '',
         ];
     }

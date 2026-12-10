@@ -27,32 +27,40 @@ function makeSuperAdmin(): User
     return $user;
 }
 
-// ── Assigning the super-admin role ──────────────────────────────────────────
+// ── Create always assigns admin (never super-admin from this UI) ────────────
 
-test('a non super-admin cannot assign the super-admin role when creating a user', function () {
+test('posting super-admin roles on create still assigns only admin', function () {
     $this->actingAs($this->admin)
         ->post(route('admin.users.store'), [
             'name' => 'Sneaky',
             'email' => 'sneaky@example.com',
             'password' => 'password123',
+            'password_confirmation' => 'password123',
             'roles' => [RoleEnum::SUPER_ADMIN->value],
         ])
-        ->assertSessionHasErrors('roles');
+        ->assertRedirect(route('admin.users.index'));
 
-    expect(User::role(RoleEnum::SUPER_ADMIN->value)->count())->toBe(1);
+    $created = User::where('email', 'sneaky@example.com')->sole();
+
+    expect($created->hasRole(RoleEnum::ADMIN->value))->toBeTrue()
+        ->and($created->isSuperAdmin())->toBeFalse()
+        ->and(User::role(RoleEnum::SUPER_ADMIN->value)->count())->toBe(1);
 });
 
-test('a super-admin can assign the super-admin role', function () {
+test('even a super-admin create assigns only the admin role', function () {
     $this->actingAs($this->superAdmin)
         ->post(route('admin.users.store'), [
             'name' => 'New Super',
             'email' => 'newsuper@example.com',
             'password' => 'password123',
+            'password_confirmation' => 'password123',
             'roles' => [RoleEnum::SUPER_ADMIN->value],
         ])
         ->assertRedirect(route('admin.users.index'));
 
     expect(User::where('email', 'newsuper@example.com')->sole()->isSuperAdmin())
+        ->toBeFalse()
+        ->and(User::where('email', 'newsuper@example.com')->sole()->hasRole(RoleEnum::ADMIN->value))
         ->toBeTrue();
 });
 
@@ -83,7 +91,7 @@ test('a non super-admin cannot delete a super-admin', function () {
     expect(User::find($this->superAdmin->id))->not->toBeNull();
 });
 
-test('a super-admin can delete another super-admin', function () {
+test('a super-admin can delete another super-admin when another portal admin remains', function () {
     $other = makeSuperAdmin();
 
     $this->actingAs($this->superAdmin)
@@ -93,24 +101,9 @@ test('a super-admin can delete another super-admin', function () {
     expect(User::find($other->id))->toBeNull();
 });
 
-// ── Last super-admin invariant ──────────────────────────────────────────────
+// ── Role preservation on update ─────────────────────────────────────────────
 
-test('the last super-admin cannot remove their own super-admin role', function () {
-    // Only $this->superAdmin holds the role.
-    $this->actingAs($this->superAdmin)
-        ->put(route('admin.users.update', $this->superAdmin), [
-            'name' => $this->superAdmin->name,
-            'email' => $this->superAdmin->email,
-            'roles' => [RoleEnum::ADMIN->value],
-        ])
-        ->assertSessionHasErrors('roles');
-
-    expect($this->superAdmin->fresh()->isSuperAdmin())->toBeTrue();
-});
-
-test('a super-admin role can be removed once another super-admin exists', function () {
-    makeSuperAdmin(); // now there are two
-
+test('update ignores posted roles and preserves the super-admin role', function () {
     $this->actingAs($this->superAdmin)
         ->put(route('admin.users.update', $this->superAdmin), [
             'name' => $this->superAdmin->name,
@@ -119,10 +112,25 @@ test('a super-admin role can be removed once another super-admin exists', functi
         ])
         ->assertRedirect(route('admin.users.index'));
 
-    expect($this->superAdmin->fresh()->isSuperAdmin())->toBeFalse();
+    expect($this->superAdmin->fresh()->isSuperAdmin())->toBeTrue();
 });
 
+// ── Last portal admin / last super-admin invariants ─────────────────────────
+
 test('the last super-admin cannot be deleted', function () {
+    // Keep a separate admin so PortalAdmin::isLast is false; SuperAdmin::isLast is true.
+    $this->actingAs($this->superAdmin)
+        ->delete(route('admin.users.destroy', $this->superAdmin))
+        ->assertRedirect();
+
+    expect(User::find($this->superAdmin->id))->not->toBeNull();
+});
+
+test('the last portal admin cannot be deleted even by a super-admin', function () {
+    $this->admin->delete();
+
+    expect(User::role([RoleEnum::ADMIN->value, RoleEnum::SUPER_ADMIN->value])->count())->toBe(1);
+
     $this->actingAs($this->superAdmin)
         ->delete(route('admin.users.destroy', $this->superAdmin))
         ->assertRedirect();

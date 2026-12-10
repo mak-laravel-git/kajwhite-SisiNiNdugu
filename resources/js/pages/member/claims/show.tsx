@@ -1,53 +1,59 @@
-import { Clock, FileText, CheckCircle2 } from 'lucide-react';
+import { useForm, usePage } from '@inertiajs/react';
+import { MessageSquareWarning, Send } from 'lucide-react';
 import React from 'react';
+import {
+    document as documentRoute,
+    information,
+} from '@/actions/App/Http/Controllers/Member/ClaimController';
+import { ClaimDocuments } from '@/components/claims/claim-documents';
+import { ClaimEvidenceField } from '@/components/claims/claim-evidence-field';
+import { ClaimTimeline } from '@/components/claims/claim-timeline';
 import { StatusBadge } from '@/components/snn/badge';
-import { ButtonLink } from '@/components/snn/button';
+import { Button } from '@/components/snn/button';
 import {
     Card,
     CardContent,
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
-import Link from '@/components/snn/link';
-import { useParams } from '@/components/snn/navigation';
+import { Textarea } from '@/components/snn/input';
 import { MemberPage } from '@/components/snn/page';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
+import type { Claim } from '@/lib/types';
+import { submitMultipart } from '@/lib/uploads';
 import { formatDate, claimStatusLabel } from '@/lib/utils';
 
+type Props = { claim: Claim; canAddInformation: boolean };
+
+function Row({
+    label,
+    children,
+}: {
+    label: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="flex justify-between gap-4">
+            <span className="text-ink/60">{label}</span>
+            <span className="text-right font-medium">{children}</span>
+        </div>
+    );
+}
+
 export default function ClaimDetailPage() {
-    const params = useParams();
-    const { user } = useAuth();
-    const { data } = useStore();
-    const member = user?.memberId
-        ? data.members.find((m) => m.id === user.memberId)
-        : null;
-    const claim = data.claims.find((c) => c.id === params.id);
+    const { claim, canAddInformation } = usePage<Props>().props;
+    const form = useForm<{ note: string; documents: File[] }>({
+        note: '',
+        documents: [],
+    });
+    const errors = form.errors as Record<string, string | undefined>;
 
-    if (!member || !claim || claim.memberId !== member.id) {
-        return (
-            <MemberPage title="Claim not found">
-                <Card>
-                    <CardContent className="py-10 text-center">
-                        <p className="text-ink/60">
-                            This claim does not exist or you don't have access.
-                        </p>
-                        <ButtonLink
-                            href="/member/claims"
-                            variant="outline"
-                            className="mt-4"
-                        >
-                            Back to Claims
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </MemberPage>
-        );
-    }
-
-    const campaign = claim.relatedCampaignId
-        ? data.campaigns.find((c) => c.id === claim.relatedCampaignId)
-        : null;
+    const handleReply = (e: React.FormEvent) => {
+        e.preventDefault();
+        submitMultipart(form, information.url(Number(claim.id)), {
+            errorMessage: 'Please fix the highlighted fields.',
+            onSuccess: () => form.reset(),
+        });
+    };
 
     return (
         <MemberPage
@@ -61,57 +67,92 @@ export default function ClaimDetailPage() {
         >
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className="space-y-6 lg:col-span-2">
+                    {canAddInformation && (
+                        <Card className="border-amber-300 bg-amber-50">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <MessageSquareWarning className="h-4 w-4 text-amber-700" />
+                                    SNN needs more information
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {claim.adminNotes && (
+                                    <p className="mb-4 rounded-md bg-white p-3 text-sm whitespace-pre-line text-ink/80">
+                                        {claim.adminNotes}
+                                    </p>
+                                )}
+                                <form
+                                    onSubmit={handleReply}
+                                    className="space-y-4"
+                                >
+                                    <Textarea
+                                        label="Your reply"
+                                        required
+                                        rows={3}
+                                        value={form.data.note}
+                                        onChange={(e) =>
+                                            form.setData('note', e.target.value)
+                                        }
+                                        error={form.errors.note}
+                                    />
+                                    <ClaimEvidenceField
+                                        files={form.data.documents}
+                                        onChange={(documents) =>
+                                            form.setData('documents', documents)
+                                        }
+                                        errors={errors}
+                                    />
+                                    <div className="flex justify-end">
+                                        <Button
+                                            type="submit"
+                                            disabled={form.processing}
+                                            leftIcon={
+                                                <Send className="h-4 w-4" />
+                                            }
+                                        >
+                                            {form.processing
+                                                ? 'Sending...'
+                                                : 'Send reply'}
+                                        </Button>
+                                    </div>
+                                </form>
+                            </CardContent>
+                        </Card>
+                    )}
+
                     <Card>
                         <CardHeader>
                             <CardTitle>Claim Information</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3 text-sm">
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Reference</span>
-                                <span className="font-mono font-medium text-brand">
+                            <Row label="Reference">
+                                <span className="font-mono text-brand">
                                     {claim.claimReference}
                                 </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Deceased</span>
-                                <span className="font-medium">
-                                    {claim.deceasedName}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">
-                                    Relationship
-                                </span>
-                                <span className="font-medium capitalize">
+                            </Row>
+                            <Row label="Deceased">{claim.deceasedName}</Row>
+                            <Row label="Relationship">
+                                <span className="capitalize">
                                     {claim.relationship}
                                 </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">
-                                    Date of Death
-                                </span>
-                                <span className="font-medium">
-                                    {formatDate(claim.dateOfDeath)}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Submitted</span>
-                                <span className="font-medium">
-                                    {formatDate(claim.submittedAt)}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Status</span>
+                            </Row>
+                            <Row label="Date of Death">
+                                {formatDate(claim.dateOfDeath)}
+                            </Row>
+                            <Row label="Submitted">
+                                {formatDate(claim.submittedAt)}
+                            </Row>
+                            <Row label="Status">
                                 <StatusBadge
                                     status={claim.status}
                                     labelMap={claimStatusLabel}
                                 />
-                            </div>
+                            </Row>
                             <div className="border-t border-sage/70 pt-3">
                                 <p className="mb-1 text-xs text-ink/60">
                                     Description
                                 </p>
-                                <p className="text-sm text-ink/80">
+                                <p className="text-sm break-words whitespace-pre-line text-ink/80">
                                     {claim.description}
                                 </p>
                             </div>
@@ -123,18 +164,8 @@ export default function ClaimDetailPage() {
                             <CardTitle>Next of Kin</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-2 text-sm">
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Name</span>
-                                <span className="font-medium">
-                                    {claim.nextOfKinName}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Contact</span>
-                                <span className="font-medium">
-                                    {claim.nextOfKinContact}
-                                </span>
-                            </div>
+                            <Row label="Name">{claim.nextOfKinName}</Row>
+                            <Row label="Contact">{claim.nextOfKinContact}</Row>
                         </CardContent>
                     </Card>
 
@@ -143,28 +174,15 @@ export default function ClaimDetailPage() {
                             <CardTitle>Supporting Documents</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            {claim.supportingDocuments.length > 0 ? (
-                                <ul className="space-y-2">
-                                    {claim.supportingDocuments.map((d, i) => (
-                                        <li
-                                            key={i}
-                                            className="flex items-center gap-2 rounded-md bg-sage/40 p-2 text-sm"
-                                        >
-                                            <FileText className="h-4 w-4 text-brand" />
-                                            <span className="flex-1 truncate">
-                                                {d.name}
-                                            </span>
-                                            <span className="text-xs text-ink/50">
-                                                {d.type}
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : (
-                                <p className="text-sm text-ink/50">
-                                    No supporting documents uploaded.
-                                </p>
-                            )}
+                            <ClaimDocuments
+                                documents={claim.supportingDocuments}
+                                urlFor={(id) =>
+                                    documentRoute.url({
+                                        claim: Number(claim.id),
+                                        document: Number(id),
+                                    })
+                                }
+                            />
                         </CardContent>
                     </Card>
 
@@ -173,30 +191,7 @@ export default function ClaimDetailPage() {
                             <CardTitle>Status Timeline</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <ol className="space-y-3">
-                                {claim.timeline.map((t, i) => (
-                                    <li
-                                        key={i}
-                                        className="flex items-start gap-3"
-                                    >
-                                        <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
-                                            {i === claim.timeline.length - 1 ? (
-                                                <CheckCircle2 className="h-4 w-4" />
-                                            ) : (
-                                                <Clock className="h-3 w-3" />
-                                            )}
-                                        </div>
-                                        <div>
-                                            <p className="text-sm font-medium text-ink">
-                                                {t.event}
-                                            </p>
-                                            <p className="text-xs text-ink/50">
-                                                {formatDate(t.date)} · {t.actor}
-                                            </p>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ol>
+                            <ClaimTimeline events={claim.timeline} />
                         </CardContent>
                     </Card>
                 </div>
@@ -204,38 +199,22 @@ export default function ClaimDetailPage() {
                 <div className="space-y-4">
                     <Card>
                         <CardHeader>
-                            <CardTitle>Related Campaign</CardTitle>
+                            <CardTitle>What happens next</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            {campaign ? (
-                                <div>
-                                    <Link
-                                        href={`/member/campaigns/${campaign.id}`}
-                                        className="text-sm font-medium text-brand hover:underline"
-                                    >
-                                        {campaign.title}
-                                    </Link>
-                                    <p className="mt-1 text-xs text-ink/60">
-                                        A campaign has been created from this
-                                        claim.
-                                    </p>
-                                </div>
-                            ) : (
-                                <p className="text-sm text-ink/50">
-                                    No campaign has been created yet. You will
-                                    be notified when the claim is reviewed.
-                                </p>
-                            )}
+                            <p className="text-sm text-ink/70">
+                                {nextStep(claim.status)}
+                            </p>
                         </CardContent>
                     </Card>
 
-                    {claim.adminNotes && (
+                    {claim.adminNotes && !canAddInformation && (
                         <Card>
                             <CardHeader>
-                                <CardTitle>Admin Notes</CardTitle>
+                                <CardTitle>Note from SNN</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <p className="text-sm text-ink/70">
+                                <p className="text-sm whitespace-pre-line text-ink/70">
                                     {claim.adminNotes}
                                 </p>
                             </CardContent>
@@ -245,4 +224,21 @@ export default function ClaimDetailPage() {
             </div>
         </MemberPage>
     );
+}
+
+function nextStep(status: Claim['status']): string {
+    switch (status) {
+        case 'submitted':
+            return 'Your claim is waiting for an SNN reviewer. You will see the outcome here.';
+        case 'under_review':
+            return 'An SNN reviewer is verifying your claim, the relationship and your next of kin.';
+        case 'additional_info_required':
+            return 'Please answer the request above so the review can continue.';
+        case 'approved':
+            return 'Your claim is approved. SNN will set up the support campaign for the verified next of kin.';
+        case 'rejected':
+            return 'This claim was not approved. See the note from SNN for the reason.';
+        default:
+            return 'A support campaign has been created for this claim.';
+    }
 }

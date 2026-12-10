@@ -1,6 +1,9 @@
 import { Link } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { LOGO_SRC } from '@/lib/utils';
-import { home } from '@/routes';
+import { home, register } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
 export default function AuthSimpleLayout({
@@ -9,34 +12,45 @@ export default function AuthSimpleLayout({
     description,
 }: AuthLayoutProps) {
     return (
-        <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
-            <div className="w-full max-w-sm">
-                <div className="flex flex-col gap-8">
-                    <div className="flex flex-col items-center gap-4">
-                        <Link
-                            href={home()}
-                            className="flex flex-col items-center gap-2 font-medium"
-                        >
-                            <div className="mb-1 rounded-lg bg-white p-2">
-                                <img
-                                    src={LOGO_SRC}
-                                    alt="Sisi Ni Ndugu"
-                                    className="h-20 w-auto"
-                                />
-                            </div>
-                            <span className="sr-only">{title}</span>
-                        </Link>
-
-                        <div className="space-y-2 text-center">
-                            <h1 className="text-xl font-medium">{title}</h1>
-                            <p className="text-center text-sm text-muted-foreground">
-                                {description}
-                            </p>
-                        </div>
-                    </div>
-                    {children}
+        <div className="min-h-screen bg-ivory">
+            <header className="border-b border-sage/70 bg-white">
+                <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6 lg:px-8">
+                    <Link href={home()} className="flex items-center">
+                        <img
+                            src={LOGO_SRC}
+                            alt="Sisi Ni Ndugu logo"
+                            width={84}
+                            height={56}
+                            className="h-14 w-auto"
+                        />
+                    </Link>
+                    <Button asChild variant="outline" size="sm">
+                        <Link href={register()}>Become a Member</Link>
+                    </Button>
                 </div>
-            </div>
+            </header>
+
+            <main className="mx-auto w-full max-w-md px-4 py-10 sm:py-14">
+                <div className="mb-8 text-center">
+                    <h1 className="text-3xl font-bold text-brand">{title}</h1>
+                    {description && (
+                        <p className="mt-2 text-ink/60">{description}</p>
+                    )}
+                </div>
+
+                <Card>
+                    <CardContent className="p-6 md:p-8">{children}</CardContent>
+                </Card>
+
+                <p className="mt-6 text-center text-sm">
+                    <Link
+                        href={home()}
+                        className="inline-flex items-center gap-1 text-brand hover:underline"
+                    >
+                        <ArrowLeft className="h-4 w-4" /> Back to home
+                    </Link>
+                </p>
+            </main>
         </div>
     );
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\DenyRequest;
 use App\Http\Middleware\EnsurePortalAccess;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
             'portal' => EnsurePortalAccess::class,
+            'deny' => DenyRequest::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -180,18 +180,35 @@ export interface Claim {
     id: string;
     claimReference: string;
     memberId: string;
+    /** Server-backed claims only. */
+    memberName?: string;
+    membershipNumber?: number | null;
+    /** Admin review context (server-backed claims only). */
+    familyRecordMatch?: boolean;
+    memberEligible?: boolean;
     deceasedName: string;
     relationship: Relationship;
     dateOfDeath: string;
     description: string;
     nextOfKinName: string;
     nextOfKinContact: string;
-    supportingDocuments: { name: string; type: string; uploadedAt: string }[];
+    supportingDocuments: {
+        id?: string;
+        name: string;
+        type: string;
+        size?: number;
+        uploadedAt: string;
+    }[];
     status: ClaimStatus;
     adminNotes: string;
     submittedAt: string;
     relatedCampaignId: string | null;
-    timeline: { date: string; event: string; actor: string }[];
+    timeline: {
+        date: string;
+        event: string;
+        actor: string;
+        note?: string | null;
+    }[];
 }
 
 export interface FundDistribution {

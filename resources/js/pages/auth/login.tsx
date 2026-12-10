@@ -1,10 +1,10 @@
 import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
+import { CheckCircle2, Lock, Mail } from 'lucide-react';
+import { Input } from '@/components/snn/input';
 import TextLink from '@/components/text-link';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
@@ -26,6 +26,13 @@ export default function Login({
         <>
             <Head title="Log in" />
 
+            {status && (
+                <Alert className="mb-6">
+                    <CheckCircle2 />
+                    <AlertDescription>{status}</AlertDescription>
+                </Alert>
+            )}
+
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
@@ -33,44 +40,45 @@ export default function Login({
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    required
-                                    autoFocus
-                                    tabIndex={1}
-                                    autoComplete="email"
-                                    placeholder="email@example.com"
-                                />
-                                <InputError message={errors.email} />
-                            </div>
+                        <div className="grid gap-5">
+                            <Input
+                                id="email"
+                                label="Email address"
+                                type="email"
+                                name="email"
+                                required
+                                autoFocus
+                                tabIndex={1}
+                                autoComplete="email"
+                                placeholder="email@example.com"
+                                leftIcon={<Mail className="h-4 w-4" />}
+                                error={errors.email}
+                            />
 
-                            <div className="grid gap-2">
-                                <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
-                                    {canResetPassword && (
-                                        <TextLink
-                                            href={request()}
-                                            className="ml-auto text-sm"
-                                            tabIndex={5}
-                                        >
-                                            Forgot password?
-                                        </TextLink>
-                                    )}
-                                </div>
-                                <PasswordInput
+                            <div className="space-y-1.5">
+                                <Input
                                     id="password"
+                                    label="Password"
+                                    type="password"
                                     name="password"
                                     required
                                     tabIndex={2}
                                     autoComplete="current-password"
                                     placeholder="Password"
+                                    leftIcon={<Lock className="h-4 w-4" />}
+                                    error={errors.password}
                                 />
-                                <InputError message={errors.password} />
+                                {canResetPassword && (
+                                    <div className="text-right">
+                                        <TextLink
+                                            href={request()}
+                                            className="text-sm text-brand"
+                                            tabIndex={5}
+                                        >
+                                            Forgot password?
+                                        </TextLink>
+                                    </div>
+                                )}
                             </div>
 
                             <div className="flex items-center space-x-3">
@@ -79,12 +87,17 @@ export default function Login({
                                     name="remember"
                                     tabIndex={3}
                                 />
-                                <Label htmlFor="remember">Remember me</Label>
+                                <Label
+                                    htmlFor="remember"
+                                    className="text-sm font-normal text-ink/70"
+                                >
+                                    Remember me
+                                </Label>
                             </div>
 
                             <Button
                                 type="submit"
-                                className="mt-4 w-full"
+                                className="w-full"
                                 tabIndex={4}
                                 disabled={processing}
                                 data-test="login-button"
@@ -95,27 +108,25 @@ export default function Login({
                         </div>
 
                         {canRegister && (
-                            <div className="text-center text-sm text-muted-foreground">
-                                Don't have an account?{' '}
-                                <TextLink href={register()} tabIndex={5}>
-                                    Sign up
+                            <div className="border-t border-sage pt-5 text-center text-sm text-ink/60">
+                                New to Sisi Ni Ndugu?{' '}
+                                <TextLink
+                                    href={register()}
+                                    className="font-medium text-brand"
+                                    tabIndex={6}
+                                >
+                                    Become a member
                                 </TextLink>
                             </div>
                         )}
                     </>
                 )}
             </Form>
-
-            {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    {status}
-                </div>
-            )}
         </>
     );
 }
 
 Login.layout = {
-    title: 'Log in to your account',
-    description: 'Enter your email and password below to log in',
+    title: 'Welcome back',
+    description: 'Sign in to your Sisi Ni Ndugu account',
 };

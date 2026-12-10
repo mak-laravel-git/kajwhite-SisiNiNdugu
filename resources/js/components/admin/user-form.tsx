@@ -1,33 +1,28 @@
 import type { UrlMethodPair } from '@inertiajs/core';
-import { useForm, usePage } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { Loader2, Lock, UserPlus } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useRef, useState } from 'react';
-import { toast } from 'sonner';
 import FileUpload from '@/components/file-upload';
 import InputError from '@/components/input-error';
+import PasswordInput from '@/components/password-input';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
-import { avatarUrl, SUPER_ADMIN_ROLE } from '@/types/admin';
-import type { RoleRef } from '@/types/admin';
+import { avatarUrl } from '@/types/admin';
 
 interface UserFormDefaults {
     name: string;
     email: string;
-    roles: string[];
 }
 
 interface UserFormProps {
     action: UrlMethodPair;
-    roles: RoleRef[];
     isEdit?: boolean;
     currentAvatar?: string | null;
-    /** The target is the only remaining super-admin — its role is locked. */
+    /** The target is the only remaining super-admin. */
     isLastSuperAdmin?: boolean;
     defaults?: UserFormDefaults;
     onCancel?: () => void;
@@ -35,16 +30,12 @@ interface UserFormProps {
 
 export function UserForm({
     action,
-    roles,
     isEdit = false,
     currentAvatar = null,
     isLastSuperAdmin = false,
     defaults,
     onCancel,
 }: UserFormProps) {
-    const actorIsSuperAdmin =
-        usePage().props.auth.user?.is_super_admin ?? false;
-
     // Keep the real File outside useForm — Inertia setData cloneDeep breaks File/Blob.
     const [avatarFile, setAvatarFile] = useState<File | null>(null);
     const avatarFileRef = useRef<File | null>(null);
@@ -54,35 +45,10 @@ export function UserForm({
         name: defaults?.name ?? '',
         email: defaults?.email ?? '',
         password: '',
-        roles: defaults?.roles ?? [],
+        password_confirmation: '',
         avatar: null as File | null,
         remove_avatar: false as boolean,
     });
-
-    // Only a super-admin may see/assign the protected super-admin role.
-    const selectableRoles = actorIsSuperAdmin
-        ? roles
-        : roles.filter((r) => r.name !== SUPER_ADMIN_ROLE);
-
-    const toggleRole = (name: string) => {
-        const hasRole = form.data.roles.includes(name);
-
-        // Block removing the super-admin role from the last super-admin.
-        if (name === SUPER_ADMIN_ROLE && hasRole && isLastSuperAdmin) {
-            toast.error(
-                'Assign the super-admin role to another user before removing it from the last super administrator.',
-            );
-
-            return;
-        }
-
-        form.setData(
-            'roles',
-            hasRole
-                ? form.data.roles.filter((r) => r !== name)
-                : [...form.data.roles, name],
-        );
-    };
 
     const existingAvatar =
         isEdit && currentAvatar && !avatarFile && !form.data.remove_avatar
@@ -142,16 +108,25 @@ export function UserForm({
                     <Lock className="h-4 w-4" />
                     <AlertTitle>Last super administrator</AlertTitle>
                     <AlertDescription>
-                        This is the only account with the super-admin role. To
-                        change it, first assign the super-admin role to another
-                        user.
+                        This is the only account with the super-admin role. Role
+                        assignment is managed outside this form.
                     </AlertDescription>
                 </Alert>
             )}
 
-            {/* Avatar — powered by the shared FileUpload component */}
-            <div className="grid gap-2">
-                <Label>Profile photo</Label>
+            {!isEdit && (
+                <Alert>
+                    <UserPlus className="h-4 w-4" />
+                    <AlertTitle>Administrator account</AlertTitle>
+                    <AlertDescription>
+                        New accounts created here are assigned the admin role
+                        automatically.
+                    </AlertDescription>
+                </Alert>
+            )}
+
+            <div className="mx-auto grid w-full max-w-md gap-2">
+                <Label className="text-center">Profile photo</Label>
                 <FileUpload
                     accept="image/*"
                     maxSize={2}
@@ -177,7 +152,7 @@ export function UserForm({
                     placeholder="Drag & drop an avatar, or click to browse"
                     hint="PNG, JPG or WEBP"
                     error={form.errors.avatar}
-                    classNames={{ wrapper: 'sm:max-w-md' }}
+                    classNames={{ wrapper: 'w-full' }}
                 />
             </div>
 
@@ -212,74 +187,51 @@ export function UserForm({
                 </div>
             </div>
 
-            <div className="grid gap-2 sm:max-w-sm">
-                <Label htmlFor="password">
-                    Password
-                    {isEdit && (
-                        <span className="ml-1 text-xs font-normal text-muted-foreground">
-                            (leave blank to keep current)
-                        </span>
-                    )}
-                </Label>
-                <Input
-                    id="password"
-                    type="password"
-                    value={form.data.password}
-                    onChange={(e) => form.setData('password', e.target.value)}
-                    onBlur={() => form.validate('password')}
-                    aria-invalid={form.invalid('password')}
-                    placeholder="••••••••"
-                    autoComplete="new-password"
-                />
-                <InputError message={form.errors.password} />
-            </div>
-
-            {/* Roles */}
-            <div className="grid gap-2">
-                <Label>Roles</Label>
-                <p className="text-xs text-muted-foreground">
-                    Assign one or more roles. Permissions are inherited from the
-                    selected roles.
-                </p>
-                <div className="mt-1 flex flex-wrap gap-2">
-                    {selectableRoles.length === 0 && (
-                        <span className="text-sm text-muted-foreground">
-                            No roles available.
-                        </span>
-                    )}
-                    {selectableRoles.map((role) => {
-                        const checked = form.data.roles.includes(role.name);
-                        const isProtected = role.name === SUPER_ADMIN_ROLE;
-                        const locked =
-                            isProtected && isLastSuperAdmin && checked;
-
-                        return (
-                            <Label
-                                key={role.id}
-                                className={cn(
-                                    'flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium capitalize transition-colors',
-                                    checked
-                                        ? 'border-primary bg-primary/10 text-primary'
-                                        : 'hover:bg-muted',
-                                    locked && 'cursor-not-allowed',
-                                )}
-                            >
-                                <Checkbox
-                                    checked={checked}
-                                    onCheckedChange={() =>
-                                        toggleRole(role.name)
-                                    }
-                                    className="size-3.5"
-                                />
-                                {role.name}
-                                {locked && (
-                                    <Lock className="h-3 w-3 opacity-70" />
-                                )}
-                            </Label>
-                        );
-                    })}
+            <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid gap-2">
+                    <Label htmlFor="password">
+                        Password
+                        {isEdit && (
+                            <span className="ml-1 text-xs font-normal text-muted-foreground">
+                                (leave blank to keep current)
+                            </span>
+                        )}
+                    </Label>
+                    <PasswordInput
+                        id="password"
+                        value={form.data.password}
+                        onChange={(e) =>
+                            form.setData('password', e.target.value)
+                        }
+                        onBlur={() => form.validate('password')}
+                        aria-invalid={form.invalid('password')}
+                        placeholder="••••••••"
+                        autoComplete="new-password"
+                    />
+                    <InputError message={form.errors.password} />
                 </div>
-                <InputError message={form.errors.roles} />
+
+                <div className="grid gap-2">
+                    <Label htmlFor="password_confirmation">
+                        Confirm password
+                    </Label>
+                    <PasswordInput
+                        id="password_confirmation"
+                        value={form.data.password_confirmation}
+                        onChange={(e) =>
+                            form.setData(
+                                'password_confirmation',
+                                e.target.value,
+                            )
+                        }
+                        aria-invalid={Boolean(
+                            form.errors.password_confirmation,
+                        )}
+                        placeholder="••••••••"
+                        autoComplete="new-password"
+                    />
+                    <InputError message={form.errors.password_confirmation} />
+                </div>
             </div>
 
             <div className="flex items-center gap-3 border-t pt-5">
@@ -289,7 +241,7 @@ export function UserForm({
                     ) : (
                         <UserPlus className="h-4 w-4" />
                     )}
-                    {isEdit ? 'Save changes' : 'Create user'}
+                    {isEdit ? 'Save changes' : 'Create administrator'}
                 </Button>
                 {onCancel && (
                     <Button

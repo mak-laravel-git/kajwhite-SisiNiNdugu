@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\RoleEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Models\User;
+use App\Support\PortalAdmin;
 use App\Support\SuperAdmin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,9 +21,9 @@ class UserController extends Controller
     public function index(Request $request): Response
     {
         $search = trim((string) $request->query('search', ''));
-        $role = trim((string) $request->query('role', ''));
 
         $users = User::query()
+            ->role(PortalAdmin::roles())
             ->with('roles:id,name')
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
@@ -29,37 +31,23 @@ class UserController extends Controller
                         ->orWhere('email', 'like', "%{$search}%");
                 });
             })
-            ->when($role !== '', function ($query) use ($role): void {
-                $query->whereHas('roles', fn ($query) => $query->where('name', $role));
-            })
             ->latest('id')
             ->paginate(10)
             ->withQueryString();
 
         return Inertia::render('admin/users/index', [
             'users' => $users,
-            'roles' => Role::orderBy('name')->pluck('name'),
             'filters' => [
                 'search' => $search,
-                'role' => $role,
             ],
-            // Lets the client disable destructive actions on the last super-admin.
             'superAdminCount' => SuperAdmin::count(),
-            // Optional so the table renders instantly; fetched on scroll-into-view
-            // by the <WhenVisible> wrapper on the client.
-            'stats' => Inertia::optional(fn (): array => [
-                'total' => User::count(),
-                'verified' => User::whereNotNull('email_verified_at')->count(),
-                'roles' => Role::count(),
-            ]),
+            'portalAdminCount' => PortalAdmin::count(),
         ]);
     }
 
     public function create(): Response
     {
-        return Inertia::render('admin/users/create', [
-            'roles' => Role::orderBy('name')->get(['id', 'name']),
-        ]);
+        return Inertia::render('admin/users/create');
     }
 
     public function store(StoreUserRequest $request): RedirectResponse
@@ -71,18 +59,19 @@ class UserController extends Controller
             $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
         }
 
-        $user = User::create(collect($data)->except(['roles', 'remove_avatar'])->all());
+        $user = User::create(collect($data)->except(['remove_avatar'])->all());
 
-        $user->syncRoles($request->validated('roles', []));
+        Role::findOrCreate(RoleEnum::ADMIN->value, RoleEnum::ADMIN->guard());
+        $user->assignRole(RoleEnum::ADMIN->value);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'User created successfully.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Administrator created successfully.']);
 
         return redirect()->route('admin.users.index');
     }
 
     public function show(User $user): Response
     {
-        $user->load('roles:id,name', 'permissions:id,name');
+        $user->load('roles:id,name');
 
         return Inertia::render('admin/users/show', [
             'user' => $user,
@@ -97,9 +86,6 @@ class UserController extends Controller
 
         return Inertia::render('admin/users/edit', [
             'user' => $user,
-            'roles' => Role::orderBy('name')->get(['id', 'name']),
-            'userRoles' => $user->roles->pluck('name'),
-            // The last super-admin cannot have the role removed from the UI.
             'isLastSuperAdmin' => SuperAdmin::isLast($user),
         ]);
     }
@@ -124,10 +110,10 @@ class UserController extends Controller
             $data['avatar'] = null;
         }
 
-        $user->update(collect($data)->except(['roles', 'remove_avatar'])->all());
-        $user->syncRoles($request->validated('roles', []));
+        // Roles are not editable from Administration — preserve existing assignments.
+        $user->update(collect($data)->except(['remove_avatar'])->all());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'User updated successfully.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Administrator updated successfully.']);
 
         return redirect()->route('admin.users.index');
     }
@@ -135,6 +121,15 @@ class UserController extends Controller
     public function destroy(User $user): RedirectResponse
     {
         $this->authorize('delete', $user);
+
+        if (PortalAdmin::isLast($user)) {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => 'You must keep at least one administrator account.',
+            ]);
+
+            return redirect()->back();
+        }
 
         // Never allow the system to be left without a super-admin.
         if (SuperAdmin::isLast($user)) {
@@ -149,7 +144,7 @@ class UserController extends Controller
         $this->deleteAvatar($user);
         $user->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'User deleted successfully.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Administrator deleted successfully.']);
 
         return redirect()->back();
     }

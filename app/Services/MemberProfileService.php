@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\MemberStatusEnum;
 use App\Models\MemberProfile;
 use App\Models\User;
 use App\Notifications\MemberEmailChangeCodeNotification;
@@ -21,7 +22,9 @@ class MemberProfileService
     private const RESEND_COOLDOWN_SECONDS = 60;
 
     /**
-     * Shape consumed by the member profile page.
+     * Shape consumed by the member profile page. Always reflects the
+     * authenticated user, even when a MemberProfile row has not been created yet
+     * (e.g. a seeded demo account).
      *
      * @return array{
      *     name: string,
@@ -34,24 +37,25 @@ class MemberProfileService
      *     pendingEmail: string|null
      * }
      */
-    public function forProfile(?MemberProfile $profile): array
+    public function forUser(User $user): array
     {
-        $user = $profile?->user;
+        $profile = $user->memberProfile;
 
         return [
-            'name' => $user->name ?? '',
-            'email' => $user->email ?? '',
+            'name' => $user->name,
+            'email' => $user->email,
             'phone' => $profile->phone ?? '',
             'country' => $profile->country ?? 'USA',
             'state' => $profile->state ?? '',
             'city' => $profile->city ?? '',
-            'avatar' => $user->avatar ?? null,
-            'pendingEmail' => $user->pending_email ?? null,
+            'avatar' => $user->avatar,
+            'pendingEmail' => $user->pending_email,
         ];
     }
 
     /**
      * Persist personal/contact fields and optionally start an email-change OTP flow.
+     * Creates a pending MemberProfile when the account does not have one yet.
      *
      * @param  array{
      *     name: string,
@@ -64,12 +68,11 @@ class MemberProfileService
      * }  $data
      * @return array{emailChangeStarted: bool}
      */
-    public function update(MemberProfile $profile, array $data, ?UploadedFile $avatar = null): array
+    public function update(User $user, array $data, ?UploadedFile $avatar = null): array
     {
-        $user = $profile->user;
         $emailChanged = strcasecmp($data['email'], $user->email) !== 0;
 
-        DB::transaction(function () use ($profile, $user, $data, $avatar): void {
+        DB::transaction(function () use ($user, $data, $avatar): void {
             $user->name = $data['name'];
 
             if ($avatar !== null) {
@@ -81,6 +84,24 @@ class MemberProfileService
             }
 
             $user->save();
+
+            $profile = $user->memberProfile;
+
+            if ($profile === null) {
+                MemberProfile::create([
+                    'user_id' => $user->id,
+                    'phone' => $data['phone'],
+                    'country' => $data['country'],
+                    'state' => $data['state'],
+                    'city' => $data['city'],
+                    'status' => MemberStatusEnum::PENDING_APPROVAL,
+                    'applied_at' => now(),
+                    'accepted_privacy_at' => now(),
+                    'accepted_terms_at' => now(),
+                ]);
+
+                return;
+            }
 
             $profile->update([
                 'phone' => $data['phone'],

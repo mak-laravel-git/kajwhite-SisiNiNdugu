@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Member;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Member\UpdateMemberProfileRequest;
 use App\Http\Requests\Member\VerifyMemberEmailChangeRequest;
-use App\Models\MemberProfile;
 use App\Services\MemberProfileService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,14 +18,14 @@ class ProfileController extends Controller
     public function edit(Request $request): Response
     {
         return Inertia::render('member/profile', [
-            'profile' => $this->profiles->forProfile($request->user()->memberProfile),
+            'profile' => $this->profiles->forUser($request->user()),
         ]);
     }
 
     public function update(UpdateMemberProfileRequest $request): RedirectResponse
     {
         $result = $this->profiles->update(
-            $this->profile($request),
+            $request->user(),
             $request->safe()->except('avatar'),
             $request->file('avatar'),
         );
@@ -75,10 +74,5 @@ class ProfileController extends Controller
         ]);
 
         return back();
-    }
-
-    private function profile(Request $request): MemberProfile
-    {
-        return $request->user()->memberProfile ?? abort(404);
     }
 }

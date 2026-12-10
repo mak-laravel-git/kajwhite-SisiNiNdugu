@@ -15,7 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'user_id', 'phone', 'country', 'state', 'city', 'membership_number',
     'status', 'applied_at', 'accepted_privacy_at', 'accepted_terms_at',
     'approved_at', 'probation_start_date', 'probation_end_date',
-    'rejected_at', 'rejection_reason', 'admin_notes', 'reviewed_by',
+    'rejected_at', 'rejection_reason', 'removed_at', 'removal_reason',
+    'reapplication_eligible_at', 'admin_notes', 'reviewed_by',
 ])]
 class MemberProfile extends Model
 {
@@ -24,6 +25,9 @@ class MemberProfile extends Model
 
     /** Length of the probationary period after approval (master context: 90 days). */
     public const PROBATION_DAYS = 90;
+
+    /** Wait after removal before reapplying (master context: 90 days). */
+    public const REAPPLICATION_WAIT_DAYS = 90;
 
     /**
      * @return BelongsTo<User, $this>
@@ -71,6 +75,8 @@ class MemberProfile extends Model
             'probation_start_date' => 'datetime',
             'probation_end_date' => 'datetime',
             'rejected_at' => 'datetime',
+            'removed_at' => 'datetime',
+            'reapplication_eligible_at' => 'datetime',
         ];
     }
 }

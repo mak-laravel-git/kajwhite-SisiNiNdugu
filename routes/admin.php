@@ -41,7 +41,8 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::inertia('email-notifications/templates', 'admin/email-notifications/templates')->name('email-notifications.templates');
         Route::inertia('joining-fees', 'admin/joining-fees/index')->name('joining-fees.index');
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
-        Route::inertia('members/create', 'admin/members/create')->name('members.create');
+        Route::get('members/create', [MemberController::class, 'create'])->name('members.create');
+        Route::post('members', [MemberController::class, 'store'])->name('members.store');
         Route::inertia('membership-eligibility', 'admin/membership-eligibility')->name('membership-eligibility');
         Route::inertia('notifications', 'admin/notifications')->name('notifications');
         Route::inertia('outstanding', 'admin/outstanding')->name('outstanding');

@@ -36,6 +36,18 @@ class MemberProfileFactory extends Factory
         ]);
     }
 
+    public function removed(): static
+    {
+        $removedAt = now()->subDays(10);
+
+        return $this->approvedAs(MemberStatusEnum::REMOVED, 40)->state(fn (): array => [
+            'membership_number' => fake()->unique()->numberBetween(1000, 99999),
+            'removed_at' => $removedAt,
+            'removal_reason' => 'Missed a required campaign contribution.',
+            'reapplication_eligible_at' => $removedAt->copy()->addDays(MemberProfile::REAPPLICATION_WAIT_DAYS),
+        ]);
+    }
+
     /**
      * Approved member with a sequential membership number assigned by the caller.
      */

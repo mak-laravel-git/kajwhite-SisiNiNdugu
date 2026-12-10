@@ -49,6 +49,8 @@ class MemberProfileResource extends JsonResource
             'userId' => (string) $this->user_id,
             'fullName' => $this->user->name,
             'email' => $this->user->email,
+            'avatar' => $this->user->avatar,
+            'pendingEmail' => $this->user->pending_email,
             'phone' => $this->phone,
             'country' => $this->country,
             'state' => $this->state,

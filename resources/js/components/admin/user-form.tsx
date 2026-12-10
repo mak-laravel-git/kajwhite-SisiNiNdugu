@@ -2,6 +2,7 @@ import type { UrlMethodPair } from '@inertiajs/core';
 import { useForm, usePage } from '@inertiajs/react';
 import { Loader2, Lock, UserPlus } from 'lucide-react';
 import { motion } from 'motion/react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import FileUpload from '@/components/file-upload';
 import InputError from '@/components/input-error';
@@ -44,6 +45,11 @@ export function UserForm({
     const actorIsSuperAdmin =
         usePage().props.auth.user?.is_super_admin ?? false;
 
+    // Keep the real File outside useForm — Inertia setData cloneDeep breaks File/Blob.
+    const [avatarFile, setAvatarFile] = useState<File | null>(null);
+    const avatarFileRef = useRef<File | null>(null);
+    avatarFileRef.current = avatarFile;
+
     const form = useForm(action, {
         name: defaults?.name ?? '',
         email: defaults?.email ?? '',
@@ -79,7 +85,7 @@ export function UserForm({
     };
 
     const existingAvatar =
-        isEdit && currentAvatar && !form.data.avatar && !form.data.remove_avatar
+        isEdit && currentAvatar && !avatarFile && !form.data.remove_avatar
             ? [
                   {
                       id: 'current',
@@ -92,12 +98,33 @@ export function UserForm({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.submit({
+        // HTTP POST + _method spoof so PHP populates $_FILES (PUT/PATCH multipart does not).
+        form.transform((data) => {
+            const payload: Record<string, unknown> = {
+                ...data,
+                _method: isEdit ? 'put' : 'post',
+                remove_avatar: data.remove_avatar ? true : false,
+            };
+
+            if (avatarFileRef.current instanceof File) {
+                payload.avatar = avatarFileRef.current;
+            } else {
+                delete payload.avatar;
+            }
+
+            return payload;
+        });
+        form.post(action.url, {
+            forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
                 if (!isEdit) {
+                    setAvatarFile(null);
                     form.reset();
                 }
+            },
+            onFinish: () => {
+                form.transform((data) => data);
             },
         });
     };
@@ -128,13 +155,25 @@ export function UserForm({
                 <FileUpload
                     accept="image/*"
                     maxSize={2}
-                    value={form.data.avatar}
+                    value={avatarFile}
                     onChange={(file) => {
-                        form.setData('avatar', (file as File | null) ?? null);
-                        form.setData('remove_avatar', false);
+                        const next = (file as File | null) ?? null;
+                        setAvatarFile(next);
+                        form.setData((data) => ({
+                            ...data,
+                            avatar: next,
+                            remove_avatar: false,
+                        }));
                     }}
                     existingFiles={existingAvatar}
-                    onRemoveExisting={() => form.setData('remove_avatar', true)}
+                    onRemoveExisting={() => {
+                        setAvatarFile(null);
+                        form.setData((data) => ({
+                            ...data,
+                            avatar: null,
+                            remove_avatar: true,
+                        }));
+                    }}
                     placeholder="Drag & drop an avatar, or click to browse"
                     hint="PNG, JPG or WEBP"
                     error={form.errors.avatar}

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\FamilyController;
 use App\Http\Controllers\Member\NextOfKinController;
+use App\Http\Controllers\Member\ProfileController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,7 +39,11 @@ Route::middleware(['auth', 'portal:member'])
         Route::inertia('notifications', 'member/notifications')->name('notifications');
         Route::inertia('outstanding', 'member/outstanding')->name('outstanding');
         Route::inertia('payment-history', 'member/payment-history')->name('payment-history');
-        Route::inertia('profile', 'member/profile')->name('profile');
+        Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
+        Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::post('profile/email-change/verify', [ProfileController::class, 'verifyEmailChange'])->name('profile.email-change.verify');
+        Route::post('profile/email-change/resend', [ProfileController::class, 'resendEmailChangeCode'])->name('profile.email-change.resend');
+        Route::delete('profile/email-change', [ProfileController::class, 'cancelEmailChange'])->name('profile.email-change.cancel');
         Route::inertia('receipts', 'member/receipts/index')->name('receipts.index');
         Route::inertia('security', 'member/security')->name('security');
         Route::inertia('settings', 'member/settings')->name('settings');

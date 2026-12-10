@@ -1,52 +1,37 @@
-import { Plus, Search } from 'lucide-react';
-import React, { useMemo } from 'react';
-import { useState } from 'react';
+import { usePage } from '@inertiajs/react';
+import { Gift, Plus, Search } from 'lucide-react';
+import React from 'react';
 import { StatusBadge } from '@/components/snn/badge';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
+import { EmptyState } from '@/components/snn/empty-state';
 import { Input, Select } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
+import { Pagination } from '@/components/snn/pagination';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
-import { useStore } from '@/lib/store';
+import { useListFilters } from '@/hooks/use-list-filters';
+import type { Claim, PageMeta } from '@/lib/types';
 import { formatDate, claimStatusLabel } from '@/lib/utils';
 
+type Props = {
+    items: Claim[];
+    pagination: PageMeta;
+    filters: { search: string; status: string };
+    statusCounts: Record<string, number>;
+};
+
 export default function AdminClaimsPage() {
-    const { data } = useStore();
-    const [search, setSearch] = useState('');
-    const [status, setStatus] = useState('all');
-
-    const claims = useMemo(() => {
-        return data.claims
-            .map((c) => ({
-                ...c,
-                member: data.members.find((m) => m.id === c.memberId),
-            }))
-            .filter((c) => {
-                if (status !== 'all' && c.status !== status) {
-                    return false;
-                }
-
-                if (
-                    search &&
-                    !c.deceasedName
-                        .toLowerCase()
-                        .includes(search.toLowerCase()) &&
-                    !c.member?.fullName
-                        .toLowerCase()
-                        .includes(search.toLowerCase())
-                ) {
-                    return false;
-                }
-
-                return true;
-            })
-            .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
-    }, [data.claims, data.members, search, status]);
+    const { items, pagination, filters, statusCounts } = usePage<Props>().props;
+    const list = useListFilters('/admin/claims', filters);
+    const open =
+        (statusCounts.submitted ?? 0) +
+        (statusCounts.under_review ?? 0) +
+        (statusCounts.additional_info_required ?? 0);
 
     return (
         <AdminPage
             title="Bereavement Claims"
-            description={`${data.claims.length} total claims`}
+            description={`${Object.values(statusCounts).reduce((a, b) => a + b, 0)} total claims · ${open} awaiting action`}
             actions={
                 <ButtonLink
                     href="/admin/claims/create"
@@ -62,28 +47,36 @@ export default function AdminClaimsPage() {
                     <div className="relative flex-1">
                         <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink/40" />
                         <Input
-                            placeholder="Search claims..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search by deceased, member or reference..."
+                            value={list.values.search}
+                            onChange={(e) =>
+                                list.update('search', e.target.value, true)
+                            }
                             className="pl-10"
                         />
                     </div>
                     <Select
-                        value={status}
-                        onChange={(e) => setStatus(e.target.value)}
-                        className="sm:w-48"
+                        value={list.values.status}
+                        onChange={(e) => list.update('status', e.target.value)}
+                        className="sm:w-56"
                     >
                         <option value="all">All Statuses</option>
-                        {Object.entries(claimStatusLabel).map(([v, l]) => (
-                            <option key={v} value={v}>
-                                {l}
-                            </option>
-                        ))}
+                        {Object.entries(claimStatusLabel)
+                            .filter(([v]) => v !== 'draft')
+                            .map(([v, l]) => (
+                                <option key={v} value={v}>
+                                    {l}
+                                    {statusCounts[v]
+                                        ? ` (${statusCounts[v]})`
+                                        : ''}
+                                </option>
+                            ))}
                     </Select>
                 </CardContent>
             </Card>
-            <Card>
-                <CardContent>
+
+            {items.length > 0 ? (
+                <>
                     <Table
                         headers={[
                             'Reference',
@@ -95,13 +88,13 @@ export default function AdminClaimsPage() {
                             '',
                         ]}
                     >
-                        {claims.map((c) => (
+                        {items.map((c) => (
                             <TableRow key={c.id}>
                                 <TableCell className="font-mono text-xs text-brand">
                                     {c.claimReference}
                                 </TableCell>
                                 <TableCell className="text-sm font-medium">
-                                    {c.member?.fullName}
+                                    {c.memberName}
                                 </TableCell>
                                 <TableCell className="text-sm">
                                     {c.deceasedName}
@@ -130,8 +123,23 @@ export default function AdminClaimsPage() {
                             </TableRow>
                         ))}
                     </Table>
-                </CardContent>
-            </Card>
+                    <Pagination
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.lastPage}
+                        onPageChange={list.goToPage}
+                        totalItems={pagination.total}
+                        pageSize={pagination.perPage}
+                    />
+                </>
+            ) : (
+                <Card>
+                    <EmptyState
+                        icon={<Gift className="h-6 w-6" />}
+                        title="No claims"
+                        description="No claims match your filters."
+                    />
+                </Card>
+            )}
         </AdminPage>
     );
 }

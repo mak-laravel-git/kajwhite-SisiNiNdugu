@@ -88,3 +88,12 @@ export function submitMultipart<TForm extends object>(
         },
     });
 }
+
+/**
+ * Bereavement-claim evidence constraints. Keep in sync with
+ * App\Concerns\ClaimDocumentRules (a Pest test enforces this).
+ */
+export const CLAIM_DOCUMENT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp';
+export const CLAIM_DOCUMENT_MAX_MB = 5;
+export const CLAIM_DOCUMENT_MAX_FILES = 5;
+export const CLAIM_DOCUMENT_HINT = 'PDF, JPG, PNG or WEBP';

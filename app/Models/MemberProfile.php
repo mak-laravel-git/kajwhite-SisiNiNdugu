@@ -54,6 +54,14 @@ class MemberProfile extends Model
     }
 
     /**
+     * @return HasMany<Claim, $this>
+     */
+    public function claims(): HasMany
+    {
+        return $this->hasMany(Claim::class);
+    }
+
+    /**
      * @return HasMany<FamilyMember, $this>
      */
     public function familyMembers(): HasMany

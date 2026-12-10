@@ -1,5 +1,8 @@
+import { router, useForm, usePage } from '@inertiajs/react';
 import { Send } from 'lucide-react';
-import React, { useState } from 'react';
+import React from 'react';
+import { store } from '@/actions/App/Http/Controllers/Admin/ClaimController';
+import { ClaimEvidenceField } from '@/components/claims/claim-evidence-field';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -8,20 +11,37 @@ import {
     CardTitle,
 } from '@/components/snn/card';
 import { Input, Select, Textarea } from '@/components/snn/input';
-import { useRouter } from '@/components/snn/navigation';
 import { AdminPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import type { Claim } from '@/lib/types';
-import { generateId } from '@/lib/utils';
+import { submitMultipart } from '@/lib/uploads';
+import { membershipStatusLabel } from '@/lib/utils';
+
+type MemberOption = {
+    id: string;
+    fullName: string;
+    membershipNumber: number;
+    status: string;
+    nextOfKin: { name: string; contactNumber: string };
+};
+
+type Props = {
+    members: MemberOption[];
+    relationships: { value: string; label: string }[];
+};
+
+type ClaimForm = {
+    memberId: string;
+    deceasedName: string;
+    relationship: string;
+    dateOfDeath: string;
+    description: string;
+    nextOfKinName: string;
+    nextOfKinContact: string;
+    documents: File[];
+};
 
 export default function CreateClaimPage() {
-    const router = useRouter();
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const [form, setForm] = useState({
+    const { members, relationships } = usePage<Props>().props;
+    const form = useForm<ClaimForm>({
         memberId: '',
         deceasedName: '',
         relationship: 'spouse',
@@ -29,54 +49,28 @@ export default function CreateClaimPage() {
         description: '',
         nextOfKinName: '',
         nextOfKinContact: '',
+        documents: [],
     });
-    const [submitting, setSubmitting] = useState(false);
+    const errors = form.errors as Record<string, string | undefined>;
+    const today = new Date().toISOString().slice(0, 10);
+
+    const chooseMember = (memberId: string) => {
+        const member = members.find((m) => m.id === memberId);
+
+        // Default the payee to the member's registered next of kin.
+        form.setData((data) => ({
+            ...data,
+            memberId,
+            nextOfKinName: member?.nextOfKin.name ?? '',
+            nextOfKinContact: member?.nextOfKin.contactNumber ?? '',
+        }));
+    };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-
-        if (
-            !form.memberId ||
-            !form.deceasedName ||
-            !form.dateOfDeath ||
-            !form.description
-        ) {
-            toast.error('Please complete all required fields');
-
-            return;
-        }
-
-        setSubmitting(true);
-        setTimeout(() => {
-            const claimId = generateId('cl');
-            const now = new Date().toISOString();
-            const newClaim: Claim = {
-                id: claimId,
-                claimReference: `SNN-CL-${String(data.claims.length + 1).padStart(3, '0')}`,
-                memberId: form.memberId,
-                deceasedName: form.deceasedName,
-                relationship: form.relationship as any,
-                dateOfDeath: form.dateOfDeath,
-                description: form.description,
-                nextOfKinName: form.nextOfKinName,
-                nextOfKinContact: form.nextOfKinContact,
-                supportingDocuments: [],
-                status: 'submitted',
-                adminNotes: 'Created by administrator',
-                submittedAt: now,
-                relatedCampaignId: null,
-                timeline: [
-                    {
-                        date: now,
-                        event: 'Claim created by admin',
-                        actor: user!.name,
-                    },
-                ],
-            };
-            dispatch({ type: 'ADD_CLAIM', claim: newClaim });
-            toast.success('Claim created');
-            router.push(`/admin/claims/${claimId}`);
-        }, 500);
+        submitMultipart(form, store.url(), {
+            errorMessage: 'Please fix the highlighted fields.',
+        });
     };
 
     return (
@@ -98,114 +92,121 @@ export default function CreateClaimPage() {
                             <Select
                                 label="Member"
                                 required
-                                value={form.memberId}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        memberId: e.target.value,
-                                    })
-                                }
+                                value={form.data.memberId}
+                                onChange={(e) => chooseMember(e.target.value)}
+                                error={form.errors.memberId}
                             >
                                 <option value="">Select member...</option>
-                                {data.members
-                                    .filter((m) => m.status === 'eligible')
-                                    .map((m) => (
-                                        <option key={m.id} value={m.id}>
-                                            {m.fullName} (#{m.membershipNumber})
-                                        </option>
-                                    ))}
+                                {members.map((m) => (
+                                    <option key={m.id} value={m.id}>
+                                        {m.fullName} (#{m.membershipNumber}) ·{' '}
+                                        {membershipStatusLabel[m.status] ??
+                                            m.status}
+                                    </option>
+                                ))}
                             </Select>
                             <Input
                                 label="Deceased Person's Name"
                                 required
-                                value={form.deceasedName}
+                                value={form.data.deceasedName}
                                 onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        deceasedName: e.target.value,
-                                    })
+                                    form.setData('deceasedName', e.target.value)
                                 }
+                                error={form.errors.deceasedName}
                             />
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <Select
                                     label="Relationship"
-                                    value={form.relationship}
+                                    required
+                                    value={form.data.relationship}
                                     onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            relationship: e.target.value,
-                                        })
+                                        form.setData(
+                                            'relationship',
+                                            e.target.value,
+                                        )
                                     }
+                                    error={form.errors.relationship}
                                 >
-                                    <option value="spouse">Spouse</option>
-                                    <option value="child">Child</option>
-                                    <option value="brother">Brother</option>
-                                    <option value="sister">Sister</option>
-                                    <option value="mother">Mother</option>
-                                    <option value="father">Father</option>
-                                    <option value="self">Self</option>
+                                    {relationships.map((r) => (
+                                        <option key={r.value} value={r.value}>
+                                            {r.label}
+                                        </option>
+                                    ))}
                                 </Select>
                                 <Input
                                     label="Date of Death"
                                     type="date"
                                     required
-                                    value={form.dateOfDeath}
+                                    max={today}
+                                    value={form.data.dateOfDeath}
                                     onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            dateOfDeath: e.target.value,
-                                        })
+                                        form.setData(
+                                            'dateOfDeath',
+                                            e.target.value,
+                                        )
                                     }
+                                    error={form.errors.dateOfDeath}
                                 />
                             </div>
                             <Textarea
                                 label="Description"
                                 required
                                 rows={4}
-                                value={form.description}
+                                value={form.data.description}
                                 onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        description: e.target.value,
-                                    })
+                                    form.setData('description', e.target.value)
                                 }
+                                error={form.errors.description}
                             />
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <Input
                                     label="Next of Kin Name"
-                                    value={form.nextOfKinName}
+                                    required
+                                    value={form.data.nextOfKinName}
                                     onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            nextOfKinName: e.target.value,
-                                        })
+                                        form.setData(
+                                            'nextOfKinName',
+                                            e.target.value,
+                                        )
                                     }
+                                    error={form.errors.nextOfKinName}
                                 />
                                 <Input
                                     label="Next of Kin Contact"
-                                    value={form.nextOfKinContact}
+                                    required
+                                    value={form.data.nextOfKinContact}
                                     onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            nextOfKinContact: e.target.value,
-                                        })
+                                        form.setData(
+                                            'nextOfKinContact',
+                                            e.target.value,
+                                        )
                                     }
+                                    error={form.errors.nextOfKinContact}
                                 />
                             </div>
+                            <ClaimEvidenceField
+                                files={form.data.documents}
+                                onChange={(documents) =>
+                                    form.setData('documents', documents)
+                                }
+                                errors={errors}
+                            />
                             <div className="flex justify-end gap-2 border-t border-sage/70 pt-4">
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    onClick={() => router.push('/admin/claims')}
+                                    onClick={() =>
+                                        router.visit('/admin/claims')
+                                    }
                                 >
                                     Cancel
                                 </Button>
                                 <Button
                                     type="submit"
-                                    disabled={submitting}
+                                    disabled={form.processing}
                                     leftIcon={<Send className="h-4 w-4" />}
                                 >
-                                    {submitting
+                                    {form.processing
                                         ? 'Creating...'
                                         : 'Create Claim'}
                                 </Button>

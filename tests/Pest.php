@@ -1,5 +1,9 @@
 <?php
 
+use App\Enums\JoiningFeeStatusEnum;
+use App\Models\JoiningFeeObligation;
+use App\Models\JoiningFeeSubmission;
+use App\Models\MemberProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,7 +19,7 @@ use Tests\TestCase;
 */
 
 pest()->extend(TestCase::class)
- ->use(RefreshDatabase::class)
+    ->use(RefreshDatabase::class)
     ->in('Feature');
 
 /*
@@ -44,7 +48,33 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Attach a verified joining fee with a known payment date for approval tests.
+ */
+function verifiedJoiningFee(MemberProfile $profile, ?string $paidAt = null): JoiningFeeObligation
 {
-    // ..
+    $paidAt ??= now()->subDays(3)->toDateString();
+
+    $obligation = JoiningFeeObligation::factory()->verified()->create([
+        'member_profile_id' => $profile->id,
+    ]);
+
+    JoiningFeeSubmission::factory()->create([
+        'joining_fee_obligation_id' => $obligation->id,
+        'paid_at' => $paidAt,
+        'status' => JoiningFeeSubmission::STATUS_SUBMITTED,
+    ]);
+
+    return $obligation;
+}
+
+/**
+ * Attach an unpaid joining fee obligation (registration default).
+ */
+function unpaidJoiningFee(MemberProfile $profile): JoiningFeeObligation
+{
+    return JoiningFeeObligation::factory()->create([
+        'member_profile_id' => $profile->id,
+        'status' => JoiningFeeStatusEnum::UNPAID,
+    ]);
 }

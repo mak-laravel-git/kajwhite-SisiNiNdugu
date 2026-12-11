@@ -10,6 +10,7 @@ import {
 } from '@/components/snn/card';
 import { Input, Select } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
+import { DMV_STATES } from '@/lib/dmv-states';
 
 const RELATIONSHIPS = [
     'Spouse',
@@ -118,7 +119,7 @@ export default function CreateMemberPage() {
                                 >
                                     <option value="USA">USA</option>
                                 </Select>
-                                <Input
+                                <Select
                                     label="State"
                                     required
                                     value={form.data.state}
@@ -126,7 +127,14 @@ export default function CreateMemberPage() {
                                         form.setData('state', e.target.value)
                                     }
                                     error={form.errors.state}
-                                />
+                                >
+                                    <option value="">Select state</option>
+                                    {DMV_STATES.map((state) => (
+                                        <option key={state} value={state}>
+                                            {state}
+                                        </option>
+                                    ))}
+                                </Select>
                                 <Input
                                     label="City"
                                     required

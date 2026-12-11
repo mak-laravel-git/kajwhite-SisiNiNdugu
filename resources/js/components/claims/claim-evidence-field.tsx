@@ -3,20 +3,22 @@ import FileUpload from '@/components/file-upload';
 import {
     CLAIM_DOCUMENT_ACCEPT,
     CLAIM_DOCUMENT_HINT,
-    CLAIM_DOCUMENT_MAX_FILES,
     CLAIM_DOCUMENT_MAX_MB,
+    CLAIM_DOCUMENT_TYPES,
 } from '@/lib/uploads';
 
+export type ClaimEvidenceFiles = Record<string, File | null>;
+
 type Props = {
-    files: File[];
-    onChange: (files: File[]) => void;
-    /** All validation errors of the form; picks `documents` / `documents.N`. */
+    files: ClaimEvidenceFiles;
+    onChange: (files: ClaimEvidenceFiles) => void;
+    /** All validation errors of the form; picks `documents.*` keys. */
     errors: Record<string, string | undefined>;
     required?: boolean;
     disabled?: boolean;
 };
 
-/** Multi-file evidence picker shared by every claim form. */
+/** Three labeled evidence slots required by master-context claim rules. */
 export function ClaimEvidenceField({
     files,
     onChange,
@@ -24,31 +26,56 @@ export function ClaimEvidenceField({
     required,
     disabled,
 }: Props) {
-    const message = Object.entries(errors)
-        .filter(([key]) => key === 'documents' || key.startsWith('documents.'))
-        .map(([, value]) => value)
-        .filter(Boolean)[0];
-
     return (
-        <div>
-            <p className="mb-1.5 text-sm font-medium text-ink">
-                Supporting documents
+        <div className="space-y-4">
+            <p className="text-sm font-medium text-ink">
+                Required evidence
                 {required && <span className="text-red-600"> *</span>}
             </p>
-            <FileUpload
-                multiple
-                accept={CLAIM_DOCUMENT_ACCEPT}
-                maxSize={CLAIM_DOCUMENT_MAX_MB}
-                maxFiles={CLAIM_DOCUMENT_MAX_FILES}
-                value={files}
-                disabled={disabled}
-                onChange={(next) =>
-                    onChange(Array.isArray(next) ? next : next ? [next] : [])
-                }
-                placeholder="Drag & drop documents, or click to browse"
-                hint={`${CLAIM_DOCUMENT_HINT} — kept private, only SNN reviewers can open them.`}
-                error={message}
-            />
+            <p className="text-xs text-ink/60">
+                Upload each document separately. Files stay private — only SNN
+                reviewers can open them.
+            </p>
+            {CLAIM_DOCUMENT_TYPES.map((slot) => {
+                const errorKey = `documents.${slot.value}`;
+                const current = files[slot.value] ?? null;
+
+                return (
+                    <div key={slot.value}>
+                        <p className="mb-1.5 text-sm font-medium text-ink">
+                            {slot.label}
+                            {required && (
+                                <span className="text-red-600"> *</span>
+                            )}
+                        </p>
+                        <FileUpload
+                            accept={CLAIM_DOCUMENT_ACCEPT}
+                            maxSize={CLAIM_DOCUMENT_MAX_MB}
+                            maxFiles={1}
+                            value={current}
+                            disabled={disabled}
+                            onChange={(next) => {
+                                const file = Array.isArray(next)
+                                    ? (next[0] ?? null)
+                                    : next;
+                                onChange({
+                                    ...files,
+                                    [slot.value]: file,
+                                });
+                            }}
+                            placeholder={`Upload ${slot.label.toLowerCase()}`}
+                            hint={CLAIM_DOCUMENT_HINT}
+                            error={errors[errorKey] ?? errors.documents}
+                        />
+                    </div>
+                );
+            })}
         </div>
+    );
+}
+
+export function emptyClaimEvidenceFiles(): ClaimEvidenceFiles {
+    return Object.fromEntries(
+        CLAIM_DOCUMENT_TYPES.map((slot) => [slot.value, null]),
     );
 }

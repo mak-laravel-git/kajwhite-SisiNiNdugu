@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Member\CampaignController;
 use App\Http\Controllers\Member\ClaimController;
 use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\FamilyController;
+use App\Http\Controllers\Member\JoiningFeeController;
 use App\Http\Controllers\Member\MembershipController;
 use App\Http\Controllers\Member\NextOfKinController;
 use App\Http\Controllers\Member\ProfileController;
@@ -19,12 +21,12 @@ use Illuminate\Support\Facades\Route;
 | parameter via PortalPageController.
 */
 
-Route::middleware(['auth', 'portal:member'])
+Route::middleware(['auth', 'portal:member', 'applicant'])
     ->prefix('member')
     ->name('member.')
     ->group(function () {
         Route::inertia('announcements', 'member/announcements/index')->name('announcements.index');
-        Route::inertia('campaigns', 'member/campaigns/index')->name('campaigns.index');
+        Route::get('campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
         Route::get('claims', [ClaimController::class, 'index'])->name('claims.index');
         Route::get('claims/create', [ClaimController::class, 'create'])->name('claims.create');
         Route::post('claims', [ClaimController::class, 'store'])->name('claims.store');
@@ -38,7 +40,8 @@ Route::middleware(['auth', 'portal:member'])
         Route::post('family', [FamilyController::class, 'store'])->name('family.store');
         Route::patch('family/{familyMember}', [FamilyController::class, 'update'])->name('family.update');
         Route::delete('family/{familyMember}', [FamilyController::class, 'destroy'])->name('family.destroy');
-        Route::inertia('joining-fee', 'member/joining-fee')->name('joining-fee');
+        Route::get('joining-fee', [JoiningFeeController::class, 'show'])->name('joining-fee');
+        Route::post('joining-fee', [JoiningFeeController::class, 'submit'])->name('joining-fee.submit');
         Route::get('membership', [MembershipController::class, 'show'])->name('membership');
         Route::get('next-of-kin', [NextOfKinController::class, 'edit'])->name('next-of-kin');
         Route::put('next-of-kin', [NextOfKinController::class, 'update'])->name('next-of-kin.update');
@@ -56,7 +59,7 @@ Route::middleware(['auth', 'portal:member'])
         Route::inertia('testimonials', 'member/testimonials/index')->name('testimonials.index');
         Route::inertia('testimonials/create', 'member/testimonials/create')->name('testimonials.create');
         Route::get('announcements/{id}', PortalPageController::class)->defaults('component', 'member/announcements/show')->name('announcements.show');
-        Route::get('campaigns/{id}', PortalPageController::class)->defaults('component', 'member/campaigns/show')->name('campaigns.show');
+        Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
         Route::get('distributions/{id}', PortalPageController::class)->defaults('component', 'member/distributions/show')->name('distributions.show');
         Route::get('receipts/{id}', PortalPageController::class)->defaults('component', 'member/receipts/show')->name('receipts.show');
     });

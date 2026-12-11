@@ -1,6 +1,9 @@
 <?php
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\JoiningFeeStatusEnum;
+use App\Enums\MembershipStatusEnum;
+use App\Models\JoiningFeeObligation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -51,12 +54,16 @@ test('an applicant registers with the full membership application and lands on t
     $profile = $user->memberProfile;
 
     expect($user->hasRole('user'))->toBeTrue()
-        ->and($profile->status)->toBe(MemberStatusEnum::PENDING_APPROVAL)
+        ->and($profile->membership_status)->toBe(MembershipStatusEnum::PENDING_APPROVAL)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::NONE)
         ->and($profile->membership_number)->toBeNull()
         ->and($profile->city)->toBe('Silver Spring')
         ->and($profile->nextOfKin->name)->toBe('Hassan Juma')
         ->and($profile->familyMembers->map(fn ($m) => $m->relationship->value.':'.$m->name)->sort()->values()->all())
-        ->toBe(['brother:David Juma', 'child:Lisa Juma', 'father:Juma Sr.', 'spouse:Hassan Juma']);
+        ->toBe(['brother:David Juma', 'child:Lisa Juma', 'father:Juma Sr.', 'spouse:Hassan Juma'])
+        ->and($profile->joiningFeeObligation)->not->toBeNull()
+        ->and($profile->joiningFeeObligation->amount_cents)->toBe(JoiningFeeObligation::AMOUNT_CENTS)
+        ->and($profile->joiningFeeObligation->status)->toBe(JoiningFeeStatusEnum::UNPAID);
 });
 
 test('an applicant can open the member dashboard without verifying their email but not the admin portal', function () {
@@ -84,6 +91,7 @@ test('registration rejects incomplete applications', function (array $overrides,
 })->with([
     'missing phone' => [['phone' => ''], 'phone'],
     'missing state' => [['state' => ''], 'state'],
+    'state outside the DMV' => [['state' => 'California'], 'state'],
     'country other than USA' => [['country' => 'Canada'], 'country'],
     'missing next of kin name' => [['next_of_kin' => ['name' => '']], 'next_of_kin.name'],
     'invalid kin relationship' => [['next_of_kin' => ['relationship' => 'Cousin']], 'next_of_kin.relationship'],

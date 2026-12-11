@@ -52,7 +52,7 @@ function portalRouteNames(string $portal): array
     preg_match_all("/->name\\('([^']+)'\\)/", file_get_contents(dirname(__DIR__, 3)."/routes/{$portal}.php"), $matches);
 
     return collect($matches[1])
-        ->reject(fn (string $name) => str_ends_with($name, '.') || preg_match('/\.(approve|reject|request-info|store|update|destroy|information|mark-eligible|remove|email-change\.(verify|resend|cancel))$/', $name) || $name === 'claims.show' || $name === 'claims.documents.show')
+        ->reject(fn (string $name) => str_ends_with($name, '.') || preg_match('/\.(approve|reject|request-info|store|update|destroy|information|mark-eligible|remove|submit|verify-fee|reject-fee|joining-fee-proof|email-change\.(verify|resend|cancel))$/', $name) || $name === 'claims.show' || $name === 'claims.documents.show')
         ->mapWithKeys(fn (string $name) => ["{$portal}.{$name}" => ["{$portal}.{$name}"]])
         ->all();
 }
@@ -69,7 +69,13 @@ test('guests are redirected to login from admin routes', function (string $route
 })->with('admin routes');
 
 test('a member can open member routes', function (string $route) {
-    $this->actingAs(userWithRoles(RoleEnum::USER))
+    $user = userWithRoles(RoleEnum::USER);
+    MemberProfile::factory()->probationary()->create([
+        'user_id' => $user->id,
+        'membership_number' => fake()->unique()->numberBetween(1, 99999),
+    ]);
+
+    $this->actingAs($user)
         ->get(portalUrl($route))
         ->assertOk();
 })->with('member routes');
@@ -167,7 +173,16 @@ test('forbidden and missing pages render the Inertia error page', function () {
 });
 
 test('detail pages render their component with the id prop', function (string $uri, string $component, ?RoleEnum $role) {
-    $request = $role ? $this->actingAs(userWithRoles($role)) : $this;
+    if ($role === RoleEnum::USER) {
+        $user = userWithRoles($role);
+        MemberProfile::factory()->probationary()->create([
+            'user_id' => $user->id,
+            'membership_number' => fake()->unique()->numberBetween(1, 99999),
+        ]);
+        $request = $this->actingAs($user);
+    } else {
+        $request = $role ? $this->actingAs(userWithRoles($role)) : $this;
+    }
 
     $request->get($uri)
         ->assertOk()

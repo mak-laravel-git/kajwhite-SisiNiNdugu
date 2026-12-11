@@ -1,5 +1,5 @@
-import { Search, Plus } from 'lucide-react';
-import React, { useState, useMemo } from 'react';
+import { usePage } from '@inertiajs/react';
+import { Plus, Search } from 'lucide-react';
 import { StatusBadge } from '@/components/snn/badge';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
@@ -7,52 +7,50 @@ import { EmptyState } from '@/components/snn/empty-state';
 import { Input, Select } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
 import { Pagination } from '@/components/snn/pagination';
-import { Table, TableRow, TableCell } from '@/components/snn/table';
-import { useStore } from '@/lib/store';
-import { formatDate, formatCurrency, campaignStatusLabel } from '@/lib/utils';
+import { Table, TableCell, TableRow } from '@/components/snn/table';
+import { useListFilters } from '@/hooks/use-list-filters';
+import type { PageMeta } from '@/lib/types';
+import { formatCurrency, formatDate } from '@/lib/utils';
 
-const PAGE_SIZE = 10;
+type CampaignRow = {
+    id: string;
+    title: string;
+    deceasedName: string;
+    amountPerMemberCents: number;
+    status: string;
+    announcementAt: string | null;
+    dueAt: string | null;
+    expectedContributors: number;
+};
+
+type Props = {
+    items: CampaignRow[];
+    pagination: PageMeta;
+    filters: { search: string; status: string };
+};
+
+const STATUS_LABELS: Record<string, string> = {
+    draft: 'Draft',
+    published: 'Published',
+    closed: 'Closed',
+    archived: 'Archived',
+};
 
 export default function AdminCampaignsPage() {
-    const { data } = useStore();
-    const [search, setSearch] = useState('');
-    const [status, setStatus] = useState('all');
-    const [page, setPage] = useState(1);
-
-    const campaigns = useMemo(() => {
-        return data.campaigns
-            .filter((c) => {
-                if (status !== 'all' && c.status !== status) {
-                    return false;
-                }
-
-                if (
-                    search &&
-                    !c.title.toLowerCase().includes(search.toLowerCase()) &&
-                    !c.deceasedName.toLowerCase().includes(search.toLowerCase())
-                ) {
-                    return false;
-                }
-
-                return true;
-            })
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    }, [data.campaigns, search, status]);
-
-    const totalPages = Math.ceil(campaigns.length / PAGE_SIZE);
-    const paged = campaigns.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const { items, pagination, filters } = usePage<Props>().props;
+    const list = useListFilters('/admin/campaigns', filters);
 
     return (
         <AdminPage
             title="Campaigns"
-            description={`${data.campaigns.length} total campaigns`}
+            description="Bereavement support campaigns"
             actions={
                 <ButtonLink
                     href="/admin/campaigns/create"
                     size="sm"
                     leftIcon={<Plus className="h-4 w-4" />}
                 >
-                    Create Campaign
+                    New Campaign
                 </ButtonLink>
             }
         >
@@ -62,106 +60,85 @@ export default function AdminCampaignsPage() {
                         <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink/40" />
                         <Input
                             placeholder="Search campaigns..."
-                            value={search}
-                            onChange={(e) => {
-                                setSearch(e.target.value);
-                                setPage(1);
-                            }}
+                            value={list.values.search}
+                            onChange={(e) =>
+                                list.update('search', e.target.value, true)
+                            }
                             className="pl-10"
                         />
                     </div>
                     <Select
-                        value={status}
-                        onChange={(e) => {
-                            setStatus(e.target.value);
-                            setPage(1);
-                        }}
+                        value={list.values.status}
+                        onChange={(e) => list.update('status', e.target.value)}
                         className="sm:w-48"
                     >
                         <option value="all">All Statuses</option>
                         <option value="draft">Draft</option>
-                        <option value="active">Active</option>
-                        <option value="completed">Completed</option>
+                        <option value="published">Published</option>
+                        <option value="closed">Closed</option>
                         <option value="archived">Archived</option>
                     </Select>
                 </CardContent>
             </Card>
 
-            {paged.length > 0 ? (
+            {items.length > 0 ? (
                 <>
                     <Table
                         headers={[
                             'Campaign',
-                            'Deceased',
-                            'Announced',
+                            'Amount',
+                            'Contributors',
                             'Deadline',
-                            'Required',
                             'Status',
-                            'Collected',
                             '',
                         ]}
                     >
-                        {paged.map((c) => {
-                            const paid = data.contributions.filter(
-                                (ct) =>
-                                    ct.campaignId === c.id &&
-                                    ct.status === 'paid',
-                            ).length;
-                            const collected = paid * c.requiredAmount;
-
-                            return (
-                                <TableRow key={c.id}>
-                                    <TableCell className="text-sm font-medium text-brand">
+                        {items.map((c) => (
+                            <TableRow key={c.id}>
+                                <TableCell>
+                                    <p className="text-sm font-medium">
                                         {c.title}
-                                    </TableCell>
-                                    <TableCell className="text-xs text-ink/60">
+                                    </p>
+                                    <p className="text-xs text-ink/50">
                                         {c.deceasedName}
-                                    </TableCell>
-                                    <TableCell className="text-xs text-ink/60">
-                                        {formatDate(c.announcementDate)}
-                                    </TableCell>
-                                    <TableCell className="text-xs text-ink/60">
-                                        {formatDate(c.deadline)}
-                                    </TableCell>
-                                    <TableCell className="text-xs">
-                                        {formatCurrency(c.requiredAmount)}
-                                    </TableCell>
-                                    <TableCell>
-                                        <StatusBadge
-                                            status={c.status}
-                                            labelMap={campaignStatusLabel}
-                                        />
-                                    </TableCell>
-                                    <TableCell className="text-xs">
-                                        {formatCurrency(collected)}
-                                    </TableCell>
-                                    <TableCell>
-                                        <ButtonLink
-                                            href={`/admin/campaigns/${c.id}`}
-                                            size="sm"
-                                            variant="outline"
-                                        >
-                                            View
-                                        </ButtonLink>
-                                    </TableCell>
-                                </TableRow>
-                            );
-                        })}
+                                    </p>
+                                </TableCell>
+                                <TableCell>
+                                    {formatCurrency(c.amountPerMemberCents / 100)}
+                                </TableCell>
+                                <TableCell>{c.expectedContributors}</TableCell>
+                                <TableCell className="text-xs text-ink/60">
+                                    {formatDate(c.dueAt)}
+                                </TableCell>
+                                <TableCell>
+                                    <StatusBadge
+                                        status={c.status}
+                                        labelMap={STATUS_LABELS}
+                                    />
+                                </TableCell>
+                                <TableCell>
+                                    <ButtonLink
+                                        href={`/admin/campaigns/${c.id}`}
+                                        size="sm"
+                                        variant="outline"
+                                    >
+                                        View
+                                    </ButtonLink>
+                                </TableCell>
+                            </TableRow>
+                        ))}
                     </Table>
                     <Pagination
-                        currentPage={page}
-                        totalPages={totalPages}
-                        onPageChange={setPage}
-                        totalItems={campaigns.length}
-                        pageSize={PAGE_SIZE}
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.lastPage}
+                        onPageChange={list.goToPage}
+                        totalItems={pagination.total}
+                        pageSize={pagination.perPage}
                     />
                 </>
             ) : (
                 <Card>
-                    <EmptyState
-                        title="No campaigns found"
-                        description="Try adjusting your filters."
-                    />
+                    <EmptyState title="No campaigns found" />
                 </Card>
             )}
         </AdminPage>

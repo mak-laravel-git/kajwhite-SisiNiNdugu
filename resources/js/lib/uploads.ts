@@ -97,3 +97,10 @@ export const CLAIM_DOCUMENT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp';
 export const CLAIM_DOCUMENT_MAX_MB = 5;
 export const CLAIM_DOCUMENT_MAX_FILES = 5;
 export const CLAIM_DOCUMENT_HINT = 'PDF, JPG, PNG or WEBP';
+
+/** Keep in sync with App\Enums\ClaimDocumentTypeEnum. */
+export const CLAIM_DOCUMENT_TYPES = [
+    { value: 'death_certificate', label: 'Death certificate' },
+    { value: 'deceased_id', label: "Deceased person's ID" },
+    { value: 'relationship_proof', label: 'Proof of family relationship' },
+] as const;

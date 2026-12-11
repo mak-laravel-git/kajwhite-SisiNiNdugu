@@ -3,7 +3,8 @@
 namespace App\Services;
 
 use App\Enums\ClaimStatusEnum;
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\Claim;
 use App\Models\MemberProfile;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -84,11 +85,11 @@ class ClaimDirectoryService
      * Review context shown next to a claim: does the named relative appear in
      * the member's family record, and is the member currently eligible?
      *
-     * @return array{familyRecordMatch: bool, memberEligible: bool}
+     * @return array{familyRecordMatch: bool, memberEligible: bool, nextOfKinMatch: bool}
      */
     public function reviewFlags(Claim $claim): array
     {
-        $profile = $claim->memberProfile;
+        $profile = $claim->memberProfile()->with('nextOfKin')->first() ?? $claim->memberProfile;
         $relationship = $claim->relationship->familyRelationship();
         $name = mb_strtolower(trim($claim->deceased_name));
 
@@ -99,9 +100,16 @@ class ClaimDirectoryService
                 ->whereRaw('lower(name) = ?', [$name])
                 ->exists();
 
+        $registeredKin = $profile->nextOfKin;
+        $nextOfKinMatch = $registeredKin !== null
+            && mb_strtolower(trim($registeredKin->name)) === mb_strtolower(trim($claim->next_of_kin_name))
+            && preg_replace('/\D+/', '', $registeredKin->phone) === preg_replace('/\D+/', '', $claim->next_of_kin_phone);
+
         return [
             'familyRecordMatch' => $match,
-            'memberEligible' => $profile->status === MemberStatusEnum::ELIGIBLE,
+            'memberEligible' => $profile->membership_status === MembershipStatusEnum::APPROVED
+                && $profile->eligibility_status === EligibilityStatusEnum::ELIGIBLE,
+            'nextOfKinMatch' => $nextOfKinMatch,
         ];
     }
 
@@ -115,7 +123,7 @@ class ClaimDirectoryService
         return MemberProfile::query()
             ->with(['user', 'nextOfKin'])
             ->whereNotNull('membership_number')
-            ->whereIn('status', [...array_map(fn (MemberStatusEnum $status): string => $status->value, MemberStatusEnum::activeStatuses()), MemberStatusEnum::OVERDUE_CONTRIBUTION->value])
+            ->where('membership_status', MembershipStatusEnum::APPROVED)
             ->orderBy('membership_number')
             ->get();
     }

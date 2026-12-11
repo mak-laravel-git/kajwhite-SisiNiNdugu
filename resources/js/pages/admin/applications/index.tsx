@@ -101,7 +101,7 @@ export default function AdminApplicationsPage() {
                                 </TableCell>
                                 <TableCell>
                                     <StatusBadge
-                                        status={m.status}
+                                        status={m.membershipStatus ?? m.status}
                                         labelMap={membershipStatusLabel}
                                     />
                                 </TableCell>

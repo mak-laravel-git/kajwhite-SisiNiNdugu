@@ -1,7 +1,8 @@
 <?php
 
 use App\Enums\ClaimStatusEnum;
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\Claim;
 use App\Models\ClaimDocument;
 use App\Models\MemberProfile;
@@ -38,7 +39,7 @@ test('only eligible members are allowed to file, with a reason otherwise', funct
     'no profile' => [null, 'registration'],
     'eligible' => ['eligible', null],
     'probationary' => ['probationary', 'probationary'],
-    'overdue' => ['overdue', 'overdue'],
+    'suspended' => ['suspended', 'outstanding contribution'],
     'removed' => ['removed', 'eligible members'],
 ]);
 
@@ -91,7 +92,10 @@ test('the review service decides a claim exactly once', function () {
 
 test('the directory flags relationship and eligibility mismatches', function () {
     $claim = Claim::factory()->create(['deceased_name' => 'Unknown Person']);
-    $claim->memberProfile->update(['status' => MemberStatusEnum::OVERDUE_CONTRIBUTION]);
+    $claim->memberProfile->update([
+        'membership_status' => MembershipStatusEnum::SUSPENDED,
+        'eligibility_status' => EligibilityStatusEnum::NOT_ELIGIBLE,
+    ]);
 
     expect((new ClaimDirectoryService)->reviewFlags($claim->refresh()->load('memberProfile.user')))
         ->toBe(['familyRecordMatch' => false, 'memberEligible' => false]);

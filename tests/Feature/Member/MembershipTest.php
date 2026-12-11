@@ -26,6 +26,8 @@ test('a probationary member sees status, number, approval and probation data', f
             ->where('membership.fullName', $profile->user->name)
             ->where('membership.membershipNumber', 42)
             ->where('membership.status', 'probationary')
+            ->where('membership.membershipStatus', 'approved')
+            ->where('membership.eligibilityStatus', 'probationary')
             ->where('membership.eligibility.isEligible', false)
             ->where('membership.eligibility.label', 'Probationary')
             ->has('membership.probation')
@@ -44,6 +46,8 @@ test('a pending applicant sees no membership number', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('membership.status', 'pending_approval')
+            ->where('membership.membershipStatus', 'pending_approval')
+            ->where('membership.eligibilityStatus', 'none')
             ->where('membership.membershipNumber', null)
             ->where('membership.approvedAt', null)
             ->where('membership.eligibility.label', 'Pending approval')
@@ -60,6 +64,8 @@ test('a rejected applicant sees the rejection reason', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('membership.status', 'rejected')
+            ->where('membership.membershipStatus', 'rejected')
+            ->where('membership.eligibilityStatus', 'none')
             ->where('membership.rejectionReason', 'Application did not meet eligibility criteria at this time.')
             ->where('membership.eligibility.isEligible', false));
 });
@@ -72,7 +78,8 @@ test('a removed member sees removal details, reapply date and timeline events', 
         ->get(route('member.membership'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('membership.status', 'removed')
+            ->where('membership.membershipStatus', 'removed')
+            ->where('membership.eligibilityStatus', 'not_eligible')
             ->where('membership.removalReason', 'Missed a required campaign contribution.')
             ->where('membership.removedAt', $profile->removed_at->toIso8601String())
             ->where('membership.reapplicationEligibleAt', $profile->reapplication_eligible_at->toIso8601String())
@@ -93,6 +100,8 @@ test('an eligible member is marked eligible', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('membership.status', 'eligible')
+            ->where('membership.membershipStatus', 'approved')
+            ->where('membership.eligibilityStatus', 'eligible')
             ->where('membership.eligibility.isEligible', true)
             ->where('membership.eligibility.label', 'Eligible'));
 });

@@ -32,7 +32,7 @@ class MembershipEventFactory extends Factory
         return $this->state(fn (): array => [
             'type' => MembershipEvent::TYPE_REMOVED,
             'reason' => 'Missed a required campaign contribution.',
-            'reapply_after' => now()->addDays(MemberProfile::REAPPLICATION_WAIT_DAYS),
+            'reapply_after' => now()->addDays(MemberProfile::reapplicationWaitDays()),
         ]);
     }
 }

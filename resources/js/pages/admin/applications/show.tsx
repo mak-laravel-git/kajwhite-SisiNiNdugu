@@ -1,6 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
-import { CheckCircle2, XCircle, MessageSquare, ArrowLeft } from 'lucide-react';
-import React, { useState } from 'react';
+import { ArrowLeft, CheckCircle2, MessageSquare, XCircle } from 'lucide-react';
+import { useState } from 'react';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
@@ -13,42 +13,83 @@ import { Textarea } from '@/components/snn/input';
 import { ConfirmDialog } from '@/components/snn/modal';
 import { AdminPage } from '@/components/snn/page';
 import type { Member } from '@/lib/types';
-import { formatDate, membershipStatusLabel } from '@/lib/utils';
+import {
+    formatCurrency,
+    formatDate,
+    joiningFeeStatusLabel,
+    membershipStatusLabel,
+} from '@/lib/utils';
 
-type Props = { member: Member; nextMembershipNumber: number };
+type JoiningFeeProp = {
+    id: string;
+    status: string;
+    amountCents: number;
+    rejectionReason: string | null;
+    verifiedAt: string | null;
+    submission: {
+        id: string;
+        paidAt: string | null;
+        reference: string | null;
+        originalName: string | null;
+        submittedAt: string | null;
+    } | null;
+} | null;
+
+type Props = {
+    member: Member;
+    nextMembershipNumber: number;
+    joiningFee: JoiningFeeProp;
+    canApprove: boolean;
+    snnPolicy?: {
+        probationDays: number;
+        reapplicationWaitDays: number;
+        campaignDeadlineDays: number;
+    };
+};
 
 export default function ApplicationDetailPage() {
-    const { member, nextMembershipNumber } = usePage<Props>().props;
+    const {
+        member,
+        nextMembershipNumber,
+        joiningFee,
+        canApprove,
+        snnPolicy,
+    } = usePage<Props>().props;
+    const probationDays = snnPolicy?.probationDays ?? 90;
     const [action, setAction] = useState<
-        'approve' | 'reject' | 'request' | null
+        'approve' | 'reject' | 'request' | 'reject-fee' | null
     >(null);
     const [notes, setNotes] = useState('');
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [processing, setProcessing] = useState(false);
 
     const baseUrl = `/admin/applications/${member.id}`;
+    const isPending =
+        (member.membershipStatus ?? member.status) === 'pending_approval';
 
-    const submit = (path: string, onDone?: () => void) => {
-        router.post(
-            `${baseUrl}/${path}`,
-            { notes },
-            {
-                preserveScroll: true,
-                onStart: () => setProcessing(true),
-                onFinish: () => setProcessing(false),
-                onSuccess: () => {
-                    setConfirmOpen(false);
-                    setAction(null);
-                    setNotes('');
-                    onDone?.();
-                },
+    const submit = (
+        path: string,
+        payload: Record<string, string> = { notes },
+        onDone?: () => void,
+    ) => {
+        router.post(`${baseUrl}/${path}`, payload, {
+            preserveScroll: true,
+            onStart: () => setProcessing(true),
+            onFinish: () => setProcessing(false),
+            onSuccess: () => {
+                setConfirmOpen(false);
+                setAction(null);
+                setNotes('');
+                onDone?.();
             },
-        );
+        });
     };
 
     const handleApprove = () => submit('approve');
     const handleReject = () => submit('reject');
     const handleRequestInfo = () => submit('request-info');
+    const handleVerifyFee = () => submit('verify-fee', {});
+    const handleRejectFee = () => submit('reject-fee', { reason: notes });
 
     return (
         <AdminPage
@@ -75,10 +116,21 @@ export default function ApplicationDetailPage() {
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle>Personal Information</CardTitle>
-                            <StatusBadge
-                                status={member.status}
-                                labelMap={membershipStatusLabel}
-                            />
+                            <div className="flex flex-wrap items-center gap-2">
+                                <StatusBadge
+                                    status={
+                                        member.membershipStatus ?? member.status
+                                    }
+                                    labelMap={membershipStatusLabel}
+                                />
+                                {member.eligibilityStatus &&
+                                    member.eligibilityStatus !== 'none' && (
+                                        <StatusBadge
+                                            status={member.eligibilityStatus}
+                                            labelMap={membershipStatusLabel}
+                                        />
+                                    )}
+                            </div>
                         </CardHeader>
                         <CardContent className="space-y-3 text-sm">
                             <div className="grid gap-3 sm:grid-cols-2">
@@ -190,26 +242,132 @@ export default function ApplicationDetailPage() {
                     </Card>
 
                     <Card>
-                        <CardHeader>
-                            <CardTitle>Joining Fee Status</CardTitle>
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <CardTitle>Joining Fee</CardTitle>
+                            {joiningFee && (
+                                <StatusBadge
+                                    status={joiningFee.status}
+                                    labelMap={joiningFeeStatusLabel}
+                                />
+                            )}
                         </CardHeader>
-                        <CardContent className="text-sm text-ink/50">
-                            No joining fee record yet.
+                        <CardContent className="space-y-3 text-sm">
+                            {!joiningFee ? (
+                                <p className="text-ink/50">
+                                    No joining fee record yet.
+                                </p>
+                            ) : (
+                                <>
+                                    <p>
+                                        Amount:{' '}
+                                        <span className="font-medium">
+                                            {formatCurrency(
+                                                joiningFee.amountCents / 100,
+                                            )}
+                                        </span>
+                                    </p>
+                                    {joiningFee.submission && (
+                                        <div className="grid gap-3 sm:grid-cols-2">
+                                            <div>
+                                                <p className="text-xs text-ink/50">
+                                                    Paid at
+                                                </p>
+                                                <p className="font-medium">
+                                                    {joiningFee.submission
+                                                        .paidAt
+                                                        ? formatDate(
+                                                              joiningFee
+                                                                  .submission
+                                                                  .paidAt,
+                                                          )
+                                                        : '—'}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-ink/50">
+                                                    Reference
+                                                </p>
+                                                <p className="font-medium">
+                                                    {joiningFee.submission
+                                                        .reference ?? '—'}
+                                                </p>
+                                            </div>
+                                            {joiningFee.submission
+                                                .originalName && (
+                                                <div className="sm:col-span-2">
+                                                    <ButtonLink
+                                                        href={`${baseUrl}/joining-fee-proof/${joiningFee.submission.id}`}
+                                                        variant="outline"
+                                                        size="sm"
+                                                        external
+                                                    >
+                                                        Download proof (
+                                                        {
+                                                            joiningFee
+                                                                .submission
+                                                                .originalName
+                                                        }
+                                                        )
+                                                    </ButtonLink>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                    {joiningFee.rejectionReason && (
+                                        <p className="text-destructive">
+                                            {joiningFee.rejectionReason}
+                                        </p>
+                                    )}
+                                    {isPending &&
+                                        joiningFee.status === 'submitted' && (
+                                            <div className="flex flex-wrap gap-2 pt-2">
+                                                <Button
+                                                    size="sm"
+                                                    onClick={handleVerifyFee}
+                                                    disabled={processing}
+                                                    leftIcon={
+                                                        <CheckCircle2 className="h-4 w-4" />
+                                                    }
+                                                >
+                                                    Verify fee
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="danger"
+                                                    onClick={() =>
+                                                        setAction('reject-fee')
+                                                    }
+                                                    leftIcon={
+                                                        <XCircle className="h-4 w-4" />
+                                                    }
+                                                >
+                                                    Reject fee
+                                                </Button>
+                                            </div>
+                                        )}
+                                </>
+                            )}
                         </CardContent>
                     </Card>
                 </div>
 
-                {/* Action panel */}
                 <div className="space-y-4">
-                    {member.status === 'pending_approval' && (
+                    {isPending && (
                         <Card className="border-l-4 border-l-gold">
                             <CardHeader>
                                 <CardTitle>Review Application</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-3">
+                                {!canApprove && (
+                                    <p className="text-xs text-ink/60">
+                                        Verify the joining fee before approving
+                                        this application.
+                                    </p>
+                                )}
                                 <div className="flex flex-col gap-2">
                                     <Button
                                         onClick={() => setAction('approve')}
+                                        disabled={!canApprove}
                                         leftIcon={
                                             <CheckCircle2 className="h-4 w-4" />
                                         }
@@ -249,15 +407,17 @@ export default function ApplicationDetailPage() {
                                         'Reject Application'}
                                     {action === 'request' &&
                                         'Request Information'}
+                                    {action === 'reject-fee' &&
+                                        'Reject Joining Fee'}
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-3">
                                 {action === 'approve' && (
                                     <div className="rounded-md border border-success/20 bg-success-soft p-3 text-xs text-success">
-                                        Approving will assign the next
-                                        sequential membership number (#
-                                        {nextMembershipNumber}) and start the
-                                        90-day probationary period.
+                                        Approving will assign membership number
+                                        #{nextMembershipNumber} and start the{' '}
+                                        {probationDays}-day probation from the
+                                        verified payment date.
                                     </div>
                                 )}
                                 <Textarea
@@ -266,7 +426,9 @@ export default function ApplicationDetailPage() {
                                             ? 'Rejection reason'
                                             : action === 'request'
                                               ? 'Information requested'
-                                              : 'Admin notes (optional)'
+                                              : action === 'reject-fee'
+                                                ? 'Fee rejection reason'
+                                                : 'Admin notes (optional)'
                                     }
                                     value={notes}
                                     onChange={(e) => setNotes(e.target.value)}
@@ -276,7 +438,9 @@ export default function ApplicationDetailPage() {
                                             ? 'Reason for rejection...'
                                             : action === 'request'
                                               ? 'What information do you need from the applicant?'
-                                              : 'Internal notes...'
+                                              : action === 'reject-fee'
+                                                ? 'Why is this payment confirmation rejected?'
+                                                : 'Internal notes...'
                                     }
                                 />
                                 <div className="flex gap-2">
@@ -294,7 +458,7 @@ export default function ApplicationDetailPage() {
                                         <Button
                                             size="sm"
                                             onClick={() => setConfirmOpen(true)}
-                                            disabled={processing}
+                                            disabled={processing || !canApprove}
                                         >
                                             Confirm Approval
                                         </Button>
@@ -317,6 +481,18 @@ export default function ApplicationDetailPage() {
                                             }
                                         >
                                             Send Request
+                                        </Button>
+                                    )}
+                                    {action === 'reject-fee' && (
+                                        <Button
+                                            variant="danger"
+                                            size="sm"
+                                            onClick={handleRejectFee}
+                                            disabled={
+                                                processing || !notes.trim()
+                                            }
+                                        >
+                                            Reject fee
                                         </Button>
                                     )}
                                 </div>

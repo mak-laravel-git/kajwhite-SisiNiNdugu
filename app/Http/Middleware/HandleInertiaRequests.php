@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\MembershipStatusEnum;
+use App\Models\MemberProfile;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -37,11 +39,21 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
-        $user?->load('roles', 'permissions');
+        $user?->load(['roles', 'permissions', 'memberProfile']);
+
+        $profile = $user?->memberProfile;
+        $membershipStatus = $profile?->membership_status?->value;
+        $eligibilityStatus = $profile?->eligibility_status?->value;
+        $isApprovedMember = $profile?->membership_status === MembershipStatusEnum::APPROVED;
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'snnPolicy' => [
+                'probationDays' => MemberProfile::probationDays(),
+                'reapplicationWaitDays' => MemberProfile::reapplicationWaitDays(),
+                'campaignDeadlineDays' => max(1, (int) config('snn.campaign_deadline_days', 7)),
+            ],
             'auth' => [
                 'user' => $user ? array_merge($user->toArray(), [
                     'roles' => $user->getRoleNames(),
@@ -51,6 +63,9 @@ class HandleInertiaRequests extends Middleware
                 ]) : null,
             ],
             'portal' => $user?->portal()?->value,
+            'membershipStatus' => $membershipStatus,
+            'eligibilityStatus' => $eligibilityStatus,
+            'isApprovedMember' => $isApprovedMember,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

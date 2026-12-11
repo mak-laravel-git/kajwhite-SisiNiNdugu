@@ -2,12 +2,16 @@
 
 namespace App\Services;
 
+use App\Enums\ClaimDocumentSourceEnum;
+use App\Enums\ClaimDocumentTypeEnum;
 use App\Enums\ClaimRelationshipEnum;
 use App\Enums\ClaimStatusEnum;
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\Claim;
 use App\Models\ClaimDocument;
+use App\Models\ClaimEvent;
 use App\Models\MemberProfile;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -26,9 +30,10 @@ class ClaimSubmissionService
     {
         return match (true) {
             $profile === null => 'Complete your membership registration before filing a claim.',
-            $profile->status === MemberStatusEnum::ELIGIBLE => null,
-            $profile->status === MemberStatusEnum::PROBATIONARY => 'Bereavement support opens once your probationary period ends and your membership becomes eligible.',
-            $profile->status === MemberStatusEnum::OVERDUE_CONTRIBUTION => 'Clear your overdue contribution to restore eligibility before filing a claim.',
+            $profile->membership_status === MembershipStatusEnum::APPROVED
+                && $profile->eligibility_status === EligibilityStatusEnum::ELIGIBLE => null,
+            $profile->eligibility_status === EligibilityStatusEnum::PROBATIONARY => 'Bereavement support opens once your probationary period ends and your membership becomes eligible.',
+            $profile->membership_status === MembershipStatusEnum::SUSPENDED => 'Clear your outstanding contribution to restore eligibility before filing a claim.',
             default => 'Only eligible members can file a bereavement claim.',
         };
     }
@@ -37,7 +42,7 @@ class ClaimSubmissionService
      * File a claim as the member themselves.
      *
      * @param  array{deceasedName: string, relationship: string, dateOfDeath: string, description: string, nextOfKinName: string, nextOfKinContact: string}  $data
-     * @param  list<UploadedFile>  $documents
+     * @param  array<string, UploadedFile|null>  $documents  keyed by ClaimDocumentTypeEnum value
      *
      * @throws ValidationException
      */
@@ -57,7 +62,7 @@ class ClaimSubmissionService
      * verifies the circumstances during review).
      *
      * @param  array{deceasedName: string, relationship: string, dateOfDeath: string, description: string, nextOfKinName: string, nextOfKinContact: string}  $data
-     * @param  list<UploadedFile>  $documents
+     * @param  array<string, UploadedFile|null>  $documents  keyed by ClaimDocumentTypeEnum value
      *
      * @throws ValidationException
      */
@@ -79,7 +84,7 @@ class ClaimSubmissionService
      * and send the claim back to review. Returns false when the claim is not
      * waiting for information.
      *
-     * @param  list<UploadedFile>  $documents
+     * @param  array<string, UploadedFile|null>  $documents
      */
     public function addInformation(Claim $claim, User $member, string $note, array $documents): bool
     {
@@ -93,13 +98,20 @@ class ClaimSubmissionService
                     return false;
                 }
 
-                $this->storeDocuments($locked, $member, $documents, $stored);
                 $locked->update(['status' => ClaimStatusEnum::UNDER_REVIEW]);
-                $locked->events()->create([
+                $replyEvent = $locked->events()->create([
                     'actor_id' => $member->id,
-                    'event' => 'Additional information provided',
+                    'event' => ClaimEvent::EVENT_ADDITIONAL_INFORMATION,
                     'note' => $note,
                 ]);
+                $this->storeKeyedDocuments(
+                    $locked,
+                    $member,
+                    $documents,
+                    $stored,
+                    ClaimDocumentSourceEnum::InformationReply,
+                    $replyEvent->id,
+                );
 
                 return true;
             });
@@ -112,7 +124,7 @@ class ClaimSubmissionService
 
     /**
      * @param  array<string, mixed>  $data
-     * @param  list<UploadedFile>  $documents
+     * @param  array<string, UploadedFile|null>  $documents
      */
     private function create(MemberProfile $profile, User $actor, array $data, array $documents, string $event): Claim
     {
@@ -137,7 +149,13 @@ class ClaimSubmissionService
                 ]);
 
                 $claim->update(['reference' => Claim::referenceFor($claim->id)]);
-                $this->storeDocuments($claim, $actor, $documents, $stored);
+                $this->storeKeyedDocuments(
+                    $claim,
+                    $actor,
+                    $documents,
+                    $stored,
+                    ClaimDocumentSourceEnum::Initial,
+                );
                 $claim->events()->create(['actor_id' => $actor->id, 'event' => $event]);
 
                 return $claim;
@@ -170,22 +188,56 @@ class ClaimSubmissionService
     }
 
     /**
-     * @param  list<UploadedFile>  $documents
-     * @param  list<string>  $stored  Paths written so far (collected so a failed transaction can clean up).
+     * @param  array<string, UploadedFile|null>  $documents
+     * @param  list<string>  $stored
      */
-    private function storeDocuments(Claim $claim, User $actor, array $documents, array &$stored): void
-    {
-        foreach ($documents as $file) {
-            $path = $file->store("claims/{$claim->id}", ClaimDocument::DISK);
-            $stored[] = $path;
+    private function storeKeyedDocuments(
+        Claim $claim,
+        User $actor,
+        array $documents,
+        array &$stored,
+        ClaimDocumentSourceEnum $source,
+        ?int $claimEventId = null,
+    ): void {
+        foreach ($documents as $type => $file) {
+            if (! $file instanceof UploadedFile) {
+                continue;
+            }
 
-            $claim->documents()->create([
-                'original_name' => $file->getClientOriginalName(),
-                'path' => $path,
-                'mime_type' => (string) $file->getMimeType(),
-                'size' => $file->getSize(),
-                'uploaded_by' => $actor->id,
-            ]);
+            $enum = ClaimDocumentTypeEnum::tryFrom((string) $type);
+
+            if ($enum === null) {
+                continue;
+            }
+
+            $this->persistDocument($claim, $actor, $file, $enum, $source, $claimEventId, $stored);
         }
+    }
+
+    /**
+     * @param  list<string>  $stored
+     */
+    private function persistDocument(
+        Claim $claim,
+        User $actor,
+        UploadedFile $file,
+        ClaimDocumentTypeEnum $type,
+        ClaimDocumentSourceEnum $source,
+        ?int $claimEventId,
+        array &$stored,
+    ): void {
+        $path = $file->store("claims/{$claim->id}", ClaimDocument::DISK);
+        $stored[] = $path;
+
+        $claim->documents()->create([
+            'type' => $type,
+            'source' => $source,
+            'claim_event_id' => $claimEventId,
+            'original_name' => $file->getClientOriginalName(),
+            'path' => $path,
+            'mime_type' => (string) $file->getMimeType(),
+            'size' => $file->getSize(),
+            'uploaded_by' => $actor->id,
+        ]);
     }
 }

@@ -144,10 +144,28 @@ export default function AdminMemberDetailPage() {
                                                 Status
                                             </span>
                                             <StatusBadge
-                                                status={member.status}
+                                                status={
+                                                    member.membershipStatus ??
+                                                    member.status
+                                                }
                                                 labelMap={membershipStatusLabel}
                                             />
                                         </div>
+                                        {member.eligibilityStatus && (
+                                            <div className="flex justify-between">
+                                                <span className="text-ink/60">
+                                                    Eligibility
+                                                </span>
+                                                <StatusBadge
+                                                    status={
+                                                        member.eligibilityStatus
+                                                    }
+                                                    labelMap={
+                                                        membershipStatusLabel
+                                                    }
+                                                />
+                                            </div>
+                                        )}
                                         <div className="flex justify-between">
                                             <span className="text-ink/60">
                                                 Applied

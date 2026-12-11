@@ -2,7 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\MemberProfile;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -14,23 +15,38 @@ class MemberProfileFactory extends Factory
 {
     public function probationary(): static
     {
-        return $this->approvedAs(MemberStatusEnum::PROBATIONARY);
+        return $this->approvedAs(EligibilityStatusEnum::PROBATIONARY);
     }
 
     public function eligible(): static
     {
-        return $this->approvedAs(MemberStatusEnum::ELIGIBLE, 120);
+        return $this->approvedAs(EligibilityStatusEnum::ELIGIBLE, 120);
     }
 
+    public function suspended(): static
+    {
+        return $this->state(fn (): array => [
+            'membership_status' => MembershipStatusEnum::SUSPENDED,
+            'eligibility_status' => EligibilityStatusEnum::NOT_ELIGIBLE,
+            'membership_number' => fake()->unique()->numberBetween(1000, 99999),
+            'applied_at' => now()->subDays(63),
+            'approved_at' => now()->subDays(60),
+            'probation_start_date' => now()->subDays(60),
+            'probation_end_date' => now()->subDays(60)->addDays(MemberProfile::probationDays()),
+        ]);
+    }
+
+    /** @deprecated Use suspended(); kept for older test names during transition. */
     public function overdue(): static
     {
-        return $this->approvedAs(MemberStatusEnum::OVERDUE_CONTRIBUTION, 60);
+        return $this->suspended();
     }
 
     public function rejected(): static
     {
         return $this->state(fn (): array => [
-            'status' => MemberStatusEnum::REJECTED,
+            'membership_status' => MembershipStatusEnum::REJECTED,
+            'eligibility_status' => EligibilityStatusEnum::NONE,
             'rejected_at' => now()->subDays(3),
             'rejection_reason' => 'Application did not meet eligibility criteria at this time.',
         ]);
@@ -40,25 +56,29 @@ class MemberProfileFactory extends Factory
     {
         $removedAt = now()->subDays(10);
 
-        return $this->approvedAs(MemberStatusEnum::REMOVED, 40)->state(fn (): array => [
+        return $this->approvedAs(EligibilityStatusEnum::NOT_ELIGIBLE, 40)->state(fn (): array => [
+            'membership_status' => MembershipStatusEnum::REMOVED,
+            'eligibility_status' => EligibilityStatusEnum::NOT_ELIGIBLE,
             'membership_number' => fake()->unique()->numberBetween(1000, 99999),
             'removed_at' => $removedAt,
             'removal_reason' => 'Missed a required campaign contribution.',
-            'reapplication_eligible_at' => $removedAt->copy()->addDays(MemberProfile::REAPPLICATION_WAIT_DAYS),
+            'reapplication_eligible_at' => $removedAt->copy()->addDays(MemberProfile::reapplicationWaitDays()),
         ]);
     }
 
     /**
-     * Approved member with a sequential membership number assigned by the caller.
+     * Approved member with probation dates relative to today.
      */
-    private function approvedAs(MemberStatusEnum $status, int $daysAgo = 20): static
+    private function approvedAs(EligibilityStatusEnum $eligibility, int $daysAgo = 20): static
     {
         return $this->state(fn (): array => [
-            'status' => $status,
+            'membership_status' => MembershipStatusEnum::APPROVED,
+            'eligibility_status' => $eligibility,
+            'membership_number' => fake()->unique()->numberBetween(1000, 99999),
             'applied_at' => now()->subDays($daysAgo + 3),
             'approved_at' => now()->subDays($daysAgo),
             'probation_start_date' => now()->subDays($daysAgo),
-            'probation_end_date' => now()->subDays($daysAgo)->addDays(MemberProfile::PROBATION_DAYS),
+            'probation_end_date' => now()->subDays($daysAgo)->addDays(MemberProfile::probationDays()),
         ]);
     }
 
@@ -74,7 +94,8 @@ class MemberProfileFactory extends Factory
             'state' => fake()->randomElement(['Maryland', 'Virginia', 'District of Columbia']),
             'city' => fake()->city(),
             'membership_number' => null,
-            'status' => MemberStatusEnum::PENDING_APPROVAL,
+            'membership_status' => MembershipStatusEnum::PENDING_APPROVAL,
+            'eligibility_status' => EligibilityStatusEnum::NONE,
             'applied_at' => now(),
             'accepted_privacy_at' => now(),
             'accepted_terms_at' => now(),

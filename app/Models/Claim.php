@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'reference', 'member_profile_id', 'created_by', 'deceased_name', 'relationship',
@@ -59,6 +60,14 @@ class Claim extends Model
     public function events(): HasMany
     {
         return $this->hasMany(ClaimEvent::class)->orderBy('id');
+    }
+
+    /**
+     * @return HasOne<Campaign, $this>
+     */
+    public function campaign(): HasOne
+    {
+        return $this->hasOne(Campaign::class);
     }
 
     /**

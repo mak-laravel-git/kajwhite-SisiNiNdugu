@@ -2,8 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\EligibilityStatusEnum;
 use App\Enums\FamilyRelationshipEnum;
-use App\Enums\MemberStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Enums\RoleEnum;
 use App\Models\MemberProfile;
 use App\Models\User;
@@ -77,7 +78,8 @@ class MemberRegistrationService
             'country' => $data['country'],
             'state' => $data['state'],
             'city' => $data['city'],
-            'status' => MemberStatusEnum::PENDING_APPROVAL,
+            'membership_status' => MembershipStatusEnum::PENDING_APPROVAL,
+            'eligibility_status' => EligibilityStatusEnum::NONE,
             'applied_at' => now(),
             'accepted_privacy_at' => now(),
             'accepted_terms_at' => now(),
@@ -90,6 +92,8 @@ class MemberRegistrationService
         ]);
 
         $profile->familyMembers()->createMany($this->familyRows($data));
+
+        app(JoiningFeeService::class)->createUnpaid($profile);
 
         return $user;
     }

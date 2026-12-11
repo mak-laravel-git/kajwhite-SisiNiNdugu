@@ -24,10 +24,10 @@ export default function MembershipPage() {
 
     const eligibility = [
         'Member of the Tanzanian community',
-        'Resident of Washington DC, Maryland, or Virginia (specific geographic restrictions being finalized)',
-        'Willingness to complete a 90-day probationary period',
+        'Resident of Washington DC, Maryland, or Virginia only',
+        'Pay the one-time $20 joining fee before administrative approval',
+        'Complete a 90-day probationary period starting from the joining-fee payment date',
         'Commitment to making all required campaign contributions',
-        'Payment of the one-time $20 joining fee',
     ];
 
     const covered = [

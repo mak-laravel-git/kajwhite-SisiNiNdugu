@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\ApplicationController;
+use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\ClaimController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\JoiningFeeController;
 use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Admin\MembershipEligibilityController;
 use App\Http\Controllers\PortalPageController;
@@ -26,8 +28,14 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::inertia('announcements', 'admin/announcements/index')->name('announcements.index');
         Route::inertia('announcements/create', 'admin/announcements/create')->name('announcements.create');
         Route::get('applications', [ApplicationController::class, 'index'])->name('applications.index');
-        Route::inertia('campaigns', 'admin/campaigns/index')->name('campaigns.index');
-        Route::inertia('campaigns/create', 'admin/campaigns/create')->name('campaigns.create');
+        Route::post('applications/{application}/verify-fee', [ApplicationController::class, 'verifyJoiningFee'])->name('applications.verify-fee');
+        Route::post('applications/{application}/reject-fee', [ApplicationController::class, 'rejectJoiningFee'])->name('applications.reject-fee');
+        Route::get('applications/{application}/joining-fee-proof/{submission}', [ApplicationController::class, 'joiningFeeProof'])->name('applications.joining-fee-proof');
+        Route::get('campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
+        Route::get('campaigns/create', [CampaignController::class, 'create'])->name('campaigns.create');
+        Route::post('campaigns', [CampaignController::class, 'store'])->name('campaigns.store');
+        Route::post('campaigns/{campaign}/publish', [CampaignController::class, 'publish'])->name('campaigns.publish');
+        Route::post('campaigns/{campaign}/close', [CampaignController::class, 'close'])->name('campaigns.close');
         Route::get('claims', [ClaimController::class, 'index'])->name('claims.index');
         Route::get('claims/create', [ClaimController::class, 'create'])->name('claims.create');
         Route::post('claims', [ClaimController::class, 'store'])->name('claims.store');
@@ -47,7 +55,10 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::inertia('email-notifications/compose', 'admin/email-notifications/compose')->name('email-notifications.compose');
         Route::inertia('email-notifications/history', 'admin/email-notifications/history')->name('email-notifications.history');
         Route::inertia('email-notifications/templates', 'admin/email-notifications/templates')->name('email-notifications.templates');
-        Route::inertia('joining-fees', 'admin/joining-fees/index')->name('joining-fees.index');
+        Route::get('joining-fees', [JoiningFeeController::class, 'index'])->name('joining-fees.index');
+        Route::post('joining-fees/{joining_fee}/verify', [JoiningFeeController::class, 'verify'])->name('joining-fees.verify');
+        Route::post('joining-fees/{joining_fee}/reject', [JoiningFeeController::class, 'reject'])->name('joining-fees.reject');
+        Route::get('joining-fees/{joining_fee}/proof/{submission}', [JoiningFeeController::class, 'proof'])->name('joining-fees.proof');
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
         Route::get('members/create', [MemberController::class, 'create'])->name('members.create');
         Route::post('members', [MemberController::class, 'store'])->name('members.store');
@@ -85,13 +96,13 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('applications/{application}/approve', [ApplicationController::class, 'approve'])->name('applications.approve');
         Route::post('applications/{application}/reject', [ApplicationController::class, 'reject'])->name('applications.reject');
         Route::post('applications/{application}/request-info', [ApplicationController::class, 'requestInfo'])->name('applications.request-info');
-        Route::get('campaigns/{id}', PortalPageController::class)->defaults('component', 'admin/campaigns/show')->name('campaigns.show');
-        Route::get('campaigns/{id}/contributions', PortalPageController::class)->defaults('component', 'admin/campaigns/contributions')->name('campaigns.contributions');
-        Route::get('campaigns/{id}/edit', PortalPageController::class)->defaults('component', 'admin/campaigns/edit')->name('campaigns.edit');
+        Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
+        Route::inertia('campaigns/{campaign}/contributions', 'admin/campaigns/contributions')->name('campaigns.contributions');
+        Route::inertia('campaigns/{campaign}/edit', 'admin/campaigns/edit')->name('campaigns.edit');
         Route::get('contact-messages/{id}', PortalPageController::class)->defaults('component', 'admin/contact-messages/show')->name('contact-messages.show');
         Route::get('contributions/{id}', PortalPageController::class)->defaults('component', 'admin/contributions/show')->name('contributions.show');
         Route::get('distributions/{id}', PortalPageController::class)->defaults('component', 'admin/distributions/show')->name('distributions.show');
-        Route::get('joining-fees/{id}', PortalPageController::class)->defaults('component', 'admin/joining-fees/show')->name('joining-fees.show');
+        Route::get('joining-fees/{joining_fee}', [JoiningFeeController::class, 'show'])->name('joining-fees.show');
         Route::get('members/{member}', [MemberController::class, 'show'])->name('members.show');
         Route::get('members/{id}/edit', PortalPageController::class)->defaults('component', 'admin/members/edit')->name('members.edit');
         Route::get('payment-verification/{id}', PortalPageController::class)->defaults('component', 'admin/payment-verification/show')->name('payment-verification.show');

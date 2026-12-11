@@ -1,6 +1,7 @@
 <?php
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,13 +22,15 @@ test('review eligibility dry-run and normal run change no data while contributio
         ->assertSuccessful()
         ->expectsOutputToContain('manual confirmation required');
 
-    expect($due->refresh()->status)->toBe(MemberStatusEnum::PROBATIONARY)
+    expect($due->refresh()->membership_status)->toBe(MembershipStatusEnum::APPROVED)
+        ->and($due->eligibility_status)->toBe(EligibilityStatusEnum::PROBATIONARY)
         ->and(MembershipEvent::count())->toBe(0);
 
     $this->artisan('members:review-eligibility')
         ->assertSuccessful()
         ->expectsOutputToContain('No members were marked eligible');
 
-    expect($due->refresh()->status)->toBe(MemberStatusEnum::PROBATIONARY)
+    expect($due->refresh()->membership_status)->toBe(MembershipStatusEnum::APPROVED)
+        ->and($due->eligibility_status)->toBe(EligibilityStatusEnum::PROBATIONARY)
         ->and(MembershipEvent::count())->toBe(0);
 });

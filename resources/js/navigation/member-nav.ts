@@ -130,3 +130,43 @@ export const memberNav: NavGroup[] = [
         ],
     },
 ];
+
+/** Paths pending/rejected applicants may open (mirrors server allowlist). */
+const APPLICANT_PATH_PREFIXES = [
+    '/member/dashboard',
+    '/member/profile',
+    '/member/family',
+    '/member/next-of-kin',
+    '/member/membership',
+    '/member/joining-fee',
+    '/member/settings',
+    '/member/security',
+    '/member/notifications',
+];
+
+function hrefAllowedForApplicant(href: string): boolean {
+    const path = href.split('?')[0] ?? href;
+
+    return APPLICANT_PATH_PREFIXES.some(
+        (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+    );
+}
+
+/**
+ * Full member nav for approved members; applicants only see
+ * application/profile/account routes (no eligible benefits).
+ */
+export function memberNavForAccess(isApprovedMember: boolean): NavGroup[] {
+    if (isApprovedMember) {
+        return memberNav;
+    }
+
+    return memberNav
+        .map((group) => ({
+            ...group,
+            items: group.items.filter((item) =>
+                hrefAllowedForApplicant(String(item.href ?? '')),
+            ),
+        }))
+        .filter((group) => group.items.length > 0);
+}

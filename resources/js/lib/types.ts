@@ -5,15 +5,26 @@ export type Role = 'admin' | 'member';
 export type MembershipStatus =
     | 'pending_approval'
     | 'approved'
+    | 'rejected'
+    | 'suspended'
+    | 'removed'
+    | 'terminated';
+
+export type EligibilityStatus =
+    | 'none'
     | 'probationary'
     | 'eligible'
-    | 'overdue_contribution'
-    | 'removed'
-    | 'terminated'
-    | 'rejected';
+    | 'not_eligible';
+
+/** Composite display status used by older UI surfaces (eligibility preferred when set). */
+export type DisplayMembershipStatus =
+    | MembershipStatus
+    | EligibilityStatus
+    | 'overdue_contribution';
 
 export type JoiningFeeStatus =
     | 'unpaid'
+    | 'submitted'
     | 'submitted_for_verification'
     | 'verified'
     | 'rejected'
@@ -98,7 +109,10 @@ export interface Member {
     state: string;
     city: string;
     membershipNumber: number | null;
-    status: MembershipStatus;
+    membershipStatus?: MembershipStatus;
+    eligibilityStatus?: EligibilityStatus;
+    status: DisplayMembershipStatus;
+    joiningFeeStatus?: JoiningFeeStatus | null;
     nextOfKin: NextOfKin;
     family: FamilyMember[];
     joiningFeeId: string;
@@ -186,6 +200,7 @@ export interface Claim {
     /** Admin review context (server-backed claims only). */
     familyRecordMatch?: boolean;
     memberEligible?: boolean;
+    nextOfKinMatch?: boolean;
     deceasedName: string;
     relationship: Relationship;
     dateOfDeath: string;
@@ -196,14 +211,39 @@ export interface Claim {
         id?: string;
         name: string;
         type: string;
+        documentType?: string;
+        documentTypeLabel?: string;
+        source?: string;
+        sourceLabel?: string;
+        claimEventId?: string | null;
         size?: number;
         uploadedAt: string;
+    }[];
+    /** Grouped evidence: original submission + each information-reply round. */
+    evidenceBatches?: {
+        key: string;
+        label: string;
+        note: string | null;
+        submittedAt: string | null;
+        documents: {
+            id?: string;
+            name: string;
+            type: string;
+            documentType?: string;
+            documentTypeLabel?: string;
+            source?: string;
+            sourceLabel?: string;
+            claimEventId?: string | null;
+            size?: number;
+            uploadedAt: string;
+        }[];
     }[];
     status: ClaimStatus;
     adminNotes: string;
     submittedAt: string;
     relatedCampaignId: string | null;
     timeline: {
+        id?: string;
         date: string;
         event: string;
         actor: string;

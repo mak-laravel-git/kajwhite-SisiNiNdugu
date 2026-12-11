@@ -1,5 +1,6 @@
-import { CheckCircle2, XCircle } from 'lucide-react';
-import React, { useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
+import { ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
+import { useState } from 'react';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
@@ -10,143 +11,62 @@ import {
 } from '@/components/snn/card';
 import { Textarea } from '@/components/snn/input';
 import { ConfirmDialog } from '@/components/snn/modal';
-import { useParams, useRouter } from '@/components/snn/navigation';
 import { AdminPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import type { JoiningFee, Receipt } from '@/lib/types';
-import { formatDate, formatCurrency, generateId } from '@/lib/utils';
+import {
+    formatCurrency,
+    formatDate,
+    joiningFeeStatusLabel,
+} from '@/lib/utils';
 
-const JF_LABELS: Record<string, string> = {
-    unpaid: 'Unpaid',
-    submitted_for_verification: 'Pending',
-    verified: 'Verified',
-    rejected: 'Rejected',
-    exempt: 'Exempt',
+type JoiningFeeProp = {
+    id: string;
+    status: string;
+    amountCents: number;
+    rejectionReason: string | null;
+    verifiedAt: string | null;
+    member: {
+        id: string;
+        fullName: string;
+        membershipNumber: string | null;
+    };
+    submission: {
+        id: string;
+        paidAt: string | null;
+        reference: string | null;
+        originalName: string | null;
+        submittedAt: string | null;
+    } | null;
+};
+
+type Props = {
+    joiningFee: JoiningFeeProp;
 };
 
 export default function JoiningFeeDetailPage() {
-    const params = useParams();
-    const router = useRouter();
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const jf = data.joiningFees.find((j) => j.id === params.id);
-    const [action, setAction] = useState<'approve' | 'reject' | null>(null);
-    const [notes, setNotes] = useState('');
+    const { joiningFee } = usePage<Props>().props;
+    const [action, setAction] = useState<'verify' | 'reject' | null>(null);
+    const [reason, setReason] = useState('');
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const [processing, setProcessing] = useState(false);
 
-    if (!jf) {
-        return (
-            <AdminPage title="Joining fee not found">
-                <Card>
-                    <CardContent className="py-10 text-center">
-                        <ButtonLink
-                            href="/admin/joining-fees"
-                            variant="outline"
-                        >
-                            Back
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </AdminPage>
-        );
-    }
+    const baseUrl = `/admin/joining-fees/${joiningFee.id}`;
+    const isPending = joiningFee.status === 'submitted';
 
-    const member = data.members.find((m) => m.id === jf.memberId);
-
-    const handleApprove = () => {
-        const now = new Date().toISOString();
-        const receiptId = generateId('r');
-        const receiptNum = `SNN-JF-${String(data.receipts.length + 1).padStart(4, '0')}`;
-        const updated: JoiningFee = {
-            ...jf,
-            status: 'verified',
-            verifiedAt: now,
-            verifiedBy: user!.id,
-            rejectionReason: null,
-            receiptId,
-        };
-        dispatch({ type: 'UPDATE_JOINING_FEE', joiningFee: updated });
-        const receipt: Receipt = {
-            id: receiptId,
-            receiptNumber: receiptNum,
-            memberId: jf.memberId,
-            type: 'joining_fee',
-            referenceId: jf.id,
-            amount: jf.amount,
-            paymentMethod: 'Zelle',
-            paymentReference: jf.paymentReference ?? '',
-            paymentDate: jf.submittedAt ?? now,
-            verificationDate: now,
-            verifiedBy: user!.id,
-            createdAt: now,
-        };
-        dispatch({ type: 'ADD_RECEIPT', receipt });
-        dispatch({
-            type: 'ADD_NOTIFICATION',
-            notification: {
-                id: generateId('n'),
-                userId: member!.userId,
-                type: 'joining_fee_verification',
-                title: 'Joining Fee Verified',
-                message: `Your $${jf.amount} joining fee has been verified. Receipt ${receiptNum} is available.`,
-                read: false,
-                createdAt: now,
-                link: `/member/receipts/${receiptId}`,
+    const submit = (path: string, payload: Record<string, string> = {}) => {
+        router.post(`${baseUrl}/${path}`, payload, {
+            preserveScroll: true,
+            onStart: () => setProcessing(true),
+            onFinish: () => setProcessing(false),
+            onSuccess: () => {
+                setConfirmOpen(false);
+                setAction(null);
+                setReason('');
             },
         });
-        dispatch({
-            type: 'ADD_ADMIN_ACTIVITY',
-            activity: {
-                id: generateId('aa'),
-                adminId: user!.id,
-                adminName: user!.name,
-                action: 'Verified joining fee',
-                target: member?.fullName ?? '',
-                timestamp: now,
-            },
-        });
-        toast.success(
-            'Joining fee verified',
-            `Receipt ${receiptNum} generated.`,
-        );
-        setConfirmOpen(false);
-        setAction(null);
-        router.push('/admin/joining-fees');
     };
 
-    const handleReject = () => {
-        const now = new Date().toISOString();
-        const updated: JoiningFee = {
-            ...jf,
-            status: 'rejected',
-            verifiedBy: user!.id,
-            rejectionReason: notes || 'Payment could not be verified.',
-        };
-        dispatch({ type: 'UPDATE_JOINING_FEE', joiningFee: updated });
-        dispatch({
-            type: 'ADD_NOTIFICATION',
-            notification: {
-                id: generateId('n'),
-                userId: member!.userId,
-                type: 'payment_rejection',
-                title: 'Joining Fee Rejected',
-                message: `Your joining fee payment was rejected. Reason: ${notes || 'Payment could not be verified.'}`,
-                read: false,
-                createdAt: now,
-                link: '/member/joining-fee',
-            },
-        });
-        toast.info(
-            'Joining fee rejected',
-            `${member?.fullName} has been notified.`,
-        );
-        setConfirmOpen(false);
-        setAction(null);
-        router.push('/admin/joining-fees');
-    };
+    const handleVerify = () => submit('verify');
+    const handleReject = () => submit('reject', { reason });
 
     return (
         <AdminPage
@@ -154,59 +74,128 @@ export default function JoiningFeeDetailPage() {
             breadcrumbs={[
                 { label: 'Dashboard', href: '/admin/dashboard' },
                 { label: 'Joining Fees', href: '/admin/joining-fees' },
-                { label: 'Review' },
+                { label: joiningFee.member.fullName },
             ]}
+            actions={
+                <ButtonLink
+                    href="/admin/joining-fees"
+                    variant="outline"
+                    size="sm"
+                    leftIcon={<ArrowLeft className="h-4 w-4" />}
+                >
+                    Back
+                </ButtonLink>
+            }
         >
             <div className="grid gap-6 lg:grid-cols-3">
                 <Card className="lg:col-span-2">
-                    <CardHeader>
+                    <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle>Payment Details</CardTitle>
+                        <StatusBadge
+                            status={joiningFee.status}
+                            labelMap={joiningFeeStatusLabel}
+                        />
                     </CardHeader>
                     <CardContent className="space-y-3 text-sm">
                         <div className="flex justify-between">
                             <span className="text-ink/60">Member</span>
                             <span className="font-medium">
-                                {member?.fullName}
+                                {joiningFee.member.fullName}
                             </span>
                         </div>
-                        <div className="flex justify-between">
-                            <span className="text-ink/60">Amount</span>
-                            <span className="font-medium">
-                                {formatCurrency(jf.amount)}
-                            </span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-ink/60">Reference</span>
-                            <span className="font-mono text-xs">
-                                {jf.paymentReference ?? '—'}
-                            </span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-ink/60">Submitted</span>
-                            <span className="font-medium">
-                                {formatDate(jf.submittedAt)}
-                            </span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-ink/60">Status</span>
-                            <StatusBadge
-                                status={jf.status}
-                                labelMap={JF_LABELS}
-                            />
-                        </div>
-                        {jf.verifiedAt && (
+                        {joiningFee.member.membershipNumber && (
                             <div className="flex justify-between">
-                                <span className="text-ink/60">Verified</span>
+                                <span className="text-ink/60">
+                                    Membership #
+                                </span>
                                 <span className="font-medium">
-                                    {formatDate(jf.verifiedAt)}
+                                    {joiningFee.member.membershipNumber}
                                 </span>
                             </div>
                         )}
+                        <div className="flex justify-between">
+                            <span className="text-ink/60">Amount</span>
+                            <span className="font-medium">
+                                {formatCurrency(joiningFee.amountCents / 100)}
+                            </span>
+                        </div>
+                        {joiningFee.submission && (
+                            <>
+                                <div className="flex justify-between">
+                                    <span className="text-ink/60">
+                                        Reference
+                                    </span>
+                                    <span className="font-mono text-xs">
+                                        {joiningFee.submission.reference ??
+                                            '—'}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-ink/60">Paid at</span>
+                                    <span className="font-medium">
+                                        {joiningFee.submission.paidAt
+                                            ? formatDate(
+                                                  joiningFee.submission.paidAt,
+                                              )
+                                            : '—'}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-ink/60">
+                                        Submitted
+                                    </span>
+                                    <span className="font-medium">
+                                        {formatDate(
+                                            joiningFee.submission.submittedAt,
+                                        )}
+                                    </span>
+                                </div>
+                                {joiningFee.submission.originalName && (
+                                    <div className="pt-1">
+                                        <ButtonLink
+                                            href={`${baseUrl}/proof/${joiningFee.submission.id}`}
+                                            variant="outline"
+                                            size="sm"
+                                            external
+                                        >
+                                            Download proof (
+                                            {
+                                                joiningFee.submission
+                                                    .originalName
+                                            }
+                                            )
+                                        </ButtonLink>
+                                    </div>
+                                )}
+                            </>
+                        )}
+                        {joiningFee.verifiedAt && (
+                            <div className="flex justify-between">
+                                <span className="text-ink/60">Verified</span>
+                                <span className="font-medium">
+                                    {formatDate(joiningFee.verifiedAt)}
+                                </span>
+                            </div>
+                        )}
+                        {joiningFee.rejectionReason && (
+                            <p className="text-destructive">
+                                {joiningFee.rejectionReason}
+                            </p>
+                        )}
+                        <div className="pt-2">
+                            <ButtonLink
+                                href={`/admin/applications/${joiningFee.member.id}`}
+                                variant="ghost"
+                                size="sm"
+                            >
+                                View application
+                            </ButtonLink>
+                        </div>
                     </CardContent>
                 </Card>
 
                 <div className="space-y-4">
-                    {jf.status === 'submitted_for_verification' ? (
+                    {isPending ? (
                         <Card className="border-l-4 border-l-gold">
                             <CardHeader>
                                 <CardTitle>Verification</CardTitle>
@@ -214,16 +203,21 @@ export default function JoiningFeeDetailPage() {
                             <CardContent className="space-y-2">
                                 <Button
                                     className="w-full"
-                                    onClick={() => setAction('approve')}
+                                    disabled={processing}
+                                    onClick={() => {
+                                        setAction('verify');
+                                        setConfirmOpen(true);
+                                    }}
                                     leftIcon={
                                         <CheckCircle2 className="h-4 w-4" />
                                     }
                                 >
-                                    Approve & Generate Receipt
+                                    Verify fee
                                 </Button>
                                 <Button
                                     className="w-full"
                                     variant="danger"
+                                    disabled={processing}
                                     onClick={() => setAction('reject')}
                                     leftIcon={<XCircle className="h-4 w-4" />}
                                 >
@@ -235,23 +229,23 @@ export default function JoiningFeeDetailPage() {
                         <Card className="border-l-4 border-l-success">
                             <CardContent>
                                 <p className="text-sm font-medium text-success">
-                                    Already processed
+                                    {joiningFee.status === 'verified'
+                                        ? 'Fee verified'
+                                        : joiningFee.status === 'rejected'
+                                          ? 'Fee rejected'
+                                          : 'No action required'}
                                 </p>
                             </CardContent>
                         </Card>
                     )}
 
-                    {action && (
+                    {action === 'reject' && (
                         <Card>
                             <CardContent className="space-y-3">
                                 <Textarea
-                                    label={
-                                        action === 'reject'
-                                            ? 'Rejection reason'
-                                            : 'Notes'
-                                    }
-                                    value={notes}
-                                    onChange={(e) => setNotes(e.target.value)}
+                                    label="Rejection reason"
+                                    value={reason}
+                                    onChange={(e) => setReason(e.target.value)}
                                     rows={3}
                                 />
                                 <div className="flex gap-2">
@@ -260,17 +254,16 @@ export default function JoiningFeeDetailPage() {
                                         size="sm"
                                         onClick={() => {
                                             setAction(null);
-                                            setNotes('');
+                                            setReason('');
                                         }}
                                     >
                                         Cancel
                                     </Button>
                                     <Button
                                         size="sm"
-                                        variant={
-                                            action === 'reject'
-                                                ? 'danger'
-                                                : 'primary'
+                                        variant="danger"
+                                        disabled={
+                                            processing || reason.trim() === ''
                                         }
                                         onClick={() => setConfirmOpen(true)}
                                     >
@@ -286,18 +279,18 @@ export default function JoiningFeeDetailPage() {
             <ConfirmDialog
                 open={confirmOpen}
                 onClose={() => setConfirmOpen(false)}
-                onConfirm={action === 'approve' ? handleApprove : handleReject}
+                onConfirm={action === 'verify' ? handleVerify : handleReject}
                 title={
-                    action === 'approve'
-                        ? 'Approve this joining fee?'
+                    action === 'verify'
+                        ? 'Verify this joining fee?'
                         : 'Reject this joining fee?'
                 }
                 description={
-                    action === 'approve'
-                        ? 'A receipt will be generated and the member will be notified.'
-                        : 'The member will be notified with the rejection reason.'
+                    action === 'verify'
+                        ? 'The fee will be marked verified so the application can be approved.'
+                        : 'The member will be able to resubmit payment confirmation.'
                 }
-                confirmLabel={action === 'approve' ? 'Approve' : 'Reject'}
+                confirmLabel={action === 'verify' ? 'Verify' : 'Reject'}
                 danger={action === 'reject'}
             />
         </AdminPage>

@@ -1,5 +1,5 @@
+import { usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
-import React, { useState, useMemo } from 'react';
 import { StatusBadge } from '@/components/snn/badge';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
@@ -8,53 +8,34 @@ import { Input, Select } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
 import { Pagination } from '@/components/snn/pagination';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
-import { useStore } from '@/lib/store';
-import { formatDate, formatCurrency } from '@/lib/utils';
+import { useListFilters } from '@/hooks/use-list-filters';
+import type { PageMeta } from '@/lib/types';
+import { formatCurrency, formatDate, joiningFeeStatusLabel } from '@/lib/utils';
 
-const PAGE_SIZE = 12;
-const JF_LABELS: Record<string, string> = {
-    unpaid: 'Unpaid',
-    submitted_for_verification: 'Pending',
-    verified: 'Verified',
-    rejected: 'Rejected',
-    exempt: 'Exempt',
+type JoiningFeeListItem = {
+    id: string;
+    memberProfileId: string;
+    memberName: string;
+    amountCents: number;
+    status: string;
+    paymentReference: string | null;
+    submittedAt: string | null;
+    verifiedAt: string | null;
+};
+
+type Props = {
+    items: JoiningFeeListItem[];
+    pagination: PageMeta;
+    filters: { search: string; status: string };
+    pendingCount: number;
 };
 
 export default function AdminJoiningFeesPage() {
-    const { data } = useStore();
-    const [search, setSearch] = useState('');
-    const [status, setStatus] = useState('all');
-    const [page, setPage] = useState(1);
-
-    const items = useMemo(() => {
-        return data.joiningFees
-            .map((j) => ({
-                ...j,
-                member: data.members.find((m) => m.id === j.memberId),
-            }))
-            .filter((j) => {
-                if (status !== 'all' && j.status !== status) {
-                    return false;
-                }
-
-                if (
-                    search &&
-                    !j.member?.fullName
-                        .toLowerCase()
-                        .includes(search.toLowerCase())
-                ) {
-                    return false;
-                }
-
-                return true;
-            });
-    }, [data.joiningFees, data.members, search, status]);
-
-    const totalPages = Math.ceil(items.length / PAGE_SIZE);
-    const paged = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-    const pendingCount = items.filter(
-        (i) => i.status === 'submitted_for_verification',
-    ).length;
+    const { items, pagination, filters, pendingCount } =
+        usePage<Props>().props;
+    const list = useListFilters('/admin/joining-fees', filters);
+    const search = list.values.search;
+    const status = list.values.status;
 
     return (
         <AdminPage
@@ -68,26 +49,20 @@ export default function AdminJoiningFeesPage() {
                         <Input
                             placeholder="Search by member..."
                             value={search}
-                            onChange={(e) => {
-                                setSearch(e.target.value);
-                                setPage(1);
-                            }}
+                            onChange={(e) =>
+                                list.update('search', e.target.value, true)
+                            }
                             className="pl-10"
                         />
                     </div>
                     <Select
                         value={status}
-                        onChange={(e) => {
-                            setStatus(e.target.value);
-                            setPage(1);
-                        }}
+                        onChange={(e) => list.update('status', e.target.value)}
                         className="sm:w-48"
                     >
                         <option value="all">All Statuses</option>
                         <option value="unpaid">Unpaid</option>
-                        <option value="submitted_for_verification">
-                            Pending
-                        </option>
+                        <option value="submitted">Pending</option>
                         <option value="verified">Verified</option>
                         <option value="rejected">Rejected</option>
                         <option value="exempt">Exempt</option>
@@ -95,7 +70,7 @@ export default function AdminJoiningFeesPage() {
                 </CardContent>
             </Card>
 
-            {paged.length > 0 ? (
+            {items.length > 0 ? (
                 <>
                     <Table
                         headers={[
@@ -108,13 +83,13 @@ export default function AdminJoiningFeesPage() {
                             '',
                         ]}
                     >
-                        {paged.map((j) => (
+                        {items.map((j) => (
                             <TableRow key={j.id}>
                                 <TableCell className="text-sm font-medium">
-                                    {j.member?.fullName ?? '—'}
+                                    {j.memberName}
                                 </TableCell>
                                 <TableCell>
-                                    {formatCurrency(j.amount)}
+                                    {formatCurrency(j.amountCents / 100)}
                                 </TableCell>
                                 <TableCell className="font-mono text-xs">
                                     {j.paymentReference ?? '—'}
@@ -122,7 +97,7 @@ export default function AdminJoiningFeesPage() {
                                 <TableCell>
                                     <StatusBadge
                                         status={j.status}
-                                        labelMap={JF_LABELS}
+                                        labelMap={joiningFeeStatusLabel}
                                     />
                                 </TableCell>
                                 <TableCell className="text-xs text-ink/60">
@@ -137,8 +112,7 @@ export default function AdminJoiningFeesPage() {
                                         size="sm"
                                         variant="outline"
                                     >
-                                        {j.status ===
-                                        'submitted_for_verification'
+                                        {j.status === 'submitted'
                                             ? 'Review'
                                             : 'View'}
                                     </ButtonLink>
@@ -147,11 +121,11 @@ export default function AdminJoiningFeesPage() {
                         ))}
                     </Table>
                     <Pagination
-                        currentPage={page}
-                        totalPages={totalPages}
-                        onPageChange={setPage}
-                        totalItems={items.length}
-                        pageSize={PAGE_SIZE}
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.lastPage}
+                        onPageChange={list.goToPage}
+                        totalItems={pagination.total}
+                        pageSize={pagination.perPage}
                     />
                 </>
             ) : (

@@ -31,6 +31,11 @@ type Props = {
     items: EligibilityRow[];
     pagination: PageMeta;
     filters: { search: string; filter: string };
+    snnPolicy?: {
+        probationDays: number;
+        reapplicationWaitDays: number;
+        campaignDeadlineDays: number;
+    };
 };
 
 function ProbationProgress({ percent }: { percent: number }) {
@@ -59,7 +64,8 @@ function probationLabel(row: EligibilityRow): string {
 }
 
 export default function AdminEligibilityPage() {
-    const { items, pagination, filters } = usePage<Props>().props;
+    const { items, pagination, filters, snnPolicy } = usePage<Props>().props;
+    const reapplicationWaitDays = snnPolicy?.reapplicationWaitDays ?? 90;
     const list = useListFilters(index.url(), filters);
     const isRemoved = list.values.filter === 'removed';
 
@@ -372,7 +378,7 @@ export default function AdminEligibilityPage() {
                 title="Remove member"
                 description={
                     removeTarget
-                        ? `Provide a reason. ${removeTarget.fullName} must wait 90 days before reapplying (available ${formatDate(removeTarget.reapplicationEligibleAtPreview)}).`
+                        ? `Provide a reason. ${removeTarget.fullName} must wait ${reapplicationWaitDays} days before reapplying (available ${formatDate(removeTarget.reapplicationEligibleAtPreview)}).`
                         : undefined
                 }
                 size="sm"

@@ -119,7 +119,7 @@ class MembershipApprovalService
                 'membership_number' => $number,
                 'approved_at' => now(),
                 'probation_start_date' => $probationStart,
-                'probation_end_date' => $probationStart->copy()->addDays(MemberProfile::PROBATION_DAYS),
+                'probation_end_date' => $probationStart->copy()->addDays(MemberProfile::probationDays()),
                 'reviewed_by' => $admin->id,
                 'admin_notes' => $notes !== null && $notes !== '' ? $notes : $locked->admin_notes,
             ]);

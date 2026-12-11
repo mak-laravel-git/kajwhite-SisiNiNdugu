@@ -115,7 +115,7 @@ class MembershipEligibilityService
             'probationComplete' => $complete,
             'probationPercent' => $percent,
             'reapplicationEligibleAtPreview' => now()
-                ->addDays(MemberProfile::REAPPLICATION_WAIT_DAYS)
+                ->addDays(MemberProfile::reapplicationWaitDays())
                 ->toIso8601String(),
         ];
     }
@@ -221,7 +221,7 @@ class MembershipEligibilityService
             }
 
             $now = now();
-            $reapplyAfter = $now->copy()->addDays(MemberProfile::REAPPLICATION_WAIT_DAYS);
+            $reapplyAfter = $now->copy()->addDays(MemberProfile::reapplicationWaitDays());
 
             $locked->update([
                 'membership_status' => MembershipStatusEnum::REMOVED,

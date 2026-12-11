@@ -27,5 +27,8 @@ test('the client-side claim document constants match the server rules', function
 
     expect($extensions)->toBe($expected)
         ->and((int) $maxMb[1] * 1024)->toBe(5120)
-        ->and((int) $maxFiles[1])->toBe(5);
+        ->and((int) $maxFiles[1])->toBe(5)
+        ->and($ts)->toContain("value: 'death_certificate'")
+        ->and($ts)->toContain("value: 'deceased_id'")
+        ->and($ts)->toContain("value: 'relationship_proof'");
 });

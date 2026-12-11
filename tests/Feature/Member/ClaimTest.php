@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\ClaimDocumentSourceEnum;
 use App\Enums\ClaimStatusEnum;
 use App\Enums\RoleEnum;
 use App\Models\Claim;
 use App\Models\ClaimDocument;
+use App\Models\ClaimEvent;
 use App\Models\MemberProfile;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
@@ -21,6 +23,15 @@ beforeEach(function () {
     $this->member = $this->profile->user;
 });
 
+function claimEvidenceDocuments(array $overrides = []): array
+{
+    return array_merge([
+        'death_certificate' => UploadedFile::fake()->create('death-certificate.pdf', 200, 'application/pdf'),
+        'deceased_id' => UploadedFile::fake()->create('deceased-id.pdf', 200, 'application/pdf'),
+        'relationship_proof' => UploadedFile::fake()->create('relationship.pdf', 200, 'application/pdf'),
+    ], $overrides);
+}
+
 function claimPayload(array $overrides = []): array
 {
     return array_merge([
@@ -30,7 +41,7 @@ function claimPayload(array $overrides = []): array
         'description' => 'Passed away after a short illness.',
         'nextOfKinName' => 'Neema Juma',
         'nextOfKinContact' => '+255700111222',
-        'documents' => [UploadedFile::fake()->create('certificate.pdf', 200, 'application/pdf')],
+        'documents' => claimEvidenceDocuments(),
     ], $overrides);
 }
 
@@ -44,11 +55,15 @@ test('an eligible member files a claim with private evidence', function () {
         ->and($claim->status)->toBe(ClaimStatusEnum::SUBMITTED)
         ->and($claim->member_profile_id)->toBe($this->profile->id)
         ->and($claim->next_of_kin_phone)->toBe('+255700111222')
-        ->and($claim->documents)->toHaveCount(1)
+        ->and($claim->documents)->toHaveCount(3)
         ->and($claim->events)->toHaveCount(1);
 
     Storage::disk(ClaimDocument::DISK)->assertExists($claim->documents->first()->path);
-    expect($claim->documents->first()->path)->toStartWith("claims/{$claim->id}/");
+    expect($claim->documents->first()->path)->toStartWith("claims/{$claim->id}/")
+        ->and($claim->documents->map(fn ($document) => $document->type->value)->sort()->values()->all())
+        ->toBe(['death_certificate', 'deceased_id', 'relationship_proof'])
+        ->and($claim->documents->every(fn ($document) => $document->source === ClaimDocumentSourceEnum::Initial))->toBeTrue()
+        ->and($claim->documents->every(fn ($document) => $document->claim_event_id === null))->toBeTrue();
 });
 
 test('members who are not eligible cannot file', function (string $state) {
@@ -101,9 +116,13 @@ test('validation rejects bad input', function (array $overrides, string $field) 
     'self is not allowed for a member' => [['relationship' => 'self'], 'relationship'],
     'unknown relationship' => [['relationship' => 'cousin'], 'relationship'],
     'no documents' => [['documents' => []], 'documents'],
-    'bad file type' => [['documents' => [UploadedFile::fake()->create('evidence.exe', 10)]], 'documents.0'],
-    'file over 5 MB' => [['documents' => [UploadedFile::fake()->create('big.pdf', 5121, 'application/pdf')]], 'documents.0'],
-    'too many files' => [['documents' => array_map(fn ($i) => UploadedFile::fake()->create("f{$i}.pdf", 10, 'application/pdf'), range(1, 6))], 'documents'],
+    'missing death certificate' => [['documents' => claimEvidenceDocuments(['death_certificate' => null])], 'documents.death_certificate'],
+    'bad file type' => [['documents' => claimEvidenceDocuments([
+        'death_certificate' => UploadedFile::fake()->create('evidence.exe', 10),
+    ])], 'documents.death_certificate'],
+    'file over 5 MB' => [['documents' => claimEvidenceDocuments([
+        'death_certificate' => UploadedFile::fake()->create('big.pdf', 5121, 'application/pdf'),
+    ])], 'documents.death_certificate'],
     'missing description' => [['description' => ''], 'description'],
 ]);
 
@@ -157,16 +176,64 @@ test('documents download only for the owner', function () {
 
 test('a member answers an information request and the claim returns to review', function () {
     $claim = Claim::factory()->status(ClaimStatusEnum::ADDITIONAL_INFO_REQUIRED)->create(['member_profile_id' => $this->profile->id]);
+    ClaimDocument::factory()->create([
+        'claim_id' => $claim->id,
+        'source' => ClaimDocumentSourceEnum::Initial,
+        'uploaded_by' => $this->member->id,
+    ]);
 
     $this->actingAs($this->member)->post(route('member.claims.information', $claim), [
         'note' => 'Attached the burial permit.',
-        'documents' => [UploadedFile::fake()->create('permit.pdf', 100, 'application/pdf')],
+        'documents' => [
+            'relationship_proof' => UploadedFile::fake()->create('permit.pdf', 100, 'application/pdf'),
+        ],
     ])->assertSessionHasNoErrors();
 
     $claim->refresh();
+    $replyEvent = $claim->events()->where('event', ClaimEvent::EVENT_ADDITIONAL_INFORMATION)->latest('id')->first();
+    $replyDoc = $claim->documents()->where('source', ClaimDocumentSourceEnum::InformationReply)->first();
+
     expect($claim->status)->toBe(ClaimStatusEnum::UNDER_REVIEW)
-        ->and($claim->documents)->toHaveCount(1)
-        ->and($claim->events()->latest('id')->first()->note)->toBe('Attached the burial permit.');
+        ->and($claim->documents)->toHaveCount(2)
+        ->and($replyEvent?->note)->toBe('Attached the burial permit.')
+        ->and($replyDoc)->not->toBeNull()
+        ->and($replyDoc->claim_event_id)->toBe($replyEvent->id)
+        ->and($replyDoc->source)->toBe(ClaimDocumentSourceEnum::InformationReply);
+});
+
+test('admin claim show groups original and follow-up evidence batches', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleEnum::ADMIN->value);
+
+    $claim = Claim::factory()->status(ClaimStatusEnum::ADDITIONAL_INFO_REQUIRED)->create([
+        'member_profile_id' => $this->profile->id,
+    ]);
+    ClaimDocument::factory()->create([
+        'claim_id' => $claim->id,
+        'source' => ClaimDocumentSourceEnum::Initial,
+        'original_name' => 'death-certificate.pdf',
+        'uploaded_by' => $this->member->id,
+    ]);
+
+    $this->actingAs($this->member)->post(route('member.claims.information', $claim), [
+        'note' => 'Here is the clearer ID scan.',
+        'documents' => [
+            'deceased_id' => UploadedFile::fake()->create('id-scan.pdf', 100, 'application/pdf'),
+        ],
+    ])->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)
+        ->get(route('admin.claims.show', $claim->fresh()))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/claims/show')
+            ->has('claim.evidenceBatches', 2)
+            ->where('claim.evidenceBatches.0.key', 'initial')
+            ->where('claim.evidenceBatches.0.documents.0.name', 'death-certificate.pdf')
+            ->where('claim.evidenceBatches.1.label', 'Additional information')
+            ->where('claim.evidenceBatches.1.note', 'Here is the clearer ID scan.')
+            ->where('claim.evidenceBatches.1.documents.0.name', 'id-scan.pdf')
+            ->where('claim.evidenceBatches.1.documents.0.source', ClaimDocumentSourceEnum::InformationReply->value));
 });
 
 test('information cannot be added to a claim that did not ask for it', function () {

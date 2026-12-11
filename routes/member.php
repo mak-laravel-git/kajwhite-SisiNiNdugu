@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Member\CampaignController;
 use App\Http\Controllers\Member\ClaimController;
 use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\FamilyController;
@@ -25,7 +26,7 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
     ->name('member.')
     ->group(function () {
         Route::inertia('announcements', 'member/announcements/index')->name('announcements.index');
-        Route::inertia('campaigns', 'member/campaigns/index')->name('campaigns.index');
+        Route::get('campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
         Route::get('claims', [ClaimController::class, 'index'])->name('claims.index');
         Route::get('claims/create', [ClaimController::class, 'create'])->name('claims.create');
         Route::post('claims', [ClaimController::class, 'store'])->name('claims.store');
@@ -58,7 +59,7 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::inertia('testimonials', 'member/testimonials/index')->name('testimonials.index');
         Route::inertia('testimonials/create', 'member/testimonials/create')->name('testimonials.create');
         Route::get('announcements/{id}', PortalPageController::class)->defaults('component', 'member/announcements/show')->name('announcements.show');
-        Route::get('campaigns/{id}', PortalPageController::class)->defaults('component', 'member/campaigns/show')->name('campaigns.show');
+        Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
         Route::get('distributions/{id}', PortalPageController::class)->defaults('component', 'member/distributions/show')->name('distributions.show');
         Route::get('receipts/{id}', PortalPageController::class)->defaults('component', 'member/receipts/show')->name('receipts.show');
     });

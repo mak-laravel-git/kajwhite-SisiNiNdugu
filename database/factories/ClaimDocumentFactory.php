@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\ClaimDocumentSourceEnum;
+use App\Enums\ClaimDocumentTypeEnum;
 use App\Models\Claim;
 use App\Models\ClaimDocument;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -18,6 +20,9 @@ class ClaimDocumentFactory extends Factory
     {
         return [
             'claim_id' => Claim::factory(),
+            'type' => ClaimDocumentTypeEnum::DeathCertificate,
+            'source' => ClaimDocumentSourceEnum::Initial,
+            'claim_event_id' => null,
             'original_name' => 'death-certificate.pdf',
             'path' => 'claims/0/'.fake()->uuid().'.pdf',
             'mime_type' => 'application/pdf',

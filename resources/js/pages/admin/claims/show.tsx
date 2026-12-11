@@ -147,6 +147,16 @@ export default function AdminClaimDetailPage() {
                         <CardContent className="space-y-2 text-sm">
                             <Row label="Name">{claim.nextOfKinName}</Row>
                             <Row label="Contact">{claim.nextOfKinContact}</Row>
+                            {claim.nextOfKinMatch === false && (
+                                <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
+                                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+                                    <p>
+                                        Payee details differ from the member&apos;s
+                                        registered next of kin. Confirm before
+                                        approving.
+                                    </p>
+                                </div>
+                            )}
                             <p className="pt-1 text-xs text-ink/50">
                                 Funds go to the verified next of kin only.
                             </p>
@@ -160,6 +170,7 @@ export default function AdminClaimDetailPage() {
                         <CardContent>
                             <ClaimDocuments
                                 documents={claim.supportingDocuments}
+                                evidenceBatches={claim.evidenceBatches}
                                 urlFor={(id) =>
                                     documentRoute.url({
                                         claim: claimId,
@@ -168,8 +179,8 @@ export default function AdminClaimDetailPage() {
                                 }
                             />
                             <p className="mt-3 text-xs text-ink/50">
-                                Private evidence: only SNN reviewers and the
-                                member who filed the claim can open these.
+                                Private evidence: original files and each
+                                information-reply batch are listed separately.
                             </p>
                         </CardContent>
                     </Card>
@@ -259,15 +270,38 @@ export default function AdminClaimDetailPage() {
                             <CardHeader>
                                 <CardTitle>Next step</CardTitle>
                             </CardHeader>
-                            <CardContent>
+                            <CardContent className="space-y-3">
                                 <p className="text-xs text-ink/60">
-                                    This claim is approved. A support campaign
-                                    for the verified next of kin is created from
-                                    the Campaigns area.
+                                    This claim is approved. Create a support
+                                    campaign for the verified next of kin.
                                 </p>
+                                <ButtonLink
+                                    href={`/admin/campaigns/create?claim=${claim.id}`}
+                                    size="sm"
+                                >
+                                    Create campaign
+                                </ButtonLink>
                             </CardContent>
                         </Card>
                     )}
+
+                    {claim.status === 'campaign_created' &&
+                        claim.relatedCampaignId && (
+                            <Card className="border-l-4 border-l-success">
+                                <CardHeader>
+                                    <CardTitle>Campaign linked</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <ButtonLink
+                                        href={`/admin/campaigns/${claim.relatedCampaignId}`}
+                                        size="sm"
+                                        variant="outline"
+                                    >
+                                        View campaign
+                                    </ButtonLink>
+                                </CardContent>
+                            </Card>
+                        )}
 
                     {action && (
                         <Card>

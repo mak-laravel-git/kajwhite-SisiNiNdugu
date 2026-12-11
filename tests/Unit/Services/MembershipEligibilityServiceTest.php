@@ -110,7 +110,7 @@ test('remove only allows probationary eligible or overdue and sets reapply wait'
     expect($profile->membership_status)->toBe(MembershipStatusEnum::REMOVED)
         ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::NOT_ELIGIBLE)
         ->and($profile->reapplication_eligible_at->isSameDay(
-            $profile->removed_at->copy()->addDays(MemberProfile::REAPPLICATION_WAIT_DAYS)
+            $profile->removed_at->copy()->addDays(MemberProfile::reapplicationWaitDays())
         ))->toBeTrue()
         ->and($this->service->remove($profile, $this->admin, 'again'))->toBeFalse()
         ->and(MembershipEvent::where('type', 'removed')->count())->toBe(1);

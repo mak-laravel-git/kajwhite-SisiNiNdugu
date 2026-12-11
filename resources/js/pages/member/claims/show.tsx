@@ -6,7 +6,11 @@ import {
     information,
 } from '@/actions/App/Http/Controllers/Member/ClaimController';
 import { ClaimDocuments } from '@/components/claims/claim-documents';
-import { ClaimEvidenceField } from '@/components/claims/claim-evidence-field';
+import {
+    ClaimEvidenceField,
+    emptyClaimEvidenceFiles,
+    type ClaimEvidenceFiles,
+} from '@/components/claims/claim-evidence-field';
 import { ClaimTimeline } from '@/components/claims/claim-timeline';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button } from '@/components/snn/button';
@@ -41,9 +45,9 @@ function Row({
 
 export default function ClaimDetailPage() {
     const { claim, canAddInformation } = usePage<Props>().props;
-    const form = useForm<{ note: string; documents: File[] }>({
+    const form = useForm<{ note: string; documents: ClaimEvidenceFiles }>({
         note: '',
-        documents: [],
+        documents: emptyClaimEvidenceFiles(),
     });
     const errors = form.errors as Record<string, string | undefined>;
 
@@ -176,6 +180,7 @@ export default function ClaimDetailPage() {
                         <CardContent>
                             <ClaimDocuments
                                 documents={claim.supportingDocuments}
+                                evidenceBatches={claim.evidenceBatches}
                                 urlFor={(id) =>
                                     documentRoute.url({
                                         claim: Number(claim.id),

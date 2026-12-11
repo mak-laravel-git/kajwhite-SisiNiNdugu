@@ -32,7 +32,7 @@ class MemberProfileFactory extends Factory
             'applied_at' => now()->subDays(63),
             'approved_at' => now()->subDays(60),
             'probation_start_date' => now()->subDays(60),
-            'probation_end_date' => now()->subDays(60)->addDays(MemberProfile::PROBATION_DAYS),
+            'probation_end_date' => now()->subDays(60)->addDays(MemberProfile::probationDays()),
         ]);
     }
 
@@ -62,7 +62,7 @@ class MemberProfileFactory extends Factory
             'membership_number' => fake()->unique()->numberBetween(1000, 99999),
             'removed_at' => $removedAt,
             'removal_reason' => 'Missed a required campaign contribution.',
-            'reapplication_eligible_at' => $removedAt->copy()->addDays(MemberProfile::REAPPLICATION_WAIT_DAYS),
+            'reapplication_eligible_at' => $removedAt->copy()->addDays(MemberProfile::reapplicationWaitDays()),
         ]);
     }
 
@@ -74,10 +74,11 @@ class MemberProfileFactory extends Factory
         return $this->state(fn (): array => [
             'membership_status' => MembershipStatusEnum::APPROVED,
             'eligibility_status' => $eligibility,
+            'membership_number' => fake()->unique()->numberBetween(1000, 99999),
             'applied_at' => now()->subDays($daysAgo + 3),
             'approved_at' => now()->subDays($daysAgo),
             'probation_start_date' => now()->subDays($daysAgo),
-            'probation_end_date' => now()->subDays($daysAgo)->addDays(MemberProfile::PROBATION_DAYS),
+            'probation_end_date' => now()->subDays($daysAgo)->addDays(MemberProfile::probationDays()),
         ]);
     }
 

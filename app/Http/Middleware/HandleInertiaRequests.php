@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\MembershipStatusEnum;
+use App\Models\MemberProfile;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -48,6 +49,11 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'snnPolicy' => [
+                'probationDays' => MemberProfile::probationDays(),
+                'reapplicationWaitDays' => MemberProfile::reapplicationWaitDays(),
+                'campaignDeadlineDays' => max(1, (int) config('snn.campaign_deadline_days', 7)),
+            ],
             'auth' => [
                 'user' => $user ? array_merge($user->toArray(), [
                     'roles' => $user->getRoleNames(),

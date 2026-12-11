@@ -40,11 +40,22 @@ type Props = {
     nextMembershipNumber: number;
     joiningFee: JoiningFeeProp;
     canApprove: boolean;
+    snnPolicy?: {
+        probationDays: number;
+        reapplicationWaitDays: number;
+        campaignDeadlineDays: number;
+    };
 };
 
 export default function ApplicationDetailPage() {
-    const { member, nextMembershipNumber, joiningFee, canApprove } =
-        usePage<Props>().props;
+    const {
+        member,
+        nextMembershipNumber,
+        joiningFee,
+        canApprove,
+        snnPolicy,
+    } = usePage<Props>().props;
+    const probationDays = snnPolicy?.probationDays ?? 90;
     const [action, setAction] = useState<
         'approve' | 'reject' | 'request' | 'reject-fee' | null
     >(null);
@@ -404,9 +415,9 @@ export default function ApplicationDetailPage() {
                                 {action === 'approve' && (
                                     <div className="rounded-md border border-success/20 bg-success-soft p-3 text-xs text-success">
                                         Approving will assign membership number
-                                        #{nextMembershipNumber} and start the
-                                        90-day probation from the verified
-                                        payment date.
+                                        #{nextMembershipNumber} and start the{' '}
+                                        {probationDays}-day probation from the
+                                        verified payment date.
                                     </div>
                                 )}
                                 <Textarea

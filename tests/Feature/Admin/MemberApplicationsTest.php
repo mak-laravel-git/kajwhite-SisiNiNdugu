@@ -138,7 +138,7 @@ test('approval starts probation on the verified joining fee payment date', funct
         ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::PROBATIONARY)
         ->and($profile->probation_start_date->toDateString())->toBe($paidAt)
         ->and($profile->probation_end_date->toDateString())->toBe(
-            now()->subDays(17)->addDays(MemberProfile::PROBATION_DAYS)->toDateString()
+            now()->subDays(17)->addDays(MemberProfile::probationDays())->toDateString()
         );
 });
 

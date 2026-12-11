@@ -206,7 +206,7 @@ test('remove sets removal fields, reapply date and writes an event', function ()
         ->and($profile->removed_at)->not->toBeNull()
         ->and($profile->removal_reason)->toBe('Missed a required campaign contribution.')
         ->and($profile->reapplication_eligible_at->isSameDay(
-            $profile->removed_at->copy()->addDays(MemberProfile::REAPPLICATION_WAIT_DAYS)
+            $profile->removed_at->copy()->addDays(MemberProfile::reapplicationWaitDays())
         ))->toBeTrue()
         ->and(MembershipEvent::where('type', 'removed')->count())->toBe(1)
         ->and(MembershipEvent::first()->reapply_after->equalTo($profile->reapplication_eligible_at))->toBeTrue()

@@ -1,5 +1,4 @@
-import { Archive } from 'lucide-react';
-import React, { useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
@@ -8,79 +7,55 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
-import { ConfirmDialog } from '@/components/snn/modal';
-import { useParams } from '@/components/snn/navigation';
 import { AdminPage } from '@/components/snn/page';
-import { Progress } from '@/components/snn/progress';
-import { Table, TableRow, TableCell } from '@/components/snn/table';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import {
-    formatDate,
-    formatCurrency,
-    campaignStatusLabel,
-    contributionStatusLabel,
-    generateId,
-} from '@/lib/utils';
+import { Table, TableCell, TableRow } from '@/components/snn/table';
+import { formatCurrency, formatDate } from '@/lib/utils';
 
-export default function AdminCampaignDetailPage() {
-    const params = useParams();
+type Campaign = {
+    id: string;
+    claimId: string | null;
+    title: string;
+    deceasedName: string;
+    publicDescription: string;
+    privateNotes: string | null;
+    amountPerMemberCents: number;
+    dateOfLoss: string | null;
+    announcementAt: string | null;
+    dueAt: string | null;
+    expectedContributors: number;
+    collectionMethod: string;
+    authorizedDestination: string | null;
+    visibility: string;
+    status: string;
+};
 
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const campaign = data.campaigns.find((c) => c.id === params.id);
-    const [closeOpen, setCloseOpen] = useState(false);
+type Obligation = {
+    id: string;
+    memberName: string;
+    membershipNumber: number | null;
+    amountDueCents: number;
+    status: string;
+};
 
-    if (!campaign) {
-        return (
-            <AdminPage title="Campaign not found">
-                <Card>
-                    <CardContent className="py-10 text-center">
-                        <ButtonLink href="/admin/campaigns" variant="outline">
-                            Back to Campaigns
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </AdminPage>
-        );
-    }
+type Props = {
+    campaign: Campaign;
+    obligations: Obligation[];
+};
 
-    const contributions = data.contributions
-        .filter((c) => c.campaignId === campaign.id)
-        .map((c) => ({
-            ...c,
-            member: data.members.find((m) => m.id === c.memberId),
-        }));
-    const paidCount = contributions.filter((c) => c.status === 'paid').length;
-    const collected = paidCount * campaign.requiredAmount;
-    const expected = campaign.expectedContributors * campaign.requiredAmount;
-    const pct = expected > 0 ? Math.round((collected / expected) * 100) : 0;
-    const adminFee = paidCount * data.settings.administrativeFeePerContribution;
+const STATUS_LABELS: Record<string, string> = {
+    draft: 'Draft',
+    published: 'Published',
+    closed: 'Closed',
+    archived: 'Archived',
+    unpaid: 'Unpaid',
+    submitted: 'Submitted',
+    paid: 'Paid',
+    rejected: 'Rejected',
+    overdue: 'Overdue',
+};
 
-    const handleClose = () => {
-        dispatch({
-            type: 'UPDATE_CAMPAIGN',
-            campaign: { ...campaign, status: 'completed' },
-        });
-        dispatch({
-            type: 'ADD_ADMIN_ACTIVITY',
-            activity: {
-                id: generateId('aa'),
-                adminId: user!.id,
-                adminName: user!.name,
-                action: 'Closed campaign',
-                target: campaign.title,
-                timestamp: new Date().toISOString(),
-            },
-        });
-        toast.success(
-            'Campaign closed',
-            'Campaign status updated to completed.',
-        );
-        setCloseOpen(false);
-    };
+export default function AdminCampaignShowPage() {
+    const { campaign, obligations } = usePage<Props>().props;
 
     return (
         <AdminPage
@@ -89,231 +64,149 @@ export default function AdminCampaignDetailPage() {
             breadcrumbs={[
                 { label: 'Dashboard', href: '/admin/dashboard' },
                 { label: 'Campaigns', href: '/admin/campaigns' },
-                { label: 'Details' },
+                { label: campaign.title },
             ]}
             actions={
-                <>
-                    <ButtonLink
-                        href={`/admin/campaigns/${campaign.id}/edit`}
-                        variant="outline"
-                        size="sm"
-                    >
-                        Edit
-                    </ButtonLink>
-                    {campaign.status === 'active' && (
+                <div className="flex gap-2">
+                    {campaign.status === 'draft' && (
                         <Button
-                            variant="outline"
                             size="sm"
-                            onClick={() => setCloseOpen(true)}
-                            leftIcon={<Archive className="h-4 w-4" />}
+                            onClick={() =>
+                                router.post(
+                                    `/admin/campaigns/${campaign.id}/publish`,
+                                )
+                            }
                         >
-                            Close Campaign
+                            Publish
                         </Button>
                     )}
-                </>
+                    {campaign.status === 'published' && (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                                router.post(
+                                    `/admin/campaigns/${campaign.id}/close`,
+                                )
+                            }
+                        >
+                            Close
+                        </Button>
+                    )}
+                    {campaign.claimId && (
+                        <ButtonLink
+                            href={`/admin/claims/${campaign.claimId}`}
+                            size="sm"
+                            variant="ghost"
+                        >
+                            View claim
+                        </ButtonLink>
+                    )}
+                </div>
             }
         >
             <div className="grid gap-6 lg:grid-cols-3">
-                <div className="space-y-6 lg:col-span-2">
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between">
-                            <CardTitle>Campaign Overview</CardTitle>
-                            <StatusBadge
-                                status={campaign.status}
-                                labelMap={campaignStatusLabel}
-                            />
-                        </CardHeader>
-                        <CardContent className="space-y-3 text-sm">
-                            <p className="leading-relaxed text-ink/80">
-                                {campaign.publicDescription}
+                <Card className="lg:col-span-2">
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <CardTitle>Campaign</CardTitle>
+                        <StatusBadge
+                            status={campaign.status}
+                            labelMap={STATUS_LABELS}
+                        />
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm">
+                        <p className="whitespace-pre-line text-ink/80">
+                            {campaign.publicDescription}
+                        </p>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <p>
+                                <span className="text-ink/60">Amount:</span>{' '}
+                                {formatCurrency(
+                                    campaign.amountPerMemberCents / 100,
+                                )}
                             </p>
-                            {campaign.adminNotes && (
-                                <div className="border-t border-sage/70 pt-3">
-                                    <p className="mb-1 text-xs text-ink/50">
-                                        Admin Notes
-                                    </p>
-                                    <p className="text-xs text-ink/70">
-                                        {campaign.adminNotes}
-                                    </p>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Member Contributions</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <Table
-                                headers={[
-                                    'Member',
-                                    'Amount',
-                                    'Status',
-                                    'Submitted',
-                                    'Verified',
-                                    '',
-                                ]}
-                            >
-                                {contributions.slice(0, 20).map((c) => (
-                                    <TableRow key={c.id}>
-                                        <TableCell className="text-sm">
-                                            {c.member && (
-                                                <ButtonLink
-                                                    href={`/admin/members/${c.member.id}`}
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="h-auto p-0"
-                                                >
-                                                    {c.member.fullName}
-                                                </ButtonLink>
-                                            )}
-                                        </TableCell>
-                                        <TableCell>
-                                            {formatCurrency(c.requiredAmount)}
-                                        </TableCell>
-                                        <TableCell>
-                                            <StatusBadge
-                                                status={c.status}
-                                                labelMap={
-                                                    contributionStatusLabel
-                                                }
-                                            />
-                                        </TableCell>
-                                        <TableCell className="text-xs text-ink/60">
-                                            {formatDate(c.submittedAt)}
-                                        </TableCell>
-                                        <TableCell className="text-xs text-ink/60">
-                                            {formatDate(c.verifiedAt)}
-                                        </TableCell>
-                                        <TableCell>
-                                            {c.status ===
-                                                'submitted_for_verification' && (
-                                                <ButtonLink
-                                                    href={`/admin/payment-verification/${c.id}`}
-                                                    size="sm"
-                                                    variant="outline"
-                                                >
-                                                    Verify
-                                                </ButtonLink>
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </Table>
-                            {contributions.length > 20 && (
-                                <p className="mt-3 text-center text-xs text-ink/50">
-                                    Showing 20 of {contributions.length}{' '}
-                                    contributions
-                                </p>
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
-
-                <div className="space-y-4">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Collection Summary</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-3 text-sm">
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Collected</span>
-                                <span className="font-bold text-brand">
-                                    {formatCurrency(collected)}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Expected</span>
-                                <span className="font-medium">
-                                    {formatCurrency(expected)}
-                                </span>
-                            </div>
-                            <Progress value={pct} showLabel />
-                            <div className="grid grid-cols-2 gap-2 border-t border-sage/70 pt-3 text-xs">
-                                <div>
-                                    <p className="text-ink/50">Paid</p>
-                                    <p className="font-semibold text-success">
-                                        {paidCount}
-                                    </p>
-                                </div>
-                                <div>
-                                    <p className="text-ink/50">Total</p>
-                                    <p className="font-semibold">
-                                        {campaign.expectedContributors}
-                                    </p>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Details</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-2 text-sm">
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Announced</span>
-                                <span className="font-medium">
-                                    {formatDate(campaign.announcementDate)}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Deadline</span>
-                                <span className="font-medium">
-                                    {formatDate(campaign.deadline)}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Required</span>
-                                <span className="font-medium">
-                                    {formatCurrency(campaign.requiredAmount)}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Visibility</span>
-                                <span className="font-medium capitalize">
-                                    {campaign.visibility.replace('_', ' ')}
-                                </span>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="bg-sage/40">
-                        <CardContent className="space-y-2 text-sm">
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">
-                                    Admin Fee ($1 × paid)
-                                </span>
-                                <span className="font-medium">
-                                    {formatCurrency(adminFee)}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">
-                                    Net for Distribution
-                                </span>
-                                <span className="font-bold text-brand">
-                                    {formatCurrency(collected - adminFee)}
-                                </span>
-                            </div>
-                            <p className="mt-2 text-[10px] text-ink/50">
-                                Admin fee is paid by the recipient, not
-                                contributors.
+                            <p>
+                                <span className="text-ink/60">Deadline:</span>{' '}
+                                {formatDate(campaign.dueAt)}
                             </p>
-                        </CardContent>
-                    </Card>
-                </div>
+                            <p>
+                                <span className="text-ink/60">
+                                    Date of loss:
+                                </span>{' '}
+                                {formatDate(campaign.dateOfLoss)}
+                            </p>
+                            <p>
+                                <span className="text-ink/60">
+                                    Contributors:
+                                </span>{' '}
+                                {campaign.expectedContributors}
+                            </p>
+                            <p>
+                                <span className="text-ink/60">
+                                    Collection:
+                                </span>{' '}
+                                {campaign.collectionMethod}
+                            </p>
+                            <p>
+                                <span className="text-ink/60">
+                                    Visibility:
+                                </span>{' '}
+                                {campaign.visibility}
+                            </p>
+                        </div>
+                        {campaign.privateNotes && (
+                            <p className="rounded-md bg-sage/40 p-3 text-xs">
+                                Private notes: {campaign.privateNotes}
+                            </p>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Obligations</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-sm text-ink/70">
+                            {obligations.length} member obligation
+                            {obligations.length === 1 ? '' : 's'}
+                        </p>
+                    </CardContent>
+                </Card>
             </div>
 
-            <ConfirmDialog
-                open={closeOpen}
-                onClose={() => setCloseOpen(false)}
-                onConfirm={handleClose}
-                title="Close this campaign?"
-                description="Closing will mark this campaign as completed. This action can be reversed by editing the campaign."
-                confirmLabel="Close Campaign"
-            />
+            {obligations.length > 0 && (
+                <Card className="mt-6">
+                    <CardHeader>
+                        <CardTitle>Member obligations</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Table
+                            headers={['Member', '#', 'Amount', 'Status']}
+                        >
+                            {obligations.map((o) => (
+                                <TableRow key={o.id}>
+                                    <TableCell className="text-sm font-medium">
+                                        {o.memberName}
+                                    </TableCell>
+                                    <TableCell className="text-xs text-ink/60">
+                                        {o.membershipNumber ?? '—'}
+                                    </TableCell>
+                                    <TableCell>
+                                        {formatCurrency(o.amountDueCents / 100)}
+                                    </TableCell>
+                                    <TableCell>
+                                        <StatusBadge
+                                            status={o.status}
+                                            labelMap={STATUS_LABELS}
+                                        />
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </Table>
+                    </CardContent>
+                </Card>
+            )}
         </AdminPage>
     );
 }

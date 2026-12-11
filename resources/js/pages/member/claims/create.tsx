@@ -2,7 +2,11 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import { Info, Lock, Send } from 'lucide-react';
 import React from 'react';
 import { store } from '@/actions/App/Http/Controllers/Member/ClaimController';
-import { ClaimEvidenceField } from '@/components/claims/claim-evidence-field';
+import {
+    ClaimEvidenceField,
+    emptyClaimEvidenceFiles,
+    type ClaimEvidenceFiles,
+} from '@/components/claims/claim-evidence-field';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -28,7 +32,7 @@ type ClaimForm = {
     description: string;
     nextOfKinName: string;
     nextOfKinContact: string;
-    documents: File[];
+    documents: ClaimEvidenceFiles;
 };
 
 export default function CreateClaimPage() {
@@ -41,7 +45,7 @@ export default function CreateClaimPage() {
         description: '',
         nextOfKinName: nextOfKin.name,
         nextOfKinContact: nextOfKin.contactNumber,
-        documents: [],
+        documents: emptyClaimEvidenceFiles(),
     });
     const errors = form.errors as Record<string, string | undefined>;
     const today = new Date().toISOString().slice(0, 10);

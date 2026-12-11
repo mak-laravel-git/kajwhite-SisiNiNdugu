@@ -25,11 +25,23 @@ class MemberProfile extends Model
     /** @use HasFactory<MemberProfileFactory> */
     use HasFactory;
 
-    /** Length of the probationary period (master context: 90 days from payment). */
-    public const PROBATION_DAYS = 90;
+    /**
+     * Length of the probationary period from joining-fee payment date.
+     * Override with SNN_PROBATION_DAYS (default 90).
+     */
+    public static function probationDays(): int
+    {
+        return max(1, (int) config('snn.probation_days', 90));
+    }
 
-    /** Wait after removal before reapplying (master context: 90 days). */
-    public const REAPPLICATION_WAIT_DAYS = 90;
+    /**
+     * Wait after removal before reapplying.
+     * Override with SNN_REAPPLICATION_WAIT_DAYS (default 90).
+     */
+    public static function reapplicationWaitDays(): int
+    {
+        return max(1, (int) config('snn.reapplication_wait_days', 90));
+    }
 
     /**
      * @return BelongsTo<User, $this>

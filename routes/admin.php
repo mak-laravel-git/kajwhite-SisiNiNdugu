@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ApplicationController;
+use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\ClaimController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\JoiningFeeController;
@@ -30,8 +31,11 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('applications/{application}/verify-fee', [ApplicationController::class, 'verifyJoiningFee'])->name('applications.verify-fee');
         Route::post('applications/{application}/reject-fee', [ApplicationController::class, 'rejectJoiningFee'])->name('applications.reject-fee');
         Route::get('applications/{application}/joining-fee-proof/{submission}', [ApplicationController::class, 'joiningFeeProof'])->name('applications.joining-fee-proof');
-        Route::inertia('campaigns', 'admin/campaigns/index')->name('campaigns.index');
-        Route::inertia('campaigns/create', 'admin/campaigns/create')->name('campaigns.create');
+        Route::get('campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
+        Route::get('campaigns/create', [CampaignController::class, 'create'])->name('campaigns.create');
+        Route::post('campaigns', [CampaignController::class, 'store'])->name('campaigns.store');
+        Route::post('campaigns/{campaign}/publish', [CampaignController::class, 'publish'])->name('campaigns.publish');
+        Route::post('campaigns/{campaign}/close', [CampaignController::class, 'close'])->name('campaigns.close');
         Route::get('claims', [ClaimController::class, 'index'])->name('claims.index');
         Route::get('claims/create', [ClaimController::class, 'create'])->name('claims.create');
         Route::post('claims', [ClaimController::class, 'store'])->name('claims.store');
@@ -92,9 +96,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('applications/{application}/approve', [ApplicationController::class, 'approve'])->name('applications.approve');
         Route::post('applications/{application}/reject', [ApplicationController::class, 'reject'])->name('applications.reject');
         Route::post('applications/{application}/request-info', [ApplicationController::class, 'requestInfo'])->name('applications.request-info');
-        Route::get('campaigns/{id}', PortalPageController::class)->defaults('component', 'admin/campaigns/show')->name('campaigns.show');
-        Route::get('campaigns/{id}/contributions', PortalPageController::class)->defaults('component', 'admin/campaigns/contributions')->name('campaigns.contributions');
-        Route::get('campaigns/{id}/edit', PortalPageController::class)->defaults('component', 'admin/campaigns/edit')->name('campaigns.edit');
+        Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
+        Route::inertia('campaigns/{campaign}/contributions', 'admin/campaigns/contributions')->name('campaigns.contributions');
+        Route::inertia('campaigns/{campaign}/edit', 'admin/campaigns/edit')->name('campaigns.edit');
         Route::get('contact-messages/{id}', PortalPageController::class)->defaults('component', 'admin/contact-messages/show')->name('contact-messages.show');
         Route::get('contributions/{id}', PortalPageController::class)->defaults('component', 'admin/contributions/show')->name('contributions.show');
         Route::get('distributions/{id}', PortalPageController::class)->defaults('component', 'admin/distributions/show')->name('distributions.show');

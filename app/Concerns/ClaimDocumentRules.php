@@ -2,6 +2,8 @@
 
 namespace App\Concerns;
 
+use App\Enums\ClaimDocumentTypeEnum;
+
 /**
  * Single source of truth for bereavement-claim evidence uploads. The limits
  * are mirrored client-side in resources/js/lib/uploads.ts (a Pest test keeps
@@ -17,14 +19,25 @@ trait ClaimDocumentRules
     public const DOCUMENT_MAX_FILES = 5;
 
     /**
-     * @return array<string, array<int, string>>
+     * Typed evidence slots: documents[death_certificate], etc.
+     *
+     * @return array<string, array<int, mixed>>
      */
     protected function documentRules(bool $required): array
     {
-        return [
-            'documents' => [$required ? 'required' : 'nullable', 'array', 'max:'.self::DOCUMENT_MAX_FILES],
-            'documents.*' => ['file', 'mimes:'.implode(',', self::DOCUMENT_MIMES), 'max:'.self::DOCUMENT_MAX_KB],
+        $fileRule = ['file', 'mimes:'.implode(',', self::DOCUMENT_MIMES), 'max:'.self::DOCUMENT_MAX_KB];
+        $rules = [
+            'documents' => [$required ? 'required' : 'nullable', 'array'],
         ];
+
+        foreach (ClaimDocumentTypeEnum::cases() as $type) {
+            $rules["documents.{$type->value}"] = [
+                $required ? 'required' : 'nullable',
+                ...$fileRule,
+            ];
+        }
+
+        return $rules;
     }
 
     /**
@@ -33,14 +46,19 @@ trait ClaimDocumentRules
     protected function documentMessages(): array
     {
         $types = 'a PDF, JPG, PNG or WEBP file';
-
-        return [
-            'documents.required' => 'Attach at least one supporting document.',
-            'documents.max' => 'You can upload at most '.self::DOCUMENT_MAX_FILES.' documents at a time.',
-            'documents.*.file' => 'Each document must be '.$types.'.',
-            'documents.*.mimes' => 'Each document must be '.$types.'.',
-            'documents.*.max' => 'Each document must be '.(self::DOCUMENT_MAX_KB / 1024).' MB or smaller.',
-            'documents.*.uploaded' => 'A document could not be uploaded. Please try a smaller file.',
+        $messages = [
+            'documents.required' => 'Attach the required claim evidence documents.',
         ];
+
+        foreach (ClaimDocumentTypeEnum::cases() as $type) {
+            $key = "documents.{$type->value}";
+            $messages["{$key}.required"] = "Upload the {$type->label()}.";
+            $messages["{$key}.file"] = "The {$type->label()} must be {$types}.";
+            $messages["{$key}.mimes"] = "The {$type->label()} must be {$types}.";
+            $messages["{$key}.max"] = "The {$type->label()} must be ".(self::DOCUMENT_MAX_KB / 1024).' MB or smaller.';
+            $messages["{$key}.uploaded"] = "The {$type->label()} could not be uploaded. Please try a smaller file.";
+        }
+
+        return $messages;
     }
 }

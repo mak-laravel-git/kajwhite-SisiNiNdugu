@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import {
     Wallet,
     AlertCircle,
@@ -27,6 +28,7 @@ import { Progress } from '@/components/snn/progress';
 import { StatCard } from '@/components/snn/stat-card';
 import { useAuth } from '@/lib/auth';
 import { useStore } from '@/lib/store';
+import type { Member } from '@/lib/types';
 import {
     formatDate,
     formatCurrency,
@@ -46,9 +48,15 @@ export default function MemberDashboardPage() {
 function DashboardContent() {
     const { user } = useAuth();
     const { data } = useStore();
-    const member = user?.memberId
+    const { isApprovedMember, application } = usePage<{
+        isApprovedMember?: boolean;
+        application?: Member | null;
+    }>().props;
+    const isApplicant = !isApprovedMember;
+    const fixtureMember = user?.memberId
         ? data.members.find((m) => m.id === user.memberId)
         : null;
+    const member = application ?? fixtureMember;
 
     if (!member) {
         return null;
@@ -129,41 +137,43 @@ function DashboardContent() {
 
             <StatusBanner member={member} />
 
-            <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <StatCard
-                    label="Total Contributions"
-                    value={formatCurrency(totalPaid)}
-                    icon={Wallet}
-                    accent="success"
-                />
-                <StatCard
-                    label="Outstanding"
-                    value={outstanding.length.toString()}
-                    icon={AlertCircle}
-                    accent={outstanding.length > 0 ? 'warning' : 'brand'}
-                    hint={
-                        overdue.length > 0
-                            ? `${overdue.length} overdue`
-                            : 'All current'
-                    }
-                />
-                <StatCard
-                    label="Active Campaigns"
-                    value={activeCampaigns.length.toString()}
-                    icon={Megaphone}
-                    accent="info"
-                />
-                <StatCard
-                    label="Membership"
-                    value={
-                        member.membershipNumber
-                            ? `#${member.membershipNumber}`
-                            : 'Pending'
-                    }
-                    icon={BadgeCheck}
-                    accent="brand"
-                />
-            </div>
+            {!isApplicant && (
+                <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+                    <StatCard
+                        label="Total Contributions"
+                        value={formatCurrency(totalPaid)}
+                        icon={Wallet}
+                        accent="success"
+                    />
+                    <StatCard
+                        label="Outstanding"
+                        value={outstanding.length.toString()}
+                        icon={AlertCircle}
+                        accent={outstanding.length > 0 ? 'warning' : 'brand'}
+                        hint={
+                            overdue.length > 0
+                                ? `${overdue.length} overdue`
+                                : 'All current'
+                        }
+                    />
+                    <StatCard
+                        label="Active Campaigns"
+                        value={activeCampaigns.length.toString()}
+                        icon={Megaphone}
+                        accent="info"
+                    />
+                    <StatCard
+                        label="Membership"
+                        value={
+                            member.membershipNumber
+                                ? `#${member.membershipNumber}`
+                                : 'Pending'
+                        }
+                        icon={BadgeCheck}
+                        accent="brand"
+                    />
+                </div>
+            )}
 
             {member.status === 'probationary' && (
                 <Card className="mb-6 border-l-4 border-l-info">
@@ -218,186 +228,269 @@ function DashboardContent() {
                 </Card>
             )}
 
-            <div className="grid gap-6 lg:grid-cols-3">
-                <Card className="lg:col-span-2">
-                    <CardHeader className="flex flex-row items-center justify-between">
-                        <div>
-                            <CardTitle>Active Bereavement Campaigns</CardTitle>
+            {isApplicant ? (
+                <div className="mt-6 grid gap-6 lg:grid-cols-3">
+                    <Card className="lg:col-span-2">
+                        <CardHeader>
+                            <CardTitle>Next steps</CardTitle>
                             <CardDescription>
-                                Campaigns requiring your attention
+                                Complete your joining fee and wait for approval.
+                                Membership benefits unlock after administrators
+                                approve your application.
                             </CardDescription>
-                        </div>
-                        <ButtonLink
-                            href="/member/campaigns"
-                            variant="ghost"
-                            size="sm"
-                            rightIcon={<ArrowRight className="h-4 w-4" />}
-                        >
-                            View All
-                        </ButtonLink>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                        {activeCampaigns.length === 0 ? (
-                            <p className="py-6 text-center text-sm text-ink/50">
-                                No active campaigns at this time.
-                            </p>
-                        ) : (
-                            activeCampaigns.map((c) => {
-                                const myContribution =
-                                    memberActiveContributions.find(
-                                        (mc) => mc.campaignId === c.id,
-                                    );
-                                const daysLeft = daysUntil(c.deadline);
-
-                                return (
-                                    <div
-                                        key={c.id}
-                                        className="flex items-center justify-between rounded-md border border-sage/70 p-3 transition-colors hover:bg-ivory/50"
-                                    >
-                                        <div className="min-w-0 flex-1">
-                                            <Link
-                                                href={`/member/campaigns/${c.id}`}
-                                                className="block truncate text-sm font-medium text-brand hover:underline"
-                                            >
-                                                {c.title}
-                                            </Link>
-                                            <div className="mt-1 flex items-center gap-3 text-xs text-ink/60">
-                                                <span className="flex items-center gap-1">
-                                                    <CalendarClock className="h-3 w-3" />
-                                                    {daysLeft > 0
-                                                        ? `${daysLeft} days left`
-                                                        : 'Overdue'}
-                                                </span>
-                                                <span className="flex items-center gap-1">
-                                                    <DollarSign className="h-3 w-3" />
-                                                    {formatCurrency(
-                                                        c.requiredAmount,
-                                                    )}
-                                                </span>
-                                            </div>
-                                        </div>
-                                        {myContribution && (
-                                            <StatusBadge
-                                                status={myContribution.status}
-                                                labelMap={
-                                                    contributionStatusLabel
-                                                }
-                                            />
-                                        )}
-                                    </div>
-                                );
-                            })
-                        )}
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between">
-                        <CardTitle>Recent Notifications</CardTitle>
-                        <ButtonLink
-                            href="/member/notifications"
-                            variant="ghost"
-                            size="sm"
-                        >
-                            View All
-                        </ButtonLink>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                        {myNotifications.length === 0 ? (
-                            <p className="py-4 text-center text-sm text-ink/50">
-                                No notifications.
-                            </p>
-                        ) : (
-                            myNotifications.map((n) => (
-                                <div
-                                    key={n.id}
-                                    className={`rounded-md p-2.5 text-sm ${n.read ? 'bg-ivory/50' : 'bg-sage/40'}`}
-                                >
-                                    <p className="text-xs font-medium text-brand">
-                                        {n.title}
-                                    </p>
-                                    <p className="mt-0.5 line-clamp-2 text-xs text-ink/70">
-                                        {n.message}
-                                    </p>
-                                    <p className="mt-1 text-[10px] text-ink/40">
-                                        {formatDate(n.createdAt)}
-                                    </p>
-                                </div>
-                            ))
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
-
-            <div className="mt-6 grid gap-6 lg:grid-cols-3">
-                <Card className="lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle>Recent Announcements</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                        {recentAnnouncements.map((a) => (
-                            <Link
-                                key={a.id}
-                                href={`/member/announcements/${a.id}`}
-                                className="flex items-center gap-3 rounded-md p-3 transition-colors hover:bg-ivory/50"
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                            <ButtonLink
+                                href="/member/joining-fee"
+                                className="w-full justify-start"
+                                leftIcon={<DollarSign className="h-4 w-4" />}
                             >
-                                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-sage font-semibold text-brand">
-                                    {a.deceasedName.charAt(0)}
+                                Pay / confirm joining fee
+                            </ButtonLink>
+                            <ButtonLink
+                                href="/member/membership"
+                                variant="outline"
+                                className="w-full justify-start"
+                                leftIcon={<BadgeCheck className="h-4 w-4" />}
+                            >
+                                View application status
+                            </ButtonLink>
+                            <ButtonLink
+                                href="/member/profile"
+                                variant="outline"
+                                className="w-full justify-start"
+                                leftIcon={<BadgeCheck className="h-4 w-4" />}
+                            >
+                                Review profile
+                            </ButtonLink>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <CardTitle>Recent Notifications</CardTitle>
+                            <ButtonLink
+                                href="/member/notifications"
+                                variant="ghost"
+                                size="sm"
+                            >
+                                View All
+                            </ButtonLink>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                            {myNotifications.length === 0 ? (
+                                <p className="py-4 text-center text-sm text-ink/50">
+                                    No notifications.
+                                </p>
+                            ) : (
+                                myNotifications.map((n) => (
+                                    <div
+                                        key={n.id}
+                                        className={`rounded-md p-2.5 text-sm ${n.read ? 'bg-ivory/50' : 'bg-sage/40'}`}
+                                    >
+                                        <p className="text-xs font-medium text-brand">
+                                            {n.title}
+                                        </p>
+                                        <p className="mt-0.5 line-clamp-2 text-xs text-ink/60">
+                                            {n.message}
+                                        </p>
+                                    </div>
+                                ))
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
+            ) : (
+                <>
+                    <div className="grid gap-6 lg:grid-cols-3">
+                        <Card className="lg:col-span-2">
+                            <CardHeader className="flex flex-row items-center justify-between">
+                                <div>
+                                    <CardTitle>
+                                        Active Bereavement Campaigns
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Campaigns requiring your attention
+                                    </CardDescription>
                                 </div>
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-medium text-brand">
-                                        {a.title}
+                                <ButtonLink
+                                    href="/member/campaigns"
+                                    variant="ghost"
+                                    size="sm"
+                                    rightIcon={
+                                        <ArrowRight className="h-4 w-4" />
+                                    }
+                                >
+                                    View All
+                                </ButtonLink>
+                            </CardHeader>
+                            <CardContent className="space-y-3">
+                                {activeCampaigns.length === 0 ? (
+                                    <p className="py-6 text-center text-sm text-ink/50">
+                                        No active campaigns at this time.
                                     </p>
-                                    <p className="text-xs text-ink/50">
-                                        {formatDate(a.publicationDate)}
-                                    </p>
-                                </div>
-                                <ArrowRight className="h-4 w-4 flex-shrink-0 text-ink/40" />
-                            </Link>
-                        ))}
-                    </CardContent>
-                </Card>
+                                ) : (
+                                    activeCampaigns.map((c) => {
+                                        const myContribution =
+                                            memberActiveContributions.find(
+                                                (mc) => mc.campaignId === c.id,
+                                            );
+                                        const daysLeft = daysUntil(c.deadline);
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Quick Actions</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                        <ButtonLink
-                            href="/member/campaigns"
-                            variant="outline"
-                            className="w-full justify-start"
-                            leftIcon={<Megaphone className="h-4 w-4" />}
-                        >
-                            View Campaigns
-                        </ButtonLink>
-                        <ButtonLink
-                            href="/member/contributions"
-                            variant="outline"
-                            className="w-full justify-start"
-                            leftIcon={<Wallet className="h-4 w-4" />}
-                        >
-                            My Contributions
-                        </ButtonLink>
-                        <ButtonLink
-                            href="/member/receipts"
-                            variant="outline"
-                            className="w-full justify-start"
-                            leftIcon={<CheckCircle2 className="h-4 w-4" />}
-                        >
-                            View Receipts
-                        </ButtonLink>
-                        <ButtonLink
-                            href="/member/claims/create"
-                            variant="outline"
-                            className="w-full justify-start"
-                            leftIcon={<Heart className="h-4 w-4" />}
-                        >
-                            Submit a Claim
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </div>
+                                        return (
+                                            <div
+                                                key={c.id}
+                                                className="flex items-center justify-between rounded-md border border-sage/70 p-3 transition-colors hover:bg-ivory/50"
+                                            >
+                                                <div className="min-w-0 flex-1">
+                                                    <Link
+                                                        href={`/member/campaigns/${c.id}`}
+                                                        className="block truncate text-sm font-medium text-brand hover:underline"
+                                                    >
+                                                        {c.title}
+                                                    </Link>
+                                                    <div className="mt-1 flex items-center gap-3 text-xs text-ink/60">
+                                                        <span className="flex items-center gap-1">
+                                                            <CalendarClock className="h-3 w-3" />
+                                                            {daysLeft > 0
+                                                                ? `${daysLeft} days left`
+                                                                : 'Overdue'}
+                                                        </span>
+                                                        <span className="flex items-center gap-1">
+                                                            <DollarSign className="h-3 w-3" />
+                                                            {formatCurrency(
+                                                                c.requiredAmount,
+                                                            )}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                {myContribution && (
+                                                    <StatusBadge
+                                                        status={
+                                                            myContribution.status
+                                                        }
+                                                        labelMap={
+                                                            contributionStatusLabel
+                                                        }
+                                                    />
+                                                )}
+                                            </div>
+                                        );
+                                    })
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader className="flex flex-row items-center justify-between">
+                                <CardTitle>Recent Notifications</CardTitle>
+                                <ButtonLink
+                                    href="/member/notifications"
+                                    variant="ghost"
+                                    size="sm"
+                                >
+                                    View All
+                                </ButtonLink>
+                            </CardHeader>
+                            <CardContent className="space-y-2">
+                                {myNotifications.length === 0 ? (
+                                    <p className="py-4 text-center text-sm text-ink/50">
+                                        No notifications.
+                                    </p>
+                                ) : (
+                                    myNotifications.map((n) => (
+                                        <div
+                                            key={n.id}
+                                            className={`rounded-md p-2.5 text-sm ${n.read ? 'bg-ivory/50' : 'bg-sage/40'}`}
+                                        >
+                                            <p className="text-xs font-medium text-brand">
+                                                {n.title}
+                                            </p>
+                                            <p className="mt-0.5 line-clamp-2 text-xs text-ink/70">
+                                                {n.message}
+                                            </p>
+                                            <p className="mt-1 text-[10px] text-ink/40">
+                                                {formatDate(n.createdAt)}
+                                            </p>
+                                        </div>
+                                    ))
+                                )}
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    <div className="mt-6 grid gap-6 lg:grid-cols-3">
+                        <Card className="lg:col-span-2">
+                            <CardHeader>
+                                <CardTitle>Recent Announcements</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-2">
+                                {recentAnnouncements.map((a) => (
+                                    <Link
+                                        key={a.id}
+                                        href={`/member/announcements/${a.id}`}
+                                        className="flex items-center gap-3 rounded-md p-3 transition-colors hover:bg-ivory/50"
+                                    >
+                                        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-sage font-semibold text-brand">
+                                            {a.deceasedName.charAt(0)}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-medium text-brand">
+                                                {a.title}
+                                            </p>
+                                            <p className="text-xs text-ink/50">
+                                                {formatDate(a.publicationDate)}
+                                            </p>
+                                        </div>
+                                        <ArrowRight className="h-4 w-4 flex-shrink-0 text-ink/40" />
+                                    </Link>
+                                ))}
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Quick Actions</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-2">
+                                <ButtonLink
+                                    href="/member/campaigns"
+                                    variant="outline"
+                                    className="w-full justify-start"
+                                    leftIcon={<Megaphone className="h-4 w-4" />}
+                                >
+                                    View Campaigns
+                                </ButtonLink>
+                                <ButtonLink
+                                    href="/member/contributions"
+                                    variant="outline"
+                                    className="w-full justify-start"
+                                    leftIcon={<Wallet className="h-4 w-4" />}
+                                >
+                                    My Contributions
+                                </ButtonLink>
+                                <ButtonLink
+                                    href="/member/receipts"
+                                    variant="outline"
+                                    className="w-full justify-start"
+                                    leftIcon={
+                                        <CheckCircle2 className="h-4 w-4" />
+                                    }
+                                >
+                                    View Receipts
+                                </ButtonLink>
+                                <ButtonLink
+                                    href="/member/claims/create"
+                                    variant="outline"
+                                    className="w-full justify-start"
+                                    leftIcon={<Heart className="h-4 w-4" />}
+                                >
+                                    Submit a Claim
+                                </ButtonLink>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </>
+            )}
         </>
     );
 }
@@ -418,7 +511,10 @@ function StatusBanner({ member }: { member: any }) {
                     review by our administrators. You'll receive a notification
                     once a decision is made. Your membership number will be
                     assigned only after approval.
-                    <div className="mt-3">
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        <ButtonLink href="/member/joining-fee" size="sm">
+                            Joining fee
+                        </ButtonLink>
                         <ButtonLink
                             href="/member/membership"
                             size="sm"

@@ -105,6 +105,9 @@ export const membershipStatusLabel: Record<string, string> = {
     approved: 'Approved',
     probationary: 'Probationary',
     eligible: 'Eligible',
+    none: 'None',
+    not_eligible: 'Not Eligible',
+    suspended: 'Suspended',
     overdue_contribution: 'Overdue Contribution',
     removed: 'Removed',
     terminated: 'Terminated',
@@ -113,6 +116,7 @@ export const membershipStatusLabel: Record<string, string> = {
 
 export const joiningFeeStatusLabel: Record<string, string> = {
     unpaid: 'Unpaid',
+    submitted: 'Submitted for Verification',
     submitted_for_verification: 'Submitted for Verification',
     verified: 'Verified',
     rejected: 'Rejected',

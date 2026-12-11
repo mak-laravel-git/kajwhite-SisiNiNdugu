@@ -23,9 +23,12 @@ import Link from '@/components/snn/link';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { DMV_STATES, isDmvState } from '@/lib/dmv-states';
 import { LOGO_SRC } from '@/lib/utils';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
+
+const REGISTER_DRAFT_KEY = 'snn.register.draft.v1';
 
 type NameListField = 'children' | 'brothers' | 'sisters';
 
@@ -69,10 +72,16 @@ const NAME_LISTS: { field: NameListField; label: string; singular: string }[] =
 
 const POLICY_POINTS = [
     <>
-        One-time <strong>$20 joining fee</strong> — no recurring subscription
+        Membership is open only to residents of{' '}
+        <strong>Washington DC, Maryland, and Virginia</strong>
     </>,
     <>
-        <strong>90-day probationary period</strong> after approval
+        One-time <strong>$20 joining fee</strong> paid before approval — no
+        recurring subscription
+    </>,
+    <>
+        <strong>90-day probationary period</strong> starts from the joining-fee
+        payment date
     </>,
     <>
         <strong>Mandatory campaign contributions</strong> when losses occur
@@ -87,10 +96,54 @@ const POLICY_POINTS = [
         Removed members must wait <strong>90 days</strong> before reapplying
     </>,
     <>
-        Membership number assigned only after{' '}
+        Membership number assigned only after fee verification and{' '}
         <strong>administrative approval</strong>
     </>,
 ];
+
+type RegisterDraft = {
+    step: number;
+    data: Omit<RegisterForm, 'password' | 'password_confirmation'>;
+};
+
+function readRegisterDraft(): RegisterDraft | null {
+    try {
+        const raw = localStorage.getItem(REGISTER_DRAFT_KEY);
+
+        if (!raw) {
+            return null;
+        }
+
+        const parsed = JSON.parse(raw) as RegisterDraft;
+
+        if (
+            typeof parsed?.step !== 'number' ||
+            !parsed.data ||
+            typeof parsed.data !== 'object'
+        ) {
+            return null;
+        }
+
+        return parsed;
+    } catch {
+        return null;
+    }
+}
+
+function writeRegisterDraft(step: number, data: RegisterForm): void {
+    const { password: _p, password_confirmation: _c, ...safe } = data;
+    void _p;
+    void _c;
+
+    localStorage.setItem(
+        REGISTER_DRAFT_KEY,
+        JSON.stringify({ step, data: safe } satisfies RegisterDraft),
+    );
+}
+
+function clearRegisterDraft(): void {
+    localStorage.removeItem(REGISTER_DRAFT_KEY);
+}
 
 /** Which wizard step owns a given server-side validation error key. */
 function stepForField(field: string): number {
@@ -119,29 +172,50 @@ type Props = {
     passwordRules?: string;
 };
 
+const EMPTY_REGISTER_FORM: RegisterForm = {
+    name: '',
+    email: '',
+    phone: '',
+    country: 'USA',
+    state: '',
+    city: '',
+    password: '',
+    password_confirmation: '',
+    next_of_kin: { name: '', relationship: '', phone: '' },
+    spouse: '',
+    father: '',
+    mother: '',
+    children: [],
+    brothers: [],
+    sisters: [],
+    accept_privacy: false,
+    accept_terms: false,
+};
+
+function initialRegisterState(): { step: number; form: RegisterForm } {
+    const draft = readRegisterDraft();
+
+    if (!draft) {
+        return { step: 0, form: EMPTY_REGISTER_FORM };
+    }
+
+    return {
+        step: Math.max(0, Math.min(draft.step, STEPS.length - 1)),
+        form: {
+            ...EMPTY_REGISTER_FORM,
+            ...draft.data,
+            password: '',
+            password_confirmation: '',
+        },
+    };
+}
+
 export default function Register({ passwordRules: _passwordRules }: Props) {
     void _passwordRules;
-    const [step, setStep] = useState(0);
+    const initial = initialRegisterState();
+    const [step, setStep] = useState(initial.step);
     const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
-    const form = useForm<RegisterForm>({
-        name: '',
-        email: '',
-        phone: '',
-        country: 'USA',
-        state: '',
-        city: '',
-        password: '',
-        password_confirmation: '',
-        next_of_kin: { name: '', relationship: '', phone: '' },
-        spouse: '',
-        father: '',
-        mother: '',
-        children: [],
-        brothers: [],
-        sisters: [],
-        accept_privacy: false,
-        accept_terms: false,
-    });
+    const form = useForm<RegisterForm>(initial.form);
     const { data, setData, errors, processing } = form;
 
     const fieldError = (key: string): string | undefined =>
@@ -167,6 +241,8 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
 
             if (!data.state.trim()) {
                 found.state = 'State is required';
+            } else if (!isDmvState(data.state)) {
+                found.state = 'Membership is only open to DC, MD, and VA';
             }
 
             if (!data.city.trim()) {
@@ -216,7 +292,9 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
 
     const next = () => {
         if (validateStep(step)) {
-            goTo(step + 1);
+            const nextStep = Math.min(step + 1, STEPS.length - 1);
+            writeRegisterDraft(nextStep, data);
+            goTo(nextStep);
         }
     };
 
@@ -235,7 +313,10 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
                     goTo(Math.min(...keys.map(stepForField)));
                 }
             },
-            onSuccess: () => form.reset('password', 'password_confirmation'),
+            onSuccess: () => {
+                clearRegisterDraft();
+                form.reset('password', 'password_confirmation');
+            },
         });
     };
 
@@ -428,7 +509,7 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
                                     >
                                         <option value="USA">USA</option>
                                     </Select>
-                                    <Input
+                                    <Select
                                         label="State"
                                         required
                                         value={data.state}
@@ -436,8 +517,14 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
                                             setData('state', e.target.value)
                                         }
                                         error={fieldError('state')}
-                                        placeholder="Maryland"
-                                    />
+                                    >
+                                        <option value="">Select state</option>
+                                        {DMV_STATES.map((state) => (
+                                            <option key={state} value={state}>
+                                                {state}
+                                            </option>
+                                        ))}
+                                    </Select>
                                     <Input
                                         label="City"
                                         required
@@ -484,10 +571,8 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
                                 <Alert>
                                     <Info />
                                     <AlertDescription>
-                                        SNN serves the Tanzanian community in
+                                        Membership is only open to residents of
                                         Washington DC, Maryland, and Virginia.
-                                        Specific geographic eligibility is being
-                                        finalized.
                                     </AlertDescription>
                                 </Alert>
                             </div>

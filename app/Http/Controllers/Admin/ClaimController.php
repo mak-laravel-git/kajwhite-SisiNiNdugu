@@ -47,7 +47,8 @@ class ClaimController extends Controller
                 'id' => (string) $profile->id,
                 'fullName' => $profile->user->name,
                 'membershipNumber' => $profile->membership_number,
-                'status' => $profile->status->value,
+                'membershipStatus' => $profile->membership_status->value,
+                'eligibilityStatus' => $profile->eligibility_status->value,
                 'nextOfKin' => [
                     'name' => $profile->nextOfKin?->name ?? '',
                     'contactNumber' => $profile->nextOfKin?->phone ?? '',

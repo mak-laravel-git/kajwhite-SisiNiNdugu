@@ -56,7 +56,15 @@ class MemberProfileResource extends JsonResource
             'state' => $this->state,
             'city' => $this->city,
             'membershipNumber' => $this->membership_number,
-            'status' => $this->status->value,
+            'membershipStatus' => $this->membership_status->value,
+            'eligibilityStatus' => $this->eligibility_status->value,
+            'status' => $this->eligibility_status->value !== 'none'
+                ? $this->eligibility_status->value
+                : $this->membership_status->value,
+            'joiningFeeStatus' => $this->whenLoaded(
+                'joiningFeeObligation',
+                fn () => $this->joiningFeeObligation?->status->value,
+            ),
             'nextOfKin' => [
                 'name' => $this->nextOfKin?->name ?? '',
                 'relationship' => $this->nextOfKin?->relationship ?? '',

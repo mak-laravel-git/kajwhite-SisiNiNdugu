@@ -5,15 +5,26 @@ export type Role = 'admin' | 'member';
 export type MembershipStatus =
     | 'pending_approval'
     | 'approved'
+    | 'rejected'
+    | 'suspended'
+    | 'removed'
+    | 'terminated';
+
+export type EligibilityStatus =
+    | 'none'
     | 'probationary'
     | 'eligible'
-    | 'overdue_contribution'
-    | 'removed'
-    | 'terminated'
-    | 'rejected';
+    | 'not_eligible';
+
+/** Composite display status used by older UI surfaces (eligibility preferred when set). */
+export type DisplayMembershipStatus =
+    | MembershipStatus
+    | EligibilityStatus
+    | 'overdue_contribution';
 
 export type JoiningFeeStatus =
     | 'unpaid'
+    | 'submitted'
     | 'submitted_for_verification'
     | 'verified'
     | 'rejected'
@@ -98,7 +109,10 @@ export interface Member {
     state: string;
     city: string;
     membershipNumber: number | null;
-    status: MembershipStatus;
+    membershipStatus?: MembershipStatus;
+    eligibilityStatus?: EligibilityStatus;
+    status: DisplayMembershipStatus;
+    joiningFeeStatus?: JoiningFeeStatus | null;
     nextOfKin: NextOfKin;
     family: FamilyMember[];
     joiningFeeId: string;

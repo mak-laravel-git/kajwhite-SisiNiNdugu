@@ -4,7 +4,8 @@ namespace App\Services;
 
 use App\Enums\ClaimRelationshipEnum;
 use App\Enums\ClaimStatusEnum;
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\Claim;
 use App\Models\ClaimDocument;
@@ -26,9 +27,10 @@ class ClaimSubmissionService
     {
         return match (true) {
             $profile === null => 'Complete your membership registration before filing a claim.',
-            $profile->status === MemberStatusEnum::ELIGIBLE => null,
-            $profile->status === MemberStatusEnum::PROBATIONARY => 'Bereavement support opens once your probationary period ends and your membership becomes eligible.',
-            $profile->status === MemberStatusEnum::OVERDUE_CONTRIBUTION => 'Clear your overdue contribution to restore eligibility before filing a claim.',
+            $profile->membership_status === MembershipStatusEnum::APPROVED
+                && $profile->eligibility_status === EligibilityStatusEnum::ELIGIBLE => null,
+            $profile->eligibility_status === EligibilityStatusEnum::PROBATIONARY => 'Bereavement support opens once your probationary period ends and your membership becomes eligible.',
+            $profile->membership_status === MembershipStatusEnum::SUSPENDED => 'Clear your outstanding contribution to restore eligibility before filing a claim.',
             default => 'Only eligible members can file a bereavement claim.',
         };
     }

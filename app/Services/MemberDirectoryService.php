@@ -2,7 +2,8 @@
 
 namespace App\Services;
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\MemberProfile;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,13 +22,17 @@ class MemberDirectoryService
      */
     public function applications(string $search = '', string $status = 'pending_approval'): LengthAwarePaginator
     {
-        $reviewStatuses = [MemberStatusEnum::PENDING_APPROVAL->value, MemberStatusEnum::REJECTED->value];
+        $reviewStatuses = [
+            MembershipStatusEnum::PENDING_APPROVAL->value,
+            MembershipStatusEnum::REJECTED->value,
+        ];
 
         return $this->baseQuery()
-            ->whereIn('status', $reviewStatuses)
+            ->with('joiningFeeObligation')
+            ->whereIn('membership_status', $reviewStatuses)
             ->when(
                 in_array($status, $reviewStatuses, true),
-                fn (Builder $query) => $query->where('status', $status),
+                fn (Builder $query) => $query->where('membership_status', $status),
             )
             ->when($search !== '', fn (Builder $query) => $this->searchUser($query, $search))
             ->latest('applied_at')
@@ -43,13 +48,33 @@ class MemberDirectoryService
      */
     public function members(string $search = '', string $status = 'all', string $state = 'all'): LengthAwarePaginator
     {
-        $reviewStatuses = [MemberStatusEnum::PENDING_APPROVAL->value, MemberStatusEnum::REJECTED->value];
+        $reviewStatuses = [
+            MembershipStatusEnum::PENDING_APPROVAL->value,
+            MembershipStatusEnum::REJECTED->value,
+        ];
 
         return $this->baseQuery()
+            ->with('joiningFeeObligation')
             ->when(
-                MemberStatusEnum::tryFrom($status) !== null,
-                fn (Builder $query) => $query->where('status', $status),
-                fn (Builder $query) => $query->whereNotIn('status', $reviewStatuses),
+                $status !== 'all' && $status !== '',
+                function (Builder $query) use ($status): void {
+                    if ($status === 'overdue_contribution' || $status === 'suspended') {
+                        $query->where('membership_status', MembershipStatusEnum::SUSPENDED);
+
+                        return;
+                    }
+
+                    if (EligibilityStatusEnum::tryFrom($status) !== null) {
+                        $query->where('eligibility_status', $status);
+
+                        return;
+                    }
+
+                    if (MembershipStatusEnum::tryFrom($status) !== null) {
+                        $query->where('membership_status', $status);
+                    }
+                },
+                fn (Builder $query) => $query->whereNotIn('membership_status', $reviewStatuses),
             )
             ->when($state !== 'all' && $state !== '', fn (Builder $query) => $query->where('state', $state))
             ->when($search !== '', function (Builder $query) use ($search): void {
@@ -67,8 +92,6 @@ class MemberDirectoryService
     }
 
     /**
-     * States present among all profiles, for the filter dropdown.
-     *
      * @return Collection<int, string>
      */
     public function stateOptions(): Collection

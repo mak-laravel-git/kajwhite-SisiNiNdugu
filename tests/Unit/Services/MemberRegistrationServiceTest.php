@@ -1,6 +1,9 @@
 <?php
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\JoiningFeeStatusEnum;
+use App\Enums\MembershipStatusEnum;
+use App\Models\JoiningFeeObligation;
 use App\Models\MemberProfile;
 use App\Models\User;
 use App\Notifications\MemberAccountCreatedNotification;
@@ -33,17 +36,23 @@ test('registering creates the account, role, profile, kin and non blank family r
     $profile = $user->memberProfile;
 
     expect($user->hasRole('user'))->toBeTrue()
-        ->and($profile->status)->toBe(MemberStatusEnum::PENDING_APPROVAL)
+        ->and($profile->membership_status)->toBe(MembershipStatusEnum::PENDING_APPROVAL)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::NONE)
         ->and($profile->membership_number)->toBeNull()
         ->and($profile->nextOfKin->name)->toBe('Hassan')
-        ->and($profile->familyMembers->pluck('name')->sort()->values()->all())->toBe(['David', 'Hassan', 'Lisa']);
+        ->and($profile->familyMembers->pluck('name')->sort()->values()->all())->toBe(['David', 'Hassan', 'Lisa'])
+        ->and($profile->joiningFeeObligation)->not->toBeNull()
+        ->and($profile->joiningFeeObligation->amount_cents)->toBe(JoiningFeeObligation::AMOUNT_CENTS)
+        ->and($profile->joiningFeeObligation->status)->toBe(JoiningFeeStatusEnum::UNPAID);
 });
 
 test('a failure while saving the profile rolls the whole registration back', function () {
     expect(fn () => app(MemberRegistrationService::class)->register(registrationData(['phone' => null])))
         ->toThrow(Exception::class);
 
-    expect(User::count())->toBe(0)->and(MemberProfile::count())->toBe(0);
+    expect(User::count())->toBe(0)
+        ->and(MemberProfile::count())->toBe(0)
+        ->and(JoiningFeeObligation::count())->toBe(0);
 });
 
 test('createByAdmin creates a pending applicant and sends an activation notification', function () {
@@ -56,9 +65,13 @@ test('createByAdmin creates a pending applicant and sends an activation notifica
     $profile = $user->memberProfile;
 
     expect($user->hasRole('user'))->toBeTrue()
-        ->and($profile->status)->toBe(MemberStatusEnum::PENDING_APPROVAL)
+        ->and($profile->membership_status)->toBe(MembershipStatusEnum::PENDING_APPROVAL)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::NONE)
         ->and($profile->membership_number)->toBeNull()
-        ->and($profile->nextOfKin->name)->toBe('Hassan');
+        ->and($profile->nextOfKin->name)->toBe('Hassan')
+        ->and($profile->joiningFeeObligation)->not->toBeNull()
+        ->and($profile->joiningFeeObligation->amount_cents)->toBe(JoiningFeeObligation::AMOUNT_CENTS)
+        ->and($profile->joiningFeeObligation->status)->toBe(JoiningFeeStatusEnum::UNPAID);
 
     Notification::assertSentTo($user, MemberAccountCreatedNotification::class);
 });

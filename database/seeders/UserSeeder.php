@@ -2,7 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Enums\RoleEnum;
 use App\Models\MemberProfile;
 use App\Models\User;
@@ -42,7 +43,8 @@ class UserSeeder extends Seeder
                         'country' => 'USA',
                         'state' => 'Maryland',
                         'city' => 'Silver Spring',
-                        'status' => MemberStatusEnum::PENDING_APPROVAL,
+                        'membership_status' => MembershipStatusEnum::PENDING_APPROVAL,
+                        'eligibility_status' => EligibilityStatusEnum::NONE,
                         'applied_at' => now(),
                         'accepted_privacy_at' => now(),
                         'accepted_terms_at' => now(),

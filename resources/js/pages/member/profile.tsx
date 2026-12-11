@@ -33,6 +33,7 @@ import {
     InputOTPSlot,
 } from '@/components/ui/input-otp';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
+import { DMV_STATES } from '@/lib/dmv-states';
 import {
     AVATAR_ACCEPT,
     AVATAR_HINT,
@@ -368,15 +369,22 @@ export default function ProfilePage() {
                                 >
                                     <option value="USA">USA</option>
                                 </Select>
-                                <Input
+                                <Select
                                     label="State"
                                     value={form.data.state}
-                                    readOnly={!editing}
+                                    disabled={!editing}
                                     onChange={(e) =>
                                         form.setData('state', e.target.value)
                                     }
                                     error={form.errors.state}
-                                />
+                                >
+                                    <option value="">Select state</option>
+                                    {DMV_STATES.map((state) => (
+                                        <option key={state} value={state}>
+                                            {state}
+                                        </option>
+                                    ))}
+                                </Select>
                                 <Input
                                     label="City"
                                     value={form.data.city}

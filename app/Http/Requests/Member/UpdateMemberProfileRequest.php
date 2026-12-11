@@ -4,7 +4,9 @@ namespace App\Http\Requests\Member;
 
 use App\Concerns\ImageUploadRules;
 use App\Concerns\ProfileValidationRules;
+use App\Support\DmvStates;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateMemberProfileRequest extends FormRequest
 {
@@ -26,7 +28,7 @@ class UpdateMemberProfileRequest extends FormRequest
             'email' => $this->emailRules($this->user()?->id),
             'phone' => ['required', 'string', 'max:30'],
             'country' => ['required', 'string', 'in:USA'],
-            'state' => ['required', 'string', 'max:100'],
+            'state' => ['required', 'string', Rule::in(DmvStates::values())],
             'city' => ['required', 'string', 'max:100'],
             'avatar' => $this->avatarRules(),
             'remove_avatar' => ['nullable', 'boolean'],

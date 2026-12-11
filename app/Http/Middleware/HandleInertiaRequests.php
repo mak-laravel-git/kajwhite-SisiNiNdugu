@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\MembershipStatusEnum;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -37,7 +38,12 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
-        $user?->load('roles', 'permissions');
+        $user?->load(['roles', 'permissions', 'memberProfile']);
+
+        $profile = $user?->memberProfile;
+        $membershipStatus = $profile?->membership_status?->value;
+        $eligibilityStatus = $profile?->eligibility_status?->value;
+        $isApprovedMember = $profile?->membership_status === MembershipStatusEnum::APPROVED;
 
         return [
             ...parent::share($request),
@@ -51,6 +57,9 @@ class HandleInertiaRequests extends Middleware
                 ]) : null,
             ],
             'portal' => $user?->portal()?->value,
+            'membershipStatus' => $membershipStatus,
+            'eligibilityStatus' => $eligibilityStatus,
+            'isApprovedMember' => $isApprovedMember,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

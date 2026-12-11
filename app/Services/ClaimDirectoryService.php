@@ -3,7 +3,8 @@
 namespace App\Services;
 
 use App\Enums\ClaimStatusEnum;
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\Claim;
 use App\Models\MemberProfile;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -101,7 +102,8 @@ class ClaimDirectoryService
 
         return [
             'familyRecordMatch' => $match,
-            'memberEligible' => $profile->status === MemberStatusEnum::ELIGIBLE,
+            'memberEligible' => $profile->membership_status === MembershipStatusEnum::APPROVED
+                && $profile->eligibility_status === EligibilityStatusEnum::ELIGIBLE,
         ];
     }
 
@@ -115,7 +117,7 @@ class ClaimDirectoryService
         return MemberProfile::query()
             ->with(['user', 'nextOfKin'])
             ->whereNotNull('membership_number')
-            ->whereIn('status', [...array_map(fn (MemberStatusEnum $status): string => $status->value, MemberStatusEnum::activeStatuses()), MemberStatusEnum::OVERDUE_CONTRIBUTION->value])
+            ->where('membership_status', MembershipStatusEnum::APPROVED)
             ->orderBy('membership_number')
             ->get();
     }

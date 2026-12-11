@@ -16,7 +16,7 @@ test('member stats count profiles by status group', function () {
     MemberProfile::factory()->overdue()->create(['membership_number' => 4]);
 
     expect(app(AdminDashboardService::class)->memberStats())->toBe([
-        'totalMembers' => 3, 'approved' => 2, 'pending' => 1, 'probationary' => 1,
+        'totalMembers' => 3, 'approved' => 3, 'pending' => 1, 'probationary' => 1,
         'eligible' => 2, 'overdue' => 1, 'removed' => 0,
     ]);
 });

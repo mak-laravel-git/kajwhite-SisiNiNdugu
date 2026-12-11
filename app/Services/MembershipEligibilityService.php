@@ -2,7 +2,8 @@
 
 namespace App\Services;
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
@@ -49,8 +50,8 @@ class MembershipEligibilityService
             ->with('user')
             ->when(
                 $filter === self::FILTER_REMOVED,
-                fn (Builder $query) => $query->where('status', MemberStatusEnum::REMOVED),
-                fn (Builder $query) => $query->where('status', MemberStatusEnum::PROBATIONARY),
+                fn (Builder $query) => $query->where('membership_status', MembershipStatusEnum::REMOVED),
+                fn (Builder $query) => $query->where('eligibility_status', EligibilityStatusEnum::PROBATIONARY),
             )
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
@@ -135,7 +136,7 @@ class MembershipEligibilityService
         return DB::transaction(function () use ($profile, $admin, $contributionsConfirmed, $notes): bool {
             $locked = MemberProfile::query()->whereKey($profile->getKey())->lockForUpdate()->first();
 
-            if ($locked === null || $locked->status !== MemberStatusEnum::PROBATIONARY) {
+            if ($locked === null || $locked->eligibility_status !== EligibilityStatusEnum::PROBATIONARY || $locked->membership_status !== MembershipStatusEnum::APPROVED) {
                 return false;
             }
 
@@ -160,7 +161,8 @@ class MembershipEligibilityService
             }
 
             $locked->update([
-                'status' => MemberStatusEnum::ELIGIBLE,
+                'membership_status' => MembershipStatusEnum::APPROVED,
+                'eligibility_status' => EligibilityStatusEnum::ELIGIBLE,
                 'reviewed_by' => $admin?->id ?? $locked->reviewed_by,
                 'admin_notes' => $notes !== null && $notes !== '' ? $notes : $locked->admin_notes,
             ]);
@@ -209,13 +211,12 @@ class MembershipEligibilityService
         return DB::transaction(function () use ($profile, $admin, $reason): bool {
             $locked = MemberProfile::query()->whereKey($profile->getKey())->lockForUpdate()->first();
 
-            $removable = [
-                MemberStatusEnum::PROBATIONARY,
-                MemberStatusEnum::ELIGIBLE,
-                MemberStatusEnum::OVERDUE_CONTRIBUTION,
+            $removableMembership = [
+                MembershipStatusEnum::APPROVED,
+                MembershipStatusEnum::SUSPENDED,
             ];
 
-            if ($locked === null || ! in_array($locked->status, $removable, true)) {
+            if ($locked === null || ! in_array($locked->membership_status, $removableMembership, true)) {
                 return false;
             }
 
@@ -223,7 +224,8 @@ class MembershipEligibilityService
             $reapplyAfter = $now->copy()->addDays(MemberProfile::REAPPLICATION_WAIT_DAYS);
 
             $locked->update([
-                'status' => MemberStatusEnum::REMOVED,
+                'membership_status' => MembershipStatusEnum::REMOVED,
+                'eligibility_status' => EligibilityStatusEnum::NOT_ELIGIBLE,
                 'removed_at' => $now,
                 'removal_reason' => $reason,
                 'reapplication_eligible_at' => $reapplyAfter,
@@ -259,7 +261,7 @@ class MembershipEligibilityService
     {
         return MemberProfile::query()
             ->with('user')
-            ->where('status', MemberStatusEnum::PROBATIONARY)
+            ->where('eligibility_status', EligibilityStatusEnum::PROBATIONARY)
             ->whereNotNull('probation_end_date')
             ->whereDate('probation_end_date', '<=', now()->toDateString())
             ->orderBy('probation_end_date')

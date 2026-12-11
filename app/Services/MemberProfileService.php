@@ -2,7 +2,8 @@
 
 namespace App\Services;
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\MemberProfile;
 use App\Models\User;
 use App\Notifications\MemberEmailChangeCodeNotification;
@@ -94,7 +95,8 @@ class MemberProfileService
                     'country' => $data['country'],
                     'state' => $data['state'],
                     'city' => $data['city'],
-                    'status' => MemberStatusEnum::PENDING_APPROVAL,
+                    'membership_status' => MembershipStatusEnum::PENDING_APPROVAL,
+                    'eligibility_status' => EligibilityStatusEnum::NONE,
                     'applied_at' => now(),
                     'accepted_privacy_at' => now(),
                     'accepted_terms_at' => now(),

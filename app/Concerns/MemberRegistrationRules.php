@@ -3,6 +3,7 @@
 namespace App\Concerns;
 
 use App\Models\NextOfKin;
+use App\Support\DmvStates;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +23,7 @@ trait MemberRegistrationRules
         return [
             'phone' => ['required', 'string', 'max:30'],
             'country' => ['required', 'string', 'in:USA'],
-            'state' => ['required', 'string', 'max:100'],
+            'state' => ['required', 'string', Rule::in(DmvStates::values())],
             'city' => ['required', 'string', 'max:100'],
             'next_of_kin' => ['required', 'array'],
             'next_of_kin.name' => ['required', 'string', 'max:255'],

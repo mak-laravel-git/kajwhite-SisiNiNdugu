@@ -21,7 +21,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { adminNav } from '@/navigation/admin-nav';
-import { memberNav } from '@/navigation/member-nav';
+import { memberNavForAccess } from '@/navigation/member-nav';
 import { dashboard } from '@/routes';
 import adminUsers from '@/routes/admin/users';
 import { index as fileUploadDemo } from '@/routes/file-upload-demo';
@@ -74,9 +74,16 @@ const footerNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
-    const { portal } = usePage<{ portal?: 'admin' | 'member' | null }>().props;
+    const { portal, isApprovedMember } = usePage<{
+        portal?: 'admin' | 'member' | null;
+        isApprovedMember?: boolean;
+    }>().props;
     const groups =
-        portal === 'admin' ? adminNav : portal === 'member' ? memberNav : null;
+        portal === 'admin'
+            ? adminNav
+            : portal === 'member'
+              ? memberNavForAccess(Boolean(isApprovedMember))
+              : null;
     const home =
         portal === 'admin'
             ? '/admin/dashboard'

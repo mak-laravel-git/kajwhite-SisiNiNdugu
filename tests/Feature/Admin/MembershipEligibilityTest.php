@@ -1,6 +1,7 @@
 <?php
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Enums\RoleEnum;
 use App\Models\AdminActivity;
 use App\Models\MemberProfile;
@@ -87,7 +88,8 @@ test('mark eligible succeeds when probation ended and contributions are confirme
 
     $profile->refresh();
 
-    expect($profile->status)->toBe(MemberStatusEnum::ELIGIBLE)
+    expect($profile->membership_status)->toBe(MembershipStatusEnum::APPROVED)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::ELIGIBLE)
         ->and($profile->reviewed_by)->toBe($admin->id)
         ->and($profile->admin_notes)->toBe('All campaigns paid')
         ->and(MembershipEvent::where('member_profile_id', $profile->id)->where('type', 'eligible')->count())->toBe(1)
@@ -106,7 +108,8 @@ test('mark eligible is refused when probation has not ended', function () {
         'contributionsConfirmed' => true,
     ])->assertSessionHasErrors('profile');
 
-    expect($profile->refresh()->status)->toBe(MemberStatusEnum::PROBATIONARY)
+    expect($profile->refresh()->membership_status)->toBe(MembershipStatusEnum::APPROVED)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::PROBATIONARY)
         ->and(MembershipEvent::count())->toBe(0);
 });
 
@@ -121,7 +124,8 @@ test('mark eligible requires contributions confirmation', function () {
     $this->post(route('admin.membership-eligibility.mark-eligible', $profile), [])
         ->assertSessionHasErrors('contributionsConfirmed');
 
-    expect($profile->refresh()->status)->toBe(MemberStatusEnum::PROBATIONARY);
+    expect($profile->refresh()->membership_status)->toBe(MembershipStatusEnum::APPROVED)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::PROBATIONARY);
 });
 
 test('mark eligible is refused for non-probationary statuses', function (string $state) {
@@ -133,19 +137,22 @@ test('mark eligible is refused for non-probationary statuses', function (string 
         'overdue' => MemberProfile::factory()->overdue()->create(),
         'removed' => MemberProfile::factory()->removed()->create(),
         'terminated' => MemberProfile::factory()->eligible()->create([
-            'status' => MemberStatusEnum::TERMINATED,
+            'membership_status' => MembershipStatusEnum::TERMINATED,
+            'eligibility_status' => EligibilityStatusEnum::NOT_ELIGIBLE,
         ]),
         'rejected' => MemberProfile::factory()->rejected()->create(),
         default => throw new InvalidArgumentException($state),
     };
 
-    $before = $profile->status;
+    $beforeMembership = $profile->membership_status;
+    $beforeEligibility = $profile->eligibility_status;
 
     $this->post(route('admin.membership-eligibility.mark-eligible', $profile), [
         'contributionsConfirmed' => true,
     ]);
 
-    expect($profile->refresh()->status)->toBe($before)
+    expect($profile->refresh()->membership_status)->toBe($beforeMembership)
+        ->and($profile->eligibility_status)->toBe($beforeEligibility)
         ->and(MembershipEvent::where('type', 'eligible')->count())->toBe(0);
 })->with(['pending', 'eligible', 'overdue', 'removed', 'terminated', 'rejected']);
 
@@ -178,7 +185,8 @@ test('double mark eligible writes only one membership event', function () {
         'contributionsConfirmed' => true,
     ]);
 
-    expect($profile->refresh()->status)->toBe(MemberStatusEnum::ELIGIBLE)
+    expect($profile->refresh()->membership_status)->toBe(MembershipStatusEnum::APPROVED)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::ELIGIBLE)
         ->and(MembershipEvent::where('type', 'eligible')->count())->toBe(1)
         ->and(AdminActivity::where('action', 'Marked member eligible')->count())->toBe(1);
 });
@@ -193,7 +201,8 @@ test('remove sets removal fields, reapply date and writes an event', function ()
 
     $profile->refresh();
 
-    expect($profile->status)->toBe(MemberStatusEnum::REMOVED)
+    expect($profile->membership_status)->toBe(MembershipStatusEnum::REMOVED)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::NOT_ELIGIBLE)
         ->and($profile->removed_at)->not->toBeNull()
         ->and($profile->removal_reason)->toBe('Missed a required campaign contribution.')
         ->and($profile->reapplication_eligible_at->isSameDay(
@@ -212,7 +221,8 @@ test('remove requires a reason', function () {
         'reason' => '',
     ])->assertSessionHasErrors('reason');
 
-    expect($profile->refresh()->status)->toBe(MemberStatusEnum::PROBATIONARY);
+    expect($profile->refresh()->membership_status)->toBe(MembershipStatusEnum::APPROVED)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::PROBATIONARY);
 });
 
 test('removed members appear on the removed filter tab', function () {

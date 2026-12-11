@@ -1,7 +1,10 @@
 <?php
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\JoiningFeeStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Enums\RoleEnum;
+use App\Models\JoiningFeeObligation;
 use App\Models\MemberProfile;
 use App\Models\User;
 use App\Notifications\MemberAccountCreatedNotification;
@@ -55,11 +58,15 @@ test('admin can create a pending member and an activation email is sent', functi
 
     expect($user->hasRole(RoleEnum::USER->value))->toBeTrue()
         ->and($profile)->not->toBeNull()
-        ->and($profile->status)->toBe(MemberStatusEnum::PENDING_APPROVAL)
+        ->and($profile->membership_status)->toBe(MembershipStatusEnum::PENDING_APPROVAL)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::NONE)
         ->and($profile->membership_number)->toBeNull()
         ->and($profile->phone)->toBe('+1 202-555-4100')
         ->and($profile->nextOfKin->name)->toBe('Omar Hassan')
-        ->and($profile->nextOfKin->relationship)->toBe('Spouse');
+        ->and($profile->nextOfKin->relationship)->toBe('Spouse')
+        ->and($profile->joiningFeeObligation)->not->toBeNull()
+        ->and($profile->joiningFeeObligation->amount_cents)->toBe(JoiningFeeObligation::AMOUNT_CENTS)
+        ->and($profile->joiningFeeObligation->status)->toBe(JoiningFeeStatusEnum::UNPAID);
 
     Notification::assertSentTo($user, MemberAccountCreatedNotification::class, function (MemberAccountCreatedNotification $notification) {
         return filled($notification->temporaryPassword)

@@ -2,40 +2,17 @@
 
 namespace App\Services;
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\MemberProfile;
 use Carbon\CarbonInterface;
 
 class MembershipStatusService
 {
     /**
-     * Page payload for /member/membership. Empty shell when the account has no profile yet.
+     * Page payload for /member/membership.
      *
-     * @return array{
-     *     hasProfile: bool,
-     *     fullName: string,
-     *     membershipNumber: int|string|null,
-     *     status: string|null,
-     *     appliedAt: string|null,
-     *     approvedAt: string|null,
-     *     rejectedAt: string|null,
-     *     rejectionReason: string|null,
-     *     removedAt: string|null,
-     *     removalReason: string|null,
-     *     reapplicationEligibleAt: string|null,
-     *     probation: array{
-     *         startDate: string|null,
-     *         endDate: string|null,
-     *         daysTotal: int,
-     *         daysCompleted: int,
-     *         daysRemaining: int,
-     *         percent: int,
-     *         active: bool
-     *     }|null,
-     *     eligibility: array{isEligible: bool, label: string, message: string},
-     *     timeline: list<array{key: string, label: string, at: string|null, detail: string|null}>,
-     *     joiningFee: null
-     * }
+     * @return array<string, mixed>
      */
     public function forProfile(?MemberProfile $profile): array
     {
@@ -43,13 +20,15 @@ class MembershipStatusService
             return $this->empty();
         }
 
-        $profile->loadMissing('user');
+        $profile->loadMissing(['user', 'joiningFeeObligation']);
 
         return [
             'hasProfile' => true,
             'fullName' => $profile->user->name,
             'membershipNumber' => $profile->membership_number,
-            'status' => $profile->status->value,
+            'status' => $this->displayStatus($profile),
+            'membershipStatus' => $profile->membership_status->value,
+            'eligibilityStatus' => $profile->eligibility_status->value,
             'appliedAt' => $profile->applied_at?->toIso8601String(),
             'approvedAt' => $profile->approved_at?->toIso8601String(),
             'rejectedAt' => $profile->rejected_at?->toIso8601String(),
@@ -60,28 +39,15 @@ class MembershipStatusService
             'probation' => $this->probation($profile),
             'eligibility' => $this->eligibility($profile),
             'timeline' => $this->timeline($profile),
-            'joiningFee' => null,
+            'joiningFee' => $profile->joiningFeeObligation === null ? null : [
+                'status' => $profile->joiningFeeObligation->status->value,
+                'amountCents' => $profile->joiningFeeObligation->amount_cents,
+            ],
         ];
     }
 
     /**
-     * @return array{
-     *     hasProfile: bool,
-     *     fullName: string,
-     *     membershipNumber: null,
-     *     status: null,
-     *     appliedAt: null,
-     *     approvedAt: null,
-     *     rejectedAt: null,
-     *     rejectionReason: null,
-     *     removedAt: null,
-     *     removalReason: null,
-     *     reapplicationEligibleAt: null,
-     *     probation: null,
-     *     eligibility: array{isEligible: bool, label: string, message: string},
-     *     timeline: list<array{key: string, label: string, at: string|null, detail: string|null}>,
-     *     joiningFee: null
-     * }
+     * @return array<string, mixed>
      */
     private function empty(): array
     {
@@ -90,6 +56,8 @@ class MembershipStatusService
             'fullName' => '',
             'membershipNumber' => null,
             'status' => null,
+            'membershipStatus' => null,
+            'eligibilityStatus' => null,
             'appliedAt' => null,
             'approvedAt' => null,
             'rejectedAt' => null,
@@ -108,16 +76,17 @@ class MembershipStatusService
         ];
     }
 
+    private function displayStatus(MemberProfile $profile): string
+    {
+        if ($profile->eligibility_status !== EligibilityStatusEnum::NONE) {
+            return $profile->eligibility_status->value;
+        }
+
+        return $profile->membership_status->value;
+    }
+
     /**
-     * @return array{
-     *     startDate: string|null,
-     *     endDate: string|null,
-     *     daysTotal: int,
-     *     daysCompleted: int,
-     *     daysRemaining: int,
-     *     percent: int,
-     *     active: bool
-     * }|null
+     * @return array<string, mixed>|null
      */
     private function probation(MemberProfile $profile): ?array
     {
@@ -145,7 +114,7 @@ class MembershipStatusService
             'daysCompleted' => $daysCompleted,
             'daysRemaining' => $daysRemaining,
             'percent' => (int) round(($daysCompleted / $daysTotal) * 100),
-            'active' => $profile->status === MemberStatusEnum::PROBATIONARY,
+            'active' => $profile->eligibility_status === EligibilityStatusEnum::PROBATIONARY,
         ];
     }
 
@@ -154,42 +123,53 @@ class MembershipStatusService
      */
     private function eligibility(MemberProfile $profile): array
     {
-        return match ($profile->status) {
-            MemberStatusEnum::ELIGIBLE => [
+        if ($profile->eligibility_status === EligibilityStatusEnum::ELIGIBLE
+            && $profile->membership_status === MembershipStatusEnum::APPROVED) {
+            return [
                 'isEligible' => true,
                 'label' => 'Eligible',
                 'message' => 'You meet the current requirements for bereavement support.',
-            ],
-            MemberStatusEnum::PROBATIONARY => [
-                'isEligible' => false,
-                'label' => 'Probationary',
-                'message' => 'Complete the 90-day probation and all required contributions to become eligible.',
-            ],
-            MemberStatusEnum::PENDING_APPROVAL => [
+            ];
+        }
+
+        return match ($profile->membership_status) {
+            MembershipStatusEnum::PENDING_APPROVAL => [
                 'isEligible' => false,
                 'label' => 'Pending approval',
-                'message' => 'Your application is under review. A membership number is assigned after approval.',
+                'message' => 'Pay the $20 joining fee and wait for administrative approval. A membership number is assigned after approval.',
             ],
-            MemberStatusEnum::REJECTED => [
+            MembershipStatusEnum::REJECTED => [
                 'isEligible' => false,
                 'label' => 'Not eligible',
                 'message' => 'Your application was not approved. Contact SNN if you need support.',
             ],
-            MemberStatusEnum::REMOVED, MemberStatusEnum::TERMINATED => [
+            MembershipStatusEnum::REMOVED, MembershipStatusEnum::TERMINATED => [
                 'isEligible' => false,
                 'label' => 'Not eligible',
                 'message' => 'Your membership is no longer active. Check the reapplication date below if available.',
             ],
-            MemberStatusEnum::OVERDUE_CONTRIBUTION => [
+            MembershipStatusEnum::SUSPENDED => [
                 'isEligible' => false,
-                'label' => 'Overdue contribution',
+                'label' => 'Suspended',
                 'message' => 'Resolve outstanding contributions to restore good standing.',
             ],
-            default => [
-                'isEligible' => false,
-                'label' => 'In progress',
-                'message' => 'Continue meeting membership requirements to become eligible.',
-            ],
+            default => match ($profile->eligibility_status) {
+                EligibilityStatusEnum::PROBATIONARY => [
+                    'isEligible' => false,
+                    'label' => 'Probationary',
+                    'message' => 'Complete the 90-day probation (from your joining fee payment date) and all required contributions to become eligible.',
+                ],
+                EligibilityStatusEnum::NOT_ELIGIBLE => [
+                    'isEligible' => false,
+                    'label' => 'Not eligible',
+                    'message' => 'You are not currently eligible for bereavement support.',
+                ],
+                default => [
+                    'isEligible' => false,
+                    'label' => 'In progress',
+                    'message' => 'Continue meeting membership requirements to become eligible.',
+                ],
+            },
         };
     }
 
@@ -234,10 +214,6 @@ class MembershipStatusService
      */
     private function pushEvent(array &$events, string $key, string $label, ?CarbonInterface $at, ?string $detail = null): void
     {
-        if ($at === null && $detail === null) {
-            return;
-        }
-
         if ($at === null) {
             return;
         }

@@ -1,6 +1,7 @@
 <?php
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Enums\RoleEnum;
 use App\Models\AdminActivity;
 use App\Models\MemberProfile;
@@ -64,6 +65,8 @@ test('approving assigns sequential membership numbers and starts probation', fun
     $this->actingAs($admin = adminUser());
     $first = pendingApplication(name: 'First');
     $second = pendingApplication(name: 'Second');
+    verifiedJoiningFee($first);
+    verifiedJoiningFee($second);
 
     $this->post(route('admin.applications.approve', $first), ['notes' => 'Welcome'])
         ->assertRedirect(route('admin.applications.index'));
@@ -74,7 +77,8 @@ test('approving assigns sequential membership numbers and starts probation', fun
 
     expect($first->membership_number)->toBe(1)
         ->and($second->membership_number)->toBe(2)
-        ->and($first->status)->toBe(MemberStatusEnum::PROBATIONARY)
+        ->and($first->membership_status)->toBe(MembershipStatusEnum::APPROVED)
+        ->and($first->eligibility_status)->toBe(EligibilityStatusEnum::PROBATIONARY)
         ->and($first->approved_at)->not->toBeNull()
         ->and($first->probation_end_date->isSameDay($first->probation_start_date->copy()->addDays(90)))->toBeTrue()
         ->and($first->reviewed_by)->toBe($admin->id)
@@ -86,6 +90,7 @@ test('approving assigns sequential membership numbers and starts probation', fun
 test('an application is never approved twice and numbers are not reused', function () {
     $this->actingAs(adminUser());
     $profile = pendingApplication();
+    verifiedJoiningFee($profile);
 
     $this->post(route('admin.applications.approve', $profile));
     $this->post(route('admin.applications.approve', $profile));
@@ -94,9 +99,42 @@ test('an application is never approved twice and numbers are not reused', functi
         ->and(AdminActivity::count())->toBe(1);
 
     $next = pendingApplication(name: 'Next');
+    verifiedJoiningFee($next);
     $this->post(route('admin.applications.approve', $next));
 
     expect($next->refresh()->membership_number)->toBe(2);
+});
+
+test('approval fails until the joining fee is verified', function () {
+    $this->actingAs(adminUser());
+    $profile = pendingApplication();
+    unpaidJoiningFee($profile);
+
+    $this->post(route('admin.applications.approve', $profile))
+        ->assertSessionHasErrors('joiningFee');
+
+    expect($profile->refresh()->membership_status)->toBe(MembershipStatusEnum::PENDING_APPROVAL)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::NONE)
+        ->and($profile->membership_number)->toBeNull();
+});
+
+test('approval starts probation on the verified joining fee payment date', function () {
+    $this->actingAs(adminUser());
+    $profile = pendingApplication();
+    $paidAt = now()->subDays(17)->toDateString();
+    verifiedJoiningFee($profile, $paidAt);
+
+    $this->post(route('admin.applications.approve', $profile))
+        ->assertRedirect(route('admin.applications.index'));
+
+    $profile->refresh();
+
+    expect($profile->membership_status)->toBe(MembershipStatusEnum::APPROVED)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::PROBATIONARY)
+        ->and($profile->probation_start_date->toDateString())->toBe($paidAt)
+        ->and($profile->probation_end_date->toDateString())->toBe(
+            now()->subDays(17)->addDays(MemberProfile::PROBATION_DAYS)->toDateString()
+        );
 });
 
 test('rejecting stores the reason and never assigns a number', function () {
@@ -106,12 +144,14 @@ test('rejecting stores the reason and never assigns a number', function () {
     $this->post(route('admin.applications.reject', $profile), ['notes' => 'Outside DMV'])->assertRedirect();
 
     $profile->refresh();
-    expect($profile->status)->toBe(MemberStatusEnum::REJECTED)
+    expect($profile->membership_status)->toBe(MembershipStatusEnum::REJECTED)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::NONE)
         ->and($profile->rejection_reason)->toBe('Outside DMV')
         ->and($profile->membership_number)->toBeNull();
 
     $this->post(route('admin.applications.approve', $profile))->assertRedirect();
-    expect($profile->refresh()->status)->toBe(MemberStatusEnum::REJECTED);
+    expect($profile->refresh()->membership_status)->toBe(MembershipStatusEnum::REJECTED)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::NONE);
 });
 
 test('requesting information records the note and needs text', function () {
@@ -122,7 +162,8 @@ test('requesting information records the note and needs text', function () {
     $this->post(route('admin.applications.request-info', $profile), ['notes' => 'Proof of address'])->assertRedirect();
 
     expect($profile->refresh()->admin_notes)->toBe('Info requested: Proof of address')
-        ->and($profile->status)->toBe(MemberStatusEnum::PENDING_APPROVAL);
+        ->and($profile->membership_status)->toBe(MembershipStatusEnum::PENDING_APPROVAL)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::NONE);
 });
 
 test('members and guests cannot reach or act on applications', function () {
@@ -139,13 +180,17 @@ test('members and guests cannot reach or act on applications', function () {
     $this->post(route('admin.applications.reject', $profile))->assertForbidden();
     $this->get(route('admin.members.index'))->assertForbidden();
 
-    expect($profile->refresh()->status)->toBe(MemberStatusEnum::PENDING_APPROVAL);
+    expect($profile->refresh()->membership_status)->toBe(MembershipStatusEnum::PENDING_APPROVAL)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::NONE);
 });
 
 test('the applications list filters by status and search', function () {
     $this->actingAs(adminUser());
     pendingApplication(name: 'Amina Pending');
-    pendingApplication(['status' => MemberStatusEnum::REJECTED], name: 'Rashid Rejected');
+    pendingApplication([
+        'membership_status' => MembershipStatusEnum::REJECTED,
+        'eligibility_status' => EligibilityStatusEnum::NONE,
+    ], name: 'Rashid Rejected');
 
     $this->get(route('admin.applications.index'))
         ->assertInertia(fn (Assert $page) => $page->has('items', 1)->where('items.0.fullName', 'Amina Pending'));

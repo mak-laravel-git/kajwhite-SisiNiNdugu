@@ -26,6 +26,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::inertia('announcements', 'admin/announcements/index')->name('announcements.index');
         Route::inertia('announcements/create', 'admin/announcements/create')->name('announcements.create');
         Route::get('applications', [ApplicationController::class, 'index'])->name('applications.index');
+        Route::post('applications/{application}/verify-fee', [ApplicationController::class, 'verifyJoiningFee'])->name('applications.verify-fee');
+        Route::post('applications/{application}/reject-fee', [ApplicationController::class, 'rejectJoiningFee'])->name('applications.reject-fee');
+        Route::get('applications/{application}/joining-fee-proof/{submission}', [ApplicationController::class, 'joiningFeeProof'])->name('applications.joining-fee-proof');
         Route::inertia('campaigns', 'admin/campaigns/index')->name('campaigns.index');
         Route::inertia('campaigns/create', 'admin/campaigns/create')->name('campaigns.create');
         Route::get('claims', [ClaimController::class, 'index'])->name('claims.index');

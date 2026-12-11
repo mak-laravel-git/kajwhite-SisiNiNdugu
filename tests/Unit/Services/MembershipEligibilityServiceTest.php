@@ -1,6 +1,7 @@
 <?php
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Enums\RoleEnum;
 use App\Models\AdminActivity;
 use App\Models\MemberProfile;
@@ -76,7 +77,8 @@ test('markEligible requires ended probation and confirmation when contributions 
         ->toThrow(ValidationException::class);
 
     expect($this->service->markEligible($ready, $this->admin, true, 'Noted'))->toBeTrue()
-        ->and($ready->refresh()->status)->toBe(MemberStatusEnum::ELIGIBLE)
+        ->and($ready->refresh()->membership_status)->toBe(MembershipStatusEnum::APPROVED)
+        ->and($ready->eligibility_status)->toBe(EligibilityStatusEnum::ELIGIBLE)
         ->and(MembershipEvent::count())->toBe(1)
         ->and(AdminActivity::count())->toBe(1)
         ->and($this->service->markEligible($ready, $this->admin, true))->toBeFalse()
@@ -88,7 +90,8 @@ test('remove only allows probationary eligible or overdue and sets reapply wait'
     expect($this->service->remove($pending, $this->admin, 'x'))->toBeFalse();
 
     $terminated = MemberProfile::factory()->eligible()->create([
-        'status' => MemberStatusEnum::TERMINATED,
+        'membership_status' => MembershipStatusEnum::TERMINATED,
+        'eligibility_status' => EligibilityStatusEnum::NOT_ELIGIBLE,
     ]);
     expect($this->service->remove($terminated, $this->admin, 'fraud'))->toBeFalse();
 
@@ -104,7 +107,8 @@ test('remove only allows probationary eligible or overdue and sets reapply wait'
 
     $profile->refresh();
 
-    expect($profile->status)->toBe(MemberStatusEnum::REMOVED)
+    expect($profile->membership_status)->toBe(MembershipStatusEnum::REMOVED)
+        ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::NOT_ELIGIBLE)
         ->and($profile->reapplication_eligible_at->isSameDay(
             $profile->removed_at->copy()->addDays(MemberProfile::REAPPLICATION_WAIT_DAYS)
         ))->toBeTrue()
@@ -114,6 +118,7 @@ test('remove only allows probationary eligible or overdue and sets reapply wait'
     $overdue = MemberProfile::factory()->overdue()->create();
 
     expect($this->service->remove($overdue, $this->admin, 'Still unpaid after deadline'))->toBeTrue()
-        ->and($overdue->refresh()->status)->toBe(MemberStatusEnum::REMOVED)
+        ->and($overdue->refresh()->membership_status)->toBe(MembershipStatusEnum::REMOVED)
+        ->and($overdue->eligibility_status)->toBe(EligibilityStatusEnum::NOT_ELIGIBLE)
         ->and(MembershipEvent::where('type', 'removed')->count())->toBe(2);
 });

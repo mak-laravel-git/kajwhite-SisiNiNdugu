@@ -2,12 +2,15 @@
 
 namespace App\Services;
 
-use App\Enums\MemberStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\JoiningFeeStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\MemberProfile;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class MembershipApprovalService
 {
@@ -20,17 +23,15 @@ class MembershipApprovalService
     }
 
     /**
-     * Approve a pending application: assign the next sequential membership
-     * number and start the probationary period. Returns false when the
-     * application is no longer pending, so a double submit never assigns a
-     * second number.
+     * Approve a pending application after joining fee verification: assign the
+     * next sequential membership number and start probation from the fee
+     * payment date. Returns false when the application is no longer pending.
      */
     public function approve(MemberProfile $profile, User $admin, ?string $notes = null): bool
     {
         try {
             return $this->performApproval($profile, $admin, $notes);
         } catch (UniqueConstraintViolationException) {
-            // A concurrent approval claimed the same number: retry once.
             return $this->performApproval($profile, $admin, $notes);
         }
     }
@@ -48,7 +49,8 @@ class MembershipApprovalService
             }
 
             $locked->update([
-                'status' => MemberStatusEnum::REJECTED,
+                'membership_status' => MembershipStatusEnum::REJECTED,
+                'eligibility_status' => EligibilityStatusEnum::NONE,
                 'rejected_at' => now(),
                 'rejection_reason' => $notes ?: 'Application did not meet eligibility criteria at this time.',
                 'admin_notes' => $notes ?: $locked->admin_notes,
@@ -85,6 +87,23 @@ class MembershipApprovalService
                 return false;
             }
 
+            $locked->loadMissing('joiningFeeObligation.submissions');
+            $fee = $locked->joiningFeeObligation;
+
+            if ($fee === null || $fee->status !== JoiningFeeStatusEnum::VERIFIED) {
+                throw ValidationException::withMessages([
+                    'joiningFee' => 'Verify the joining fee payment before approving this application.',
+                ]);
+            }
+
+            $paidAt = $fee->latestActiveSubmission()?->paid_at;
+
+            if ($paidAt === null) {
+                throw ValidationException::withMessages([
+                    'joiningFee' => 'A verified joining fee must include the payment date.',
+                ]);
+            }
+
             $highest = MemberProfile::query()
                 ->whereNotNull('membership_number')
                 ->orderByDesc('membership_number')
@@ -92,14 +111,15 @@ class MembershipApprovalService
                 ->value('membership_number');
 
             $number = ((int) $highest) + 1;
-            $now = now();
+            $probationStart = $paidAt->copy()->startOfDay();
 
             $locked->update([
-                'status' => MemberStatusEnum::PROBATIONARY,
+                'membership_status' => MembershipStatusEnum::APPROVED,
+                'eligibility_status' => EligibilityStatusEnum::PROBATIONARY,
                 'membership_number' => $number,
-                'approved_at' => $now,
-                'probation_start_date' => $now,
-                'probation_end_date' => $now->copy()->addDays(MemberProfile::PROBATION_DAYS),
+                'approved_at' => now(),
+                'probation_start_date' => $probationStart,
+                'probation_end_date' => $probationStart->copy()->addDays(MemberProfile::PROBATION_DAYS),
                 'reviewed_by' => $admin->id,
                 'admin_notes' => $notes !== null && $notes !== '' ? $notes : $locked->admin_notes,
             ]);
@@ -110,14 +130,11 @@ class MembershipApprovalService
         });
     }
 
-    /**
-     * Reload the profile under a row lock; null when it is no longer pending.
-     */
     private function lockPending(MemberProfile $profile): ?MemberProfile
     {
         $locked = MemberProfile::query()->whereKey($profile->getKey())->lockForUpdate()->first();
 
-        return $locked?->status === MemberStatusEnum::PENDING_APPROVAL ? $locked : null;
+        return $locked?->membership_status === MembershipStatusEnum::PENDING_APPROVAL ? $locked : null;
     }
 
     private function recordActivity(User $admin, string $action, string $target): void

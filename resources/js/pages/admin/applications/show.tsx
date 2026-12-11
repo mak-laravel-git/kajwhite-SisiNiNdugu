@@ -105,10 +105,21 @@ export default function ApplicationDetailPage() {
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle>Personal Information</CardTitle>
-                            <StatusBadge
-                                status={member.status}
-                                labelMap={membershipStatusLabel}
-                            />
+                            <div className="flex flex-wrap items-center gap-2">
+                                <StatusBadge
+                                    status={
+                                        member.membershipStatus ?? member.status
+                                    }
+                                    labelMap={membershipStatusLabel}
+                                />
+                                {member.eligibilityStatus &&
+                                    member.eligibilityStatus !== 'none' && (
+                                        <StatusBadge
+                                            status={member.eligibilityStatus}
+                                            labelMap={membershipStatusLabel}
+                                        />
+                                    )}
+                            </div>
                         </CardHeader>
                         <CardContent className="space-y-3 text-sm">
                             <div className="grid gap-3 sm:grid-cols-2">
@@ -277,6 +288,7 @@ export default function ApplicationDetailPage() {
                                                         href={`${baseUrl}/joining-fee-proof/${joiningFee.submission.id}`}
                                                         variant="outline"
                                                         size="sm"
+                                                        external
                                                     >
                                                         Download proof (
                                                         {

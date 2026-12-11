@@ -19,7 +19,9 @@ type MemberOption = {
     id: string;
     fullName: string;
     membershipNumber: number;
-    status: string;
+    status?: string;
+    membershipStatus?: string;
+    eligibilityStatus?: string;
     nextOfKin: { name: string; contactNumber: string };
 };
 
@@ -100,7 +102,10 @@ export default function CreateClaimPage() {
                                 {members.map((m) => (
                                     <option key={m.id} value={m.id}>
                                         {m.fullName} (#{m.membershipNumber}) ·{' '}
-                                        {membershipStatusLabel[m.status] ??
+                                        {membershipStatusLabel[
+                                            m.membershipStatus ?? m.status
+                                        ] ??
+                                            m.membershipStatus ??
                                             m.status}
                                     </option>
                                 ))}

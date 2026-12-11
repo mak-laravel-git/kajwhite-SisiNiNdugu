@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\ClaimController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\JoiningFeeController;
 use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Admin\MembershipEligibilityController;
 use App\Http\Controllers\PortalPageController;
@@ -50,7 +51,10 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::inertia('email-notifications/compose', 'admin/email-notifications/compose')->name('email-notifications.compose');
         Route::inertia('email-notifications/history', 'admin/email-notifications/history')->name('email-notifications.history');
         Route::inertia('email-notifications/templates', 'admin/email-notifications/templates')->name('email-notifications.templates');
-        Route::inertia('joining-fees', 'admin/joining-fees/index')->name('joining-fees.index');
+        Route::get('joining-fees', [JoiningFeeController::class, 'index'])->name('joining-fees.index');
+        Route::post('joining-fees/{joining_fee}/verify', [JoiningFeeController::class, 'verify'])->name('joining-fees.verify');
+        Route::post('joining-fees/{joining_fee}/reject', [JoiningFeeController::class, 'reject'])->name('joining-fees.reject');
+        Route::get('joining-fees/{joining_fee}/proof/{submission}', [JoiningFeeController::class, 'proof'])->name('joining-fees.proof');
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
         Route::get('members/create', [MemberController::class, 'create'])->name('members.create');
         Route::post('members', [MemberController::class, 'store'])->name('members.store');
@@ -94,7 +98,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('contact-messages/{id}', PortalPageController::class)->defaults('component', 'admin/contact-messages/show')->name('contact-messages.show');
         Route::get('contributions/{id}', PortalPageController::class)->defaults('component', 'admin/contributions/show')->name('contributions.show');
         Route::get('distributions/{id}', PortalPageController::class)->defaults('component', 'admin/distributions/show')->name('distributions.show');
-        Route::get('joining-fees/{id}', PortalPageController::class)->defaults('component', 'admin/joining-fees/show')->name('joining-fees.show');
+        Route::get('joining-fees/{joining_fee}', [JoiningFeeController::class, 'show'])->name('joining-fees.show');
         Route::get('members/{member}', [MemberController::class, 'show'])->name('members.show');
         Route::get('members/{id}/edit', PortalPageController::class)->defaults('component', 'admin/members/edit')->name('members.edit');
         Route::get('payment-verification/{id}', PortalPageController::class)->defaults('component', 'admin/payment-verification/show')->name('payment-verification.show');

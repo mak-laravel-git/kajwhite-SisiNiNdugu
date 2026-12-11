@@ -24,6 +24,8 @@ class DashboardController extends Controller
         return Inertia::render('admin/dashboard', [
             'memberStats' => $this->dashboard->memberStats(),
             'membershipGrowth' => $this->dashboard->membershipGrowth(),
+            'joiningFeeStats' => $this->dashboard->joiningFeeStats(),
+            'pendingJoiningFees' => $this->dashboard->pendingJoiningFees(),
             'recentApplications' => $this->dashboard->recentApplications()
                 ->map(fn (MemberProfile $profile): array => MemberProfileResource::make($profile)->resolve())
                 ->values(),

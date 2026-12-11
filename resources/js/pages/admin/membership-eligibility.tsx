@@ -210,7 +210,17 @@ export default function AdminEligibilityPage() {
                                                 {row.fullName}
                                             </span>
                                             <StatusBadge
-                                                status={row.status}
+                                                status={
+                                                    row.membershipStatus ??
+                                                    'approved'
+                                                }
+                                                labelMap={membershipStatusLabel}
+                                            />
+                                            <StatusBadge
+                                                status={
+                                                    row.eligibilityStatus ??
+                                                    row.status
+                                                }
                                                 labelMap={membershipStatusLabel}
                                             />
                                         </div>

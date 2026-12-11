@@ -50,7 +50,7 @@ export default function AdminMembersPage() {
             m.phone,
             m.state,
             m.city,
-            membershipStatusLabel[m.status],
+            membershipStatusLabel[m.membershipStatus ?? m.status],
             formatDate(m.approvedAt ?? m.appliedAt),
         ]);
         const csv = [headers, ...rows]
@@ -173,7 +173,7 @@ export default function AdminMembersPage() {
                                 </TableCell>
                                 <TableCell>
                                     <StatusBadge
-                                        status={m.status}
+                                        status={m.membershipStatus ?? m.status}
                                         labelMap={membershipStatusLabel}
                                     />
                                 </TableCell>

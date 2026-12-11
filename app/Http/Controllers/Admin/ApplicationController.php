@@ -153,10 +153,15 @@ class ApplicationController extends Controller
             404,
         );
 
-        return Storage::disk(JoiningFeeSubmission::DISK)->download(
-            $submission->proof_path,
-            $submission->original_name,
-        );
+        $path = $submission->proof_path;
+
+        abort_if($path === '' || $path === null, 404);
+
+        $disk = Storage::disk(JoiningFeeSubmission::DISK);
+
+        abort_unless($disk->exists($path), 404);
+
+        return $disk->download($path, $submission->original_name);
     }
 
     private function alreadyReviewed(): RedirectResponse

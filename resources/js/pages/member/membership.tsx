@@ -25,6 +25,8 @@ interface MembershipData {
     fullName: string;
     membershipNumber: number | string | null;
     status: string | null;
+    membershipStatus: string | null;
+    eligibilityStatus: string | null;
     appliedAt: string | null;
     approvedAt: string | null;
     rejectedAt: string | null;
@@ -85,7 +87,7 @@ export default function MembershipPage() {
     const showProbation =
         membership.probation !== null &&
         (membership.probation.active ||
-            membership.status === 'probationary' ||
+            membership.eligibilityStatus === 'probationary' ||
             Boolean(membership.probation.startDate));
 
     return (
@@ -107,18 +109,28 @@ export default function MembershipPage() {
                         </DetailRow>
                         <div className="flex justify-between gap-4">
                             <span className="text-ink/60">Status</span>
-                            {membership.status ? (
+                            {membership.membershipStatus ? (
                                 <StatusBadge
-                                    status={membership.status}
+                                    status={membership.membershipStatus}
                                     labelMap={membershipStatusLabel}
                                 />
                             ) : (
                                 <span className="font-medium">—</span>
                             )}
                         </div>
-                        <DetailRow label="Eligibility">
-                            {membership.eligibility.label}
-                        </DetailRow>
+                        <div className="flex justify-between gap-4">
+                            <span className="text-ink/60">Eligibility</span>
+                            {membership.eligibilityStatus ? (
+                                <StatusBadge
+                                    status={membership.eligibilityStatus}
+                                    labelMap={membershipStatusLabel}
+                                />
+                            ) : (
+                                <span className="font-medium">
+                                    {membership.eligibility.label}
+                                </span>
+                            )}
+                        </div>
                         {membership.appliedAt && (
                             <DetailRow label="Applied">
                                 {formatDate(membership.appliedAt)}

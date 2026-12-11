@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Enums\EligibilityStatusEnum;
+use App\Enums\JoiningFeeStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
+use App\Models\JoiningFeeObligation;
 use App\Models\MemberProfile;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -106,6 +108,52 @@ class AdminDashboardService
                 'target' => $activity->target,
                 'timestamp' => $activity->created_at?->toIso8601String() ?? now()->toIso8601String(),
             ])
+            ->all();
+    }
+
+    /**
+     * Joining fee totals for dashboard widgets (DB-backed).
+     *
+     * @return array{verifiedTotalCents: int, pendingSubmittedCount: int}
+     */
+    public function joiningFeeStats(): array
+    {
+        return [
+            'verifiedTotalCents' => (int) JoiningFeeObligation::query()
+                ->where('status', JoiningFeeStatusEnum::VERIFIED)
+                ->sum('amount_cents'),
+            'pendingSubmittedCount' => JoiningFeeObligation::query()
+                ->where('status', JoiningFeeStatusEnum::SUBMITTED)
+                ->count(),
+        ];
+    }
+
+    /**
+     * Newest joining fees awaiting admin verification.
+     *
+     * @return list<array{id: string, memberProfileId: string, memberName: string, amountCents: int, submittedAt: string|null}>
+     */
+    public function pendingJoiningFees(int $limit = 5): array
+    {
+        return JoiningFeeObligation::query()
+            ->with(['memberProfile.user', 'submissions' => fn ($query) => $query
+                ->where('status', 'submitted')
+                ->latest('submitted_at')])
+            ->where('status', JoiningFeeStatusEnum::SUBMITTED)
+            ->latest('updated_at')
+            ->limit($limit)
+            ->get()
+            ->map(function (JoiningFeeObligation $obligation): array {
+                $submission = $obligation->submissions->first();
+
+                return [
+                    'id' => (string) $obligation->id,
+                    'memberProfileId' => (string) $obligation->member_profile_id,
+                    'memberName' => $obligation->memberProfile?->user?->name ?? 'Member',
+                    'amountCents' => $obligation->amount_cents,
+                    'submittedAt' => $submission?->submitted_at?->toIso8601String(),
+                ];
+            })
             ->all();
     }
 }

@@ -49,6 +49,14 @@ import {
     formatDateTime,
 } from '@/lib/utils';
 
+type PendingJoiningFee = {
+    id: string;
+    memberProfileId: string;
+    memberName: string;
+    amountCents: number;
+    submittedAt: string | null;
+};
+
 type DashboardProps = {
     memberStats: {
         totalMembers: number;
@@ -60,6 +68,11 @@ type DashboardProps = {
         removed: number;
     };
     membershipGrowth: { month: string; members: number }[];
+    joiningFeeStats: {
+        verifiedTotalCents: number;
+        pendingSubmittedCount: number;
+    };
+    pendingJoiningFees: PendingJoiningFee[];
     recentApplications: Member[];
     pendingClaims: Claim[];
     recentActivities: {
@@ -94,6 +107,8 @@ function DashboardContent() {
     const {
         memberStats,
         membershipGrowth,
+        joiningFeeStats,
+        pendingJoiningFees,
         recentApplications: recentApps,
         pendingClaims,
         recentActivities,
@@ -115,16 +130,12 @@ function DashboardContent() {
     const completedCampaigns = data.campaigns.filter(
         (c) => c.status === 'completed',
     ).length;
+    const pendingContributionCount = data.contributions.filter(
+        (c) => c.status === 'submitted_for_verification',
+    ).length;
     const pendingVerifications =
-        data.contributions.filter(
-            (c) => c.status === 'submitted_for_verification',
-        ).length +
-        data.joiningFees.filter(
-            (j) => j.status === 'submitted_for_verification',
-        ).length;
-    const totalJoiningFees = data.joiningFees
-        .filter((j) => j.status === 'verified')
-        .reduce((s, j) => s + j.amount, 0);
+        pendingContributionCount + joiningFeeStats.pendingSubmittedCount;
+    const totalJoiningFees = joiningFeeStats.verifiedTotalCents / 100;
     const totalContributions = data.contributions
         .filter((c) => c.status === 'paid')
         .reduce((s, c) => s + c.requiredAmount, 0);
@@ -133,7 +144,7 @@ function DashboardContent() {
         (d) => d.status === 'pending' || d.status === 'ready_for_distribution',
     ).length;
 
-    // Pending verifications
+    // Contribution pending verifications still fixture-backed
     const pendingContribs = data.contributions
         .filter((c) => c.status === 'submitted_for_verification')
         .slice(0, 5)
@@ -141,14 +152,6 @@ function DashboardContent() {
             ...c,
             member: data.members.find((m) => m.id === c.memberId),
             campaign: data.campaigns.find((cp) => cp.id === c.campaignId),
-        }));
-
-    const pendingJoiningFees = data.joiningFees
-        .filter((j) => j.status === 'submitted_for_verification')
-        .slice(0, 3)
-        .map((j) => ({
-            ...j,
-            member: data.members.find((m) => m.id === j.memberId),
         }));
 
     // Overdue members
@@ -536,7 +539,10 @@ function DashboardContent() {
                                                 </p>
                                             </div>
                                             <StatusBadge
-                                                status={m.status}
+                                                status={
+                                                    m.membershipStatus ??
+                                                    m.status
+                                                }
                                                 labelMap={membershipStatusLabel}
                                             />
                                         </Link>
@@ -599,10 +605,13 @@ function DashboardContent() {
                                         >
                                             <div className="min-w-0">
                                                 <p className="truncate text-sm font-medium text-brand">
-                                                    {j.member?.fullName}
+                                                    {j.memberName}
                                                 </p>
                                                 <p className="text-xs text-ink/50">
-                                                    Joining Fee
+                                                    Joining Fee ·{' '}
+                                                    {formatCurrency(
+                                                        j.amountCents / 100,
+                                                    )}
                                                 </p>
                                             </div>
                                             <span className="text-xs text-info">

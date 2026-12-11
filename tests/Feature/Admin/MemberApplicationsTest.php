@@ -4,14 +4,19 @@ use App\Enums\EligibilityStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Enums\RoleEnum;
 use App\Models\AdminActivity;
+use App\Models\JoiningFeeSubmission;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Services\JoiningFeeService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->seed([PermissionSeeder::class, RoleSeeder::class]);
+    Storage::fake(JoiningFeeSubmission::DISK);
 });
 
 function adminUser(RoleEnum $role = RoleEnum::ADMIN): User
@@ -231,19 +236,37 @@ test('the admin dashboard reports real member statistics', function () {
     MemberProfile::factory()->overdue()->create(['membership_number' => 4]);
     AdminActivity::factory()->create(['admin_id' => $admin->id, 'action' => 'Approved membership application', 'target' => 'Someone (#1)']);
 
+    $submittedProfile = pendingApplication(name: 'Fee Submitted');
+    unpaidJoiningFee($submittedProfile);
+    app(JoiningFeeService::class)->submit(
+        $submittedProfile,
+        'ZELLE-DASH-1',
+        now()->subDay()->toDateString(),
+        UploadedFile::fake()->create('proof.pdf', 50, 'application/pdf'),
+    );
+
+    $verifiedProfile = pendingApplication(name: 'Fee Verified');
+    verifiedJoiningFee($verifiedProfile);
+
     $this->get(route('admin.dashboard'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/dashboard')
             ->where('memberStats.totalMembers', 3)
-            ->where('memberStats.pending', 1)
+            ->where('memberStats.pending', 3)
             ->where('memberStats.eligible', 2)
             ->where('memberStats.probationary', 1)
             ->where('memberStats.overdue', 1)
             ->has('membershipGrowth', 6)
             ->where('membershipGrowth.5.members', 4)
-            ->has('recentApplications', 1)
-            ->where('recentApplications.0.fullName', 'Recent Applicant')
+            ->where('joiningFeeStats.pendingSubmittedCount', 1)
+            ->where('joiningFeeStats.verifiedTotalCents', 2000)
+            ->has('pendingJoiningFees', 1)
+            ->where('pendingJoiningFees.0.memberName', 'Fee Submitted')
+            ->where('pendingJoiningFees.0.memberProfileId', (string) $submittedProfile->id)
+            ->has('recentApplications', 3)
+            ->where('recentApplications.0.membershipStatus', 'pending_approval')
+            ->where('recentApplications.0.eligibilityStatus', 'none')
             ->has('recentActivities', 1)
             ->where('recentActivities.0.adminName', $admin->name));
 });

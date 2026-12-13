@@ -123,6 +123,26 @@ class MemberProfileService
     }
 
     /**
+     * Update only the account avatar. Membership profile fields stay locked.
+     */
+    public function updateAvatar(User $user, ?UploadedFile $avatar = null, bool $remove = false): void
+    {
+        if ($avatar !== null) {
+            $this->deleteAvatar($user);
+            $user->avatar = $avatar->store('avatars', 'public');
+            $user->save();
+
+            return;
+        }
+
+        if ($remove) {
+            $this->deleteAvatar($user);
+            $user->avatar = null;
+            $user->save();
+        }
+    }
+
+    /**
      * Apply admin-approved profile field updates without the email OTP flow.
      *
      * @param  array{

@@ -1,11 +1,12 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { Save, X } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
     cancelEmailChange,
     resendEmailChangeCode,
     update,
+    updateAvatar,
     verifyEmailChange,
 } from '@/actions/App/Http/Controllers/Member/ProfileController';
 import FileUpload from '@/components/file-upload';
@@ -72,6 +73,8 @@ export default function ProfilePage() {
         country: profile.country || 'USA',
         state: profile.state,
         city: profile.city,
+    });
+    const avatarForm = useForm({
         avatar: null as File | null,
         remove_avatar: false,
     });
@@ -79,6 +82,8 @@ export default function ProfilePage() {
     const otpForm = useForm({ code: '' });
     const resendForm = useForm({});
     const cancelForm = useForm({});
+    const avatarDirty =
+        avatarForm.data.avatar !== null || avatarForm.data.remove_avatar;
 
     // Re-open (or close) the OTP dialog whenever the server's pending email changes.
     const [seenPendingEmail, setSeenPendingEmail] = useState(
@@ -102,8 +107,6 @@ export default function ProfilePage() {
             country: profile.country || 'USA',
             state: profile.state,
             city: profile.city,
-            avatar: null,
-            remove_avatar: false,
         });
         // form.setData is stable for this Inertia form instance.
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,8 +120,20 @@ export default function ProfilePage() {
         profile.city,
     ]);
 
+    useEffect(() => {
+        avatarForm.setData({
+            avatar: null,
+            remove_avatar: false,
+        });
+        avatarForm.clearErrors();
+        // Reset local avatar draft whenever the saved photo changes.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [profile.avatar]);
+
     const existingAvatar =
-        profile.avatar && !form.data.avatar && !form.data.remove_avatar
+        profile.avatar &&
+        !avatarForm.data.avatar &&
+        !avatarForm.data.remove_avatar
             ? [
                   {
                       id: 'current',
@@ -129,9 +144,25 @@ export default function ProfilePage() {
               ]
             : [];
 
-    const displayAvatar = avatarUrl(
-        form.data.remove_avatar ? null : profile.avatar,
-    );
+    const selectedAvatarPreview = useMemo(() => {
+        if (!avatarForm.data.avatar) {
+            return null;
+        }
+
+        return URL.createObjectURL(avatarForm.data.avatar);
+    }, [avatarForm.data.avatar]);
+
+    useEffect(() => {
+        return () => {
+            if (selectedAvatarPreview) {
+                URL.revokeObjectURL(selectedAvatarPreview);
+            }
+        };
+    }, [selectedAvatarPreview]);
+
+    const displayAvatar = avatarForm.data.remove_avatar
+        ? null
+        : (selectedAvatarPreview ?? avatarUrl(profile.avatar));
 
     const resetForm = () => {
         form.setData({
@@ -141,8 +172,6 @@ export default function ProfilePage() {
             country: profile.country || 'USA',
             state: profile.state,
             city: profile.city,
-            avatar: null,
-            remove_avatar: false,
         });
         form.clearErrors();
         setEditing(false);
@@ -159,19 +188,34 @@ export default function ProfilePage() {
             form.data.email.trim().toLowerCase() !==
             profile.email.trim().toLowerCase();
 
-        submitMultipart(form, update.url(), {
-            method: 'patch',
+        form.patch(update.url(), {
+            preserveScroll: true,
             onSuccess: () => {
                 setEditing(false);
-                form.setData((data) => ({
-                    ...data,
-                    avatar: null,
-                    remove_avatar: false,
-                }));
 
                 if (emailChanged) {
                     setOtpOpen(true);
                 }
+            },
+        });
+    };
+
+    const handleSaveAvatar = (e?: React.FormEvent) => {
+        e?.preventDefault();
+
+        if (!avatarDirty) {
+            return;
+        }
+
+        submitMultipart(avatarForm, updateAvatar.url(), {
+            method: 'post',
+            errorMessage:
+                'Could not update your profile photo. Please try again.',
+            onSuccess: () => {
+                avatarForm.setData({
+                    avatar: null,
+                    remove_avatar: false,
+                });
             },
         });
     };
@@ -207,7 +251,7 @@ export default function ProfilePage() {
             description={
                 canEdit
                     ? 'View and update your personal information'
-                    : 'View your personal information'
+                    : 'Update your photo anytime. Other profile changes need a change request.'
             }
             actions={
                 canEdit ? (
@@ -287,9 +331,7 @@ export default function ProfilePage() {
                     <Card>
                         <CardContent className="space-y-4 text-center">
                             <div className="relative mx-auto h-24 w-24">
-                                {displayAvatar &&
-                                !form.data.avatar &&
-                                !form.data.remove_avatar ? (
+                                {displayAvatar ? (
                                     <img
                                         src={displayAvatar}
                                         alt={profile.name}
@@ -311,39 +353,47 @@ export default function ProfilePage() {
                                     {profile.email}
                                 </p>
                             </div>
-                            {canEdit && editing && (
-                                <div className="text-left">
-                                    <p className="mb-2 text-sm font-medium text-ink">
-                                        Profile photo
-                                    </p>
-                                    <FileUpload
-                                        accept={AVATAR_ACCEPT}
-                                        maxSize={AVATAR_MAX_MB}
-                                        value={form.data.avatar}
-                                        onChange={(file) =>
-                                            form.setData((data) => ({
-                                                ...data,
-                                                avatar:
-                                                    (file as File | null) ??
-                                                    null,
-                                                remove_avatar: false,
-                                            }))
-                                        }
-                                        existingFiles={existingAvatar}
-                                        onRemoveExisting={() => {
-                                            form.setData((data) => ({
-                                                ...data,
-                                                avatar: null,
-                                                remove_avatar: true,
-                                            }));
-                                        }}
-                                        placeholder="Drag & drop a photo, or click to browse"
-                                        hint={AVATAR_HINT}
-                                        error={form.errors.avatar}
-                                        classNames={{ wrapper: 'w-full' }}
-                                    />
-                                </div>
-                            )}
+                            <div className="space-y-3 text-left">
+                                <p className="text-sm font-medium text-ink">
+                                    Profile photo
+                                </p>
+                                <FileUpload
+                                    accept={AVATAR_ACCEPT}
+                                    maxSize={AVATAR_MAX_MB}
+                                    value={avatarForm.data.avatar}
+                                    onChange={(file) =>
+                                        avatarForm.setData((data) => ({
+                                            ...data,
+                                            avatar:
+                                                (file as File | null) ?? null,
+                                            remove_avatar: false,
+                                        }))
+                                    }
+                                    existingFiles={existingAvatar}
+                                    onRemoveExisting={() => {
+                                        avatarForm.setData({
+                                            avatar: null,
+                                            remove_avatar: true,
+                                        });
+                                    }}
+                                    placeholder="Drag & drop a photo, or click to browse"
+                                    hint={AVATAR_HINT}
+                                    error={avatarForm.errors.avatar}
+                                    classNames={{ wrapper: 'w-full' }}
+                                />
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    className="w-full"
+                                    disabled={
+                                        !avatarDirty || avatarForm.processing
+                                    }
+                                    onClick={() => handleSaveAvatar()}
+                                    leftIcon={<Save className="h-4 w-4" />}
+                                >
+                                    Save photo
+                                </Button>
+                            </div>
                         </CardContent>
                     </Card>
 

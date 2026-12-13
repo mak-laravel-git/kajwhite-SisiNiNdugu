@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Member\UpdateMemberAvatarRequest;
 use App\Http\Requests\Member\UpdateMemberProfileRequest;
 use App\Http\Requests\Member\VerifyMemberEmailChangeRequest;
 use App\Services\MemberProfileService;
@@ -35,6 +36,22 @@ class ProfileController extends Controller
             'message' => $result['emailChangeStarted']
                 ? __('Profile saved. Enter the code sent to your new email to finish changing it.')
                 : __('Profile updated.'),
+        ]);
+
+        return back();
+    }
+
+    public function updateAvatar(UpdateMemberAvatarRequest $request): RedirectResponse
+    {
+        $this->profiles->updateAvatar(
+            $request->user(),
+            $request->file('avatar'),
+            $request->boolean('remove_avatar'),
+        );
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Profile photo updated.'),
         ]);
 
         return back();

@@ -3,12 +3,16 @@
 namespace App\Services;
 
 use App\Enums\CampaignObligationStatusEnum;
+use App\Enums\EligibilityStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\Campaign;
 use App\Models\CampaignObligation;
 use App\Models\CampaignObligationSubmission;
 use App\Models\MemberProfile;
+use App\Models\MembershipEvent;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -142,24 +146,83 @@ class CampaignContributionService
                 ]);
             }
 
+            $verifiedAt = now();
+
             $locked->update([
                 'status' => CampaignObligationStatusEnum::Paid,
                 'verified_by' => $admin->id,
-                'verified_at' => now(),
+                'verified_at' => $verifiedAt,
                 'rejection_reason' => null,
             ]);
 
-            $this->receipts->createForCampaignObligation($locked->fresh(['campaign', 'submissions']), $admin);
+            $fresh = $locked->fresh(['campaign', 'submissions', 'memberProfile.user']);
+            $this->receipts->createForCampaignObligation($fresh, $admin);
 
-            $locked->loadMissing('memberProfile.user');
+            $this->restartProbationAfterLatePayment($fresh, $admin, $verifiedAt);
+
             AdminActivity::create([
                 'admin_id' => $admin->id,
                 'action' => 'Verified campaign contribution',
-                'target' => $locked->memberProfile->user->name,
+                'target' => $fresh->memberProfile->user->name,
             ]);
 
             return true;
         });
+    }
+
+    /**
+     * Late verification (after due_at, or while suspended) restarts a 90-day probation
+     * and clears suspension when present.
+     */
+    private function restartProbationAfterLatePayment(
+        CampaignObligation $obligation,
+        User $admin,
+        CarbonInterface $verifiedAt,
+    ): void {
+        $profile = $obligation->memberProfile;
+        $campaign = $obligation->campaign;
+
+        if ($profile === null || $campaign === null) {
+            return;
+        }
+
+        $restartable = in_array($profile->membership_status, [
+            MembershipStatusEnum::APPROVED,
+            MembershipStatusEnum::SUSPENDED,
+        ], true);
+
+        if (! $restartable) {
+            return;
+        }
+
+        $dueAt = $campaign->due_at;
+        $isLate = ($dueAt !== null && $dueAt->lt($verifiedAt))
+            || $profile->membership_status === MembershipStatusEnum::SUSPENDED
+            || $profile->suspended_at !== null;
+
+        if (! $isLate) {
+            return;
+        }
+
+        $probationStart = $verifiedAt->copy();
+
+        $profile->update([
+            'membership_status' => MembershipStatusEnum::APPROVED,
+            'eligibility_status' => EligibilityStatusEnum::PROBATIONARY,
+            'probation_start_date' => $probationStart,
+            'probation_end_date' => $probationStart->copy()->addDays(MemberProfile::probationDays()),
+            'suspended_at' => null,
+            'suspension_reason' => null,
+        ]);
+
+        MembershipEvent::create([
+            'member_profile_id' => $profile->id,
+            'type' => MembershipEvent::TYPE_PROBATION_RESTARTED,
+            'actor_id' => $admin->id,
+            'reason' => 'late_contribution_verified',
+            'note' => null,
+            'reapply_after' => null,
+        ]);
     }
 
     public function reject(CampaignObligation $obligation, User $admin, string $reason): bool

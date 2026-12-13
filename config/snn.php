@@ -22,6 +22,14 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Days after campaign due_at before suspending unpaid members
+    |--------------------------------------------------------------------------
+    */
+
+    'suspension_grace_days' => (int) env('SNN_SUSPENSION_GRACE_DAYS', 7),
+
+    /*
+    |--------------------------------------------------------------------------
     | Administrative fee per verified campaign contribution (cents)
     |--------------------------------------------------------------------------
     |

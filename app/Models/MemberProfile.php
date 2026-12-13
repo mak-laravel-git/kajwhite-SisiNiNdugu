@@ -100,6 +100,14 @@ class MemberProfile extends Model
     }
 
     /**
+     * @return HasMany<MembershipChangeRequest, $this>
+     */
+    public function changeRequests(): HasMany
+    {
+        return $this->hasMany(MembershipChangeRequest::class);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

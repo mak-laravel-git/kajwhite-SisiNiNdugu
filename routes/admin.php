@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\CampaignController;
+use App\Http\Controllers\Admin\ChangeRequestController;
 use App\Http\Controllers\Admin\ClaimController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\JoiningFeeController;
@@ -36,6 +37,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('campaigns', [CampaignController::class, 'store'])->name('campaigns.store');
         Route::post('campaigns/{campaign}/publish', [CampaignController::class, 'publish'])->name('campaigns.publish');
         Route::post('campaigns/{campaign}/close', [CampaignController::class, 'close'])->name('campaigns.close');
+        Route::get('change-requests', [ChangeRequestController::class, 'index'])->name('change-requests.index');
         Route::get('claims', [ClaimController::class, 'index'])->name('claims.index');
         Route::get('claims/create', [ClaimController::class, 'create'])->name('claims.create');
         Route::post('claims', [ClaimController::class, 'store'])->name('claims.store');
@@ -99,6 +101,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
         Route::inertia('campaigns/{campaign}/contributions', 'admin/campaigns/contributions')->name('campaigns.contributions');
         Route::inertia('campaigns/{campaign}/edit', 'admin/campaigns/edit')->name('campaigns.edit');
+        Route::get('change-requests/{changeRequest}', [ChangeRequestController::class, 'show'])->name('change-requests.show');
+        Route::post('change-requests/{changeRequest}/apply', [ChangeRequestController::class, 'apply'])->name('change-requests.apply');
+        Route::post('change-requests/{changeRequest}/decline', [ChangeRequestController::class, 'decline'])->name('change-requests.decline');
         Route::get('contact-messages/{id}', PortalPageController::class)->defaults('component', 'admin/contact-messages/show')->name('contact-messages.show');
         Route::get('contributions/{id}', PortalPageController::class)->defaults('component', 'admin/contributions/show')->name('contributions.show');
         Route::get('distributions/{id}', PortalPageController::class)->defaults('component', 'admin/distributions/show')->name('distributions.show');

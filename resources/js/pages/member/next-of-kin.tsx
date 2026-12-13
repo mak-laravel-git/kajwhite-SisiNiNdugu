@@ -2,6 +2,7 @@ import { useForm, usePage } from '@inertiajs/react';
 import { Save } from 'lucide-react';
 import React from 'react';
 import { update } from '@/actions/App/Http/Controllers/Member/NextOfKinController';
+import { MembershipInfoLockedAlert } from '@/components/member/membership-info-locked-alert';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -29,11 +30,23 @@ const RELATIONSHIPS = [
 ];
 
 export default function NextOfKinPage() {
-    const { nextOfKin } = usePage<{ nextOfKin: NextOfKinData }>().props;
+    const {
+        nextOfKin,
+        canEditMembershipInfo = false,
+        hasPendingChangeRequest = false,
+    } = usePage<{
+        nextOfKin: NextOfKinData;
+    }>().props;
+    const canEdit = canEditMembershipInfo;
     const form = useForm<NextOfKinData>({ ...nextOfKin });
 
     const handleSave = (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!canEdit) {
+            return;
+        }
+
         form.put(update.url(), { preserveScroll: true });
     };
 
@@ -42,6 +55,12 @@ export default function NextOfKinPage() {
             title="Next of Kin"
             description="The person who will receive bereavement funds on your behalf"
         >
+            {!canEdit && (
+                <MembershipInfoLockedAlert
+                    hasPendingChangeRequest={hasPendingChangeRequest}
+                />
+            )}
+
             <Card>
                 <CardHeader>
                     <CardTitle>Next of Kin Details</CardTitle>
@@ -50,8 +69,9 @@ export default function NextOfKinPage() {
                     <form onSubmit={handleSave} className="space-y-4">
                         <Input
                             label="Full Name"
-                            required
+                            required={canEdit}
                             value={form.data.name}
+                            readOnly={!canEdit}
                             onChange={(e) =>
                                 form.setData('name', e.target.value)
                             }
@@ -60,8 +80,9 @@ export default function NextOfKinPage() {
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Select
                                 label="Relationship"
-                                required
+                                required={canEdit}
                                 value={form.data.relationship}
+                                disabled={!canEdit}
                                 onChange={(e) =>
                                     form.setData('relationship', e.target.value)
                                 }
@@ -76,8 +97,9 @@ export default function NextOfKinPage() {
                             </Select>
                             <Input
                                 label="Contact Number"
-                                required
+                                required={canEdit}
                                 value={form.data.contactNumber}
+                                readOnly={!canEdit}
                                 onChange={(e) =>
                                     form.setData(
                                         'contactNumber',
@@ -87,15 +109,17 @@ export default function NextOfKinPage() {
                                 error={form.errors.contactNumber}
                             />
                         </div>
-                        <div className="flex justify-end">
-                            <Button
-                                type="submit"
-                                disabled={form.processing}
-                                leftIcon={<Save className="h-4 w-4" />}
-                            >
-                                Save Changes
-                            </Button>
-                        </div>
+                        {canEdit && (
+                            <div className="flex justify-end">
+                                <Button
+                                    type="submit"
+                                    disabled={form.processing}
+                                    leftIcon={<Save className="h-4 w-4" />}
+                                >
+                                    Save Changes
+                                </Button>
+                            </div>
+                        )}
                     </form>
                 </CardContent>
             </Card>

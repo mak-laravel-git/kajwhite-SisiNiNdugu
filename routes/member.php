@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Member\CampaignController;
+use App\Http\Controllers\Member\ChangeRequestController;
 use App\Http\Controllers\Member\ClaimController;
 use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\FamilyController;
@@ -33,6 +34,9 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::get('claims/{claim}', [ClaimController::class, 'show'])->name('claims.show');
         Route::post('claims/{claim}/information', [ClaimController::class, 'information'])->name('claims.information');
         Route::get('claims/{claim}/documents/{document}', [ClaimController::class, 'document'])->name('claims.documents.show');
+        Route::get('change-requests', [ChangeRequestController::class, 'index'])->name('change-requests.index');
+        Route::get('change-requests/create', [ChangeRequestController::class, 'create'])->name('change-requests.create');
+        Route::post('change-requests', [ChangeRequestController::class, 'store'])->name('change-requests.store');
         Route::inertia('contributions', 'member/contributions')->name('contributions');
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::inertia('distributions', 'member/distributions/index')->name('distributions.index');

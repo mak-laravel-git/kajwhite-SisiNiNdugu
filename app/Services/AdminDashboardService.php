@@ -2,16 +2,28 @@
 
 namespace App\Services;
 
+use App\Enums\ChangeRequestStatusEnum;
 use App\Enums\EligibilityStatusEnum;
 use App\Enums\JoiningFeeStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\JoiningFeeObligation;
 use App\Models\MemberProfile;
+use App\Models\MembershipChangeRequest;
 use Illuminate\Database\Eloquent\Collection;
 
 class AdminDashboardService
 {
+    /**
+     * Pending membership info change requests awaiting admin action.
+     */
+    public function pendingChangeRequestCount(): int
+    {
+        return MembershipChangeRequest::query()
+            ->where('status', ChangeRequestStatusEnum::PENDING)
+            ->count();
+    }
+
     /**
      * Member counts by status group.
      *

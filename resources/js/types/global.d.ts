@@ -14,6 +14,11 @@ declare module '@inertiajs/core' {
             auth: Auth;
             sidebarOpen: boolean;
             portal?: 'admin' | 'member' | null;
+            membershipStatus?: string | null;
+            eligibilityStatus?: string | null;
+            isApprovedMember?: boolean;
+            canEditMembershipInfo?: boolean;
+            hasPendingChangeRequest?: boolean;
             [key: string]: unknown;
         };
     }

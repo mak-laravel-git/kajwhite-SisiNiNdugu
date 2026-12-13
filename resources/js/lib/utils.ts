@@ -197,6 +197,9 @@ export function statusBadgeClass(status: string): string {
         ready_for_distribution: 'bg-info-soft text-info',
         distributed: 'bg-success-soft text-success',
         reconciled: 'bg-success-soft text-success',
+        // Membership change request
+        applied: 'bg-success-soft text-success',
+        declined: 'bg-error-soft text-error',
         // Campaign
         active: 'bg-success-soft text-success',
         completed: 'bg-sage text-brand',

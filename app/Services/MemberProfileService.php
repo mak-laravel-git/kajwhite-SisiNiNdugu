@@ -122,6 +122,55 @@ class MemberProfileService
         return ['emailChangeStarted' => false];
     }
 
+    /**
+     * Apply admin-approved profile field updates without the email OTP flow.
+     *
+     * @param  array{
+     *     name?: string,
+     *     email?: string,
+     *     phone?: string,
+     *     country?: string,
+     *     state?: string,
+     *     city?: string
+     * }  $fields
+     */
+    public function applyAdminUpdate(User $user, array $fields): void
+    {
+        $profile = $user->memberProfile ?? abort(404);
+
+        DB::transaction(function () use ($user, $profile, $fields): void {
+            if (array_key_exists('name', $fields)) {
+                $user->name = trim((string) $fields['name']);
+            }
+
+            if (array_key_exists('email', $fields)) {
+                $email = trim((string) $fields['email']);
+
+                if (strcasecmp($email, $user->email) !== 0) {
+                    $user->email = $email;
+                    $user->pending_email = null;
+                    $user->email_verified_at = now();
+                    Cache::forget($this->cacheKey($user));
+                    Cache::forget($this->resendKey($user));
+                }
+            }
+
+            $user->save();
+
+            $profileUpdates = [];
+
+            foreach (['phone', 'country', 'state', 'city'] as $field) {
+                if (array_key_exists($field, $fields)) {
+                    $profileUpdates[$field] = trim((string) $fields[$field]);
+                }
+            }
+
+            if ($profileUpdates !== []) {
+                $profile->update($profileUpdates);
+            }
+        });
+    }
+
     public function verifyEmailChange(User $user, string $code): void
     {
         if (! $user->pending_email) {

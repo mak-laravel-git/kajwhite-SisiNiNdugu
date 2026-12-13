@@ -83,6 +83,7 @@ export function ButtonLink({
     className,
     children,
     external = false,
+    ...linkProps
 }: {
     href: string;
     variant?: ButtonVariant;
@@ -92,7 +93,7 @@ export function ButtonLink({
     className?: string;
     children: ReactNode;
     external?: boolean;
-}) {
+} & Omit<ComponentProps<'a'>, 'href' | 'children' | 'className'>) {
     const v = variantMap[variant];
 
     return (
@@ -104,13 +105,13 @@ export function ButtonLink({
             {external ||
             href.startsWith('mailto:') ||
             href.startsWith('tel:') ? (
-                <a href={href}>
+                <a href={href} {...linkProps}>
                     {leftIcon}
                     {children}
                     {rightIcon}
                 </a>
             ) : (
-                <Link href={href}>
+                <Link href={href} {...linkProps}>
                     {leftIcon}
                     {children}
                     {rightIcon}

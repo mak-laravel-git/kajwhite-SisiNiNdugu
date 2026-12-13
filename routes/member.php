@@ -59,6 +59,7 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::get('payment-history', [ContributionController::class, 'paymentHistory'])->name('payment-history');
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
         Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::post('profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
         Route::post('profile/email-change/verify', [ProfileController::class, 'verifyEmailChange'])->name('profile.email-change.verify');
         Route::post('profile/email-change/resend', [ProfileController::class, 'resendEmailChangeCode'])->name('profile.email-change.resend');
         Route::delete('profile/email-change', [ProfileController::class, 'cancelEmailChange'])->name('profile.email-change.cancel');

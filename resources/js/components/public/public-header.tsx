@@ -1,10 +1,15 @@
+import { usePage } from '@inertiajs/react';
 import { Menu, X, LogIn } from 'lucide-react';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Button, ButtonLink } from '@/components/snn/button';
 import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
 import { usePathname } from '@/components/snn/navigation';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useInitials } from '@/hooks/use-initials';
 import { cn, LOGO_SRC } from '@/lib/utils';
+import { avatarUrl } from '@/types/admin';
+import type { User } from '@/types/auth';
 
 const NAV_LINKS = [
     { label: 'Home', href: '/' },
@@ -22,9 +27,93 @@ function isActive(pathname: string, href: string): boolean {
         : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function dashboardHref(portal: 'admin' | 'member' | null | undefined): string {
+    return portal === 'admin' ? '/admin/dashboard' : '/member/dashboard';
+}
+
+function ProfileLink({
+    user,
+    href,
+    className,
+    onNavigate,
+}: {
+    user: User;
+    href: string;
+    className?: string;
+    onNavigate?: () => void;
+}) {
+    const getInitials = useInitials();
+
+    return (
+        <ButtonLink
+            href={href}
+            variant="outline"
+            size="sm"
+            className={cn('max-w-56 gap-2', className)}
+            data-testid="public-header-profile"
+            aria-label={`Go to dashboard (${user.name})`}
+            onClick={onNavigate}
+        >
+            <Avatar className="size-7 overflow-hidden rounded-full">
+                <AvatarImage
+                    src={avatarUrl(user.avatar ?? null) ?? undefined}
+                    alt={user.name}
+                />
+                <AvatarFallback className="rounded-full bg-sage text-xs font-semibold text-brand">
+                    {getInitials(user.name)}
+                </AvatarFallback>
+            </Avatar>
+            <span className="truncate">{user.name}</span>
+        </ButtonLink>
+    );
+}
+
+function GuestActions({
+    className,
+    fullWidth = false,
+}: {
+    className?: string;
+    fullWidth?: boolean;
+}) {
+    return (
+        <div
+            className={className}
+            data-testid="public-header-guest-actions"
+        >
+            <ButtonLink
+                href="/login"
+                variant="outline"
+                size="sm"
+                className={fullWidth ? 'w-full' : undefined}
+                leftIcon={<LogIn className="h-4 w-4" />}
+            >
+                {fullWidth ? (
+                    'Member Login'
+                ) : (
+                    <>
+                        <span className="xl:hidden">Login</span>
+                        <span className="hidden xl:inline">Member Login</span>
+                    </>
+                )}
+            </ButtonLink>
+            <ButtonLink
+                href="/register"
+                variant="primary"
+                size="sm"
+                className={cn('whitespace-nowrap', fullWidth && 'w-full')}
+            >
+                Become a Member
+            </ButtonLink>
+        </div>
+    );
+}
+
 export function PublicHeader() {
     const [open, setOpen] = useState(false);
     const pathname = usePathname();
+    const { auth, portal } = usePage().props;
+    const user = (auth?.user ?? null) as User | null;
+    const homeHref = dashboardHref(portal);
 
     return (
         <header className="sticky top-0 z-40 border-b border-sage/70 bg-white">
@@ -68,25 +157,11 @@ export function PublicHeader() {
                     </nav>
 
                     <div className="hidden flex-shrink-0 items-center gap-2 whitespace-nowrap lg:flex">
-                        <ButtonLink
-                            href="/login"
-                            variant="outline"
-                            size="sm"
-                            leftIcon={<LogIn className="h-4 w-4" />}
-                        >
-                            <span className="xl:hidden">Login</span>
-                            <span className="hidden xl:inline">
-                                Member Login
-                            </span>
-                        </ButtonLink>
-                        <ButtonLink
-                            href="/register"
-                            variant="primary"
-                            size="sm"
-                            className="whitespace-nowrap"
-                        >
-                            Become a Member
-                        </ButtonLink>
+                        {user ? (
+                            <ProfileLink user={user} href={homeHref} />
+                        ) : (
+                            <GuestActions className="flex items-center gap-2" />
+                        )}
                     </div>
 
                     <Button
@@ -106,7 +181,6 @@ export function PublicHeader() {
                 </div>
             </div>
 
-            {/* Mobile drawer */}
             {open && (
                 <div className="border-t border-sage/70 bg-white lg:hidden">
                     <nav
@@ -133,23 +207,19 @@ export function PublicHeader() {
                             </Link>
                         ))}
                         <div className="flex flex-col gap-2 border-t border-sage/70 pt-3">
-                            <ButtonLink
-                                href="/login"
-                                variant="outline"
-                                size="sm"
-                                className="w-full"
-                                leftIcon={<LogIn className="h-4 w-4" />}
-                            >
-                                Member Login
-                            </ButtonLink>
-                            <ButtonLink
-                                href="/register"
-                                variant="primary"
-                                size="sm"
-                                className="w-full"
-                            >
-                                Become a Member
-                            </ButtonLink>
+                            {user ? (
+                                <ProfileLink
+                                    user={user}
+                                    href={homeHref}
+                                    className="w-full justify-start"
+                                    onNavigate={() => setOpen(false)}
+                                />
+                            ) : (
+                                <GuestActions
+                                    className="flex flex-col gap-2"
+                                    fullWidth
+                                />
+                            )}
                         </div>
                     </nav>
                 </div>

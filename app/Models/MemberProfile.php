@@ -124,6 +124,14 @@ class MemberProfile extends Model
     }
 
     /**
+     * @return HasMany<FundDistribution, $this>
+     */
+    public function fundDistributions(): HasMany
+    {
+        return $this->hasMany(FundDistribution::class, 'recipient_member_profile_id');
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

@@ -6,6 +6,7 @@ use App\Http\Controllers\Member\ClaimController;
 use App\Http\Controllers\Member\ContributionController;
 use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\FamilyController;
+use App\Http\Controllers\Member\FundDistributionController;
 use App\Http\Controllers\Member\JoiningFeeController;
 use App\Http\Controllers\Member\MembershipController;
 use App\Http\Controllers\Member\NextOfKinController;
@@ -43,7 +44,7 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::get('contributions/{obligation}', [ContributionController::class, 'show'])->name('contributions.show');
         Route::post('contributions/{obligation}', [ContributionController::class, 'submit'])->name('contributions.submit');
         Route::get('dashboard', DashboardController::class)->name('dashboard');
-        Route::inertia('distributions', 'member/distributions/index')->name('distributions.index');
+        Route::get('distributions', [FundDistributionController::class, 'index'])->name('distributions.index');
         Route::get('family', [FamilyController::class, 'index'])->name('family');
         Route::post('family', [FamilyController::class, 'store'])->name('family.store');
         Route::patch('family/{familyMember}', [FamilyController::class, 'update'])->name('family.update');
@@ -68,6 +69,6 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::inertia('testimonials/create', 'member/testimonials/create')->name('testimonials.create');
         Route::get('announcements/{id}', PortalPageController::class)->defaults('component', 'member/announcements/show')->name('announcements.show');
         Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
-        Route::get('distributions/{id}', PortalPageController::class)->defaults('component', 'member/distributions/show')->name('distributions.show');
+        Route::get('distributions/{distribution}', [FundDistributionController::class, 'show'])->name('distributions.show');
         Route::get('receipts/{receipt}', [ReceiptController::class, 'show'])->name('receipts.show');
     });

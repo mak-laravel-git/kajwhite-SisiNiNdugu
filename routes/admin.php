@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ChangeRequestController;
 use App\Http\Controllers\Admin\ClaimController;
 use App\Http\Controllers\Admin\ContributionController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\FundDistributionController;
 use App\Http\Controllers\Admin\JoiningFeeController;
 use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Admin\MembershipEligibilityController;
@@ -28,7 +29,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::inertia('administrative-fees', 'admin/administrative-fees')->name('administrative-fees');
+        Route::get('administrative-fees', [FundDistributionController::class, 'administrativeFees'])->name('administrative-fees');
         Route::inertia('announcements', 'admin/announcements/index')->name('announcements.index');
         Route::inertia('announcements/create', 'admin/announcements/create')->name('announcements.create');
         Route::get('applications', [ApplicationController::class, 'index'])->name('applications.index');
@@ -54,8 +55,11 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::inertia('data-import', 'admin/data-import/index')->name('data-import.index');
         Route::inertia('data-import/history', 'admin/data-import/history')->name('data-import.history');
-        Route::inertia('distributions', 'admin/distributions/index')->name('distributions.index');
-        Route::inertia('distributions/create', 'admin/distributions/create')->name('distributions.create');
+        Route::get('distributions', [FundDistributionController::class, 'index'])->name('distributions.index');
+        Route::get('distributions/create', [FundDistributionController::class, 'create'])->name('distributions.create');
+        Route::post('distributions', [FundDistributionController::class, 'store'])->name('distributions.store');
+        Route::post('distributions/{distribution}/reconcile', [FundDistributionController::class, 'reconcile'])->name('distributions.reconcile');
+        Route::patch('distributions/{distribution}/visibility', [FundDistributionController::class, 'visibility'])->name('distributions.visibility');
         Route::inertia('email-notifications', 'admin/email-notifications/index')->name('email-notifications.index');
         Route::inertia('email-notifications/compose', 'admin/email-notifications/compose')->name('email-notifications.compose');
         Route::inertia('email-notifications/history', 'admin/email-notifications/history')->name('email-notifications.history');
@@ -112,7 +116,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('change-requests/{changeRequest}/decline', [ChangeRequestController::class, 'decline'])->name('change-requests.decline');
         Route::get('contact-messages/{id}', PortalPageController::class)->defaults('component', 'admin/contact-messages/show')->name('contact-messages.show');
         Route::get('contributions/{obligation}', [ContributionController::class, 'show'])->name('contributions.show');
-        Route::get('distributions/{id}', PortalPageController::class)->defaults('component', 'admin/distributions/show')->name('distributions.show');
+        Route::get('distributions/{distribution}', [FundDistributionController::class, 'show'])->name('distributions.show');
         Route::get('joining-fees/{joining_fee}', [JoiningFeeController::class, 'show'])->name('joining-fees.show');
         Route::get('members/{member}', [MemberController::class, 'show'])->name('members.show');
         Route::get('members/{id}/edit', PortalPageController::class)->defaults('component', 'admin/members/edit')->name('members.edit');

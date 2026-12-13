@@ -1,5 +1,5 @@
-import { Search, CheckCircle2 } from 'lucide-react';
-import React, { useState, useMemo } from 'react';
+import { usePage } from '@inertiajs/react';
+import { Search } from 'lucide-react';
 import { StatusBadge } from '@/components/snn/badge';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
@@ -8,57 +8,38 @@ import { Input, Select } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
 import { Pagination } from '@/components/snn/pagination';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
-import { useStore } from '@/lib/store';
+import { useListFilters } from '@/hooks/use-list-filters';
+import type { PageMeta } from '@/lib/types';
 import {
-    formatDate,
-    formatCurrency,
     contributionStatusLabel,
+    formatCurrency,
+    formatDate,
 } from '@/lib/utils';
 
-const PAGE_SIZE = 12;
+type Item = {
+    id: string;
+    campaignTitle: string;
+    memberName: string;
+    amountCents: number;
+    status: string;
+    paymentReference: string | null;
+    submittedAt: string | null;
+    verifiedAt: string | null;
+};
+
+type Props = {
+    items: Item[];
+    pagination: PageMeta;
+    filters: { search: string; status: string };
+    pendingCount: number;
+};
 
 export default function PaymentVerificationPage() {
-    const { data } = useStore();
-    const [search, setSearch] = useState('');
-    const [status, setStatus] = useState('submitted_for_verification');
-    const [page, setPage] = useState(1);
-
-    const items = useMemo(() => {
-        return data.contributions
-            .map((c) => ({
-                ...c,
-                member: data.members.find((m) => m.id === c.memberId),
-                campaign: data.campaigns.find((cp) => cp.id === c.campaignId),
-            }))
-            .filter((c) => {
-                if (status !== 'all' && c.status !== status) {
-                    return false;
-                }
-
-                if (
-                    search &&
-                    !c.member?.fullName
-                        .toLowerCase()
-                        .includes(search.toLowerCase()) &&
-                    !c.campaign?.title
-                        .toLowerCase()
-                        .includes(search.toLowerCase())
-                ) {
-                    return false;
-                }
-
-                return true;
-            })
-            .sort((a, b) =>
-                (b.submittedAt ?? '').localeCompare(a.submittedAt ?? ''),
-            );
-    }, [data.contributions, data.members, data.campaigns, search, status]);
-
-    const totalPages = Math.ceil(items.length / PAGE_SIZE);
-    const paged = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-    const pendingCount = items.filter(
-        (i) => i.status === 'submitted_for_verification',
-    ).length;
+    const { items, pagination, filters, pendingCount } =
+        usePage<Props>().props;
+    const list = useListFilters('/admin/payment-verification', filters);
+    const search = list.values.search;
+    const status = list.values.status;
 
     return (
         <AdminPage
@@ -72,25 +53,19 @@ export default function PaymentVerificationPage() {
                         <Input
                             placeholder="Search by member or campaign..."
                             value={search}
-                            onChange={(e) => {
-                                setSearch(e.target.value);
-                                setPage(1);
-                            }}
+                            onChange={(e) =>
+                                list.update('search', e.target.value, true)
+                            }
                             className="pl-10"
                         />
                     </div>
                     <Select
                         value={status}
-                        onChange={(e) => {
-                            setStatus(e.target.value);
-                            setPage(1);
-                        }}
+                        onChange={(e) => list.update('status', e.target.value)}
                         className="sm:w-56"
                     >
                         <option value="all">All Statuses</option>
-                        <option value="submitted_for_verification">
-                            Pending Verification
-                        </option>
+                        <option value="submitted">Pending Verification</option>
                         <option value="paid">Verified / Paid</option>
                         <option value="rejected">Rejected</option>
                         <option value="unpaid">Unpaid</option>
@@ -99,7 +74,7 @@ export default function PaymentVerificationPage() {
                 </CardContent>
             </Card>
 
-            {paged.length > 0 ? (
+            {items.length > 0 ? (
                 <>
                     <Table
                         headers={[
@@ -112,16 +87,16 @@ export default function PaymentVerificationPage() {
                             '',
                         ]}
                     >
-                        {paged.map((c) => (
+                        {items.map((c) => (
                             <TableRow key={c.id}>
                                 <TableCell className="text-sm font-medium">
-                                    {c.member?.fullName ?? '—'}
+                                    {c.memberName}
                                 </TableCell>
-                                <TableCell className="max-w-[200px] truncate text-xs text-ink/60">
-                                    {c.campaign?.title ?? '—'}
+                                <TableCell className="text-sm">
+                                    {c.campaignTitle}
                                 </TableCell>
                                 <TableCell>
-                                    {formatCurrency(c.requiredAmount)}
+                                    {formatCurrency(c.amountCents / 100)}
                                 </TableCell>
                                 <TableCell className="font-mono text-xs">
                                     {c.paymentReference ?? '—'}
@@ -136,45 +111,32 @@ export default function PaymentVerificationPage() {
                                     {formatDate(c.submittedAt)}
                                 </TableCell>
                                 <TableCell>
-                                    {c.status ===
-                                    'submitted_for_verification' ? (
-                                        <ButtonLink
-                                            href={`/admin/payment-verification/${c.id}`}
-                                            size="sm"
-                                        >
-                                            Review
-                                        </ButtonLink>
-                                    ) : (
-                                        <ButtonLink
-                                            href={`/admin/payment-verification/${c.id}`}
-                                            size="sm"
-                                            variant="outline"
-                                        >
-                                            View
-                                        </ButtonLink>
-                                    )}
+                                    <ButtonLink
+                                        href={`/admin/payment-verification/${c.id}`}
+                                        size="sm"
+                                        variant="outline"
+                                    >
+                                        {c.status === 'submitted'
+                                            ? 'Review'
+                                            : 'View'}
+                                    </ButtonLink>
                                 </TableCell>
                             </TableRow>
                         ))}
                     </Table>
                     <Pagination
-                        currentPage={page}
-                        totalPages={totalPages}
-                        onPageChange={setPage}
-                        totalItems={items.length}
-                        pageSize={PAGE_SIZE}
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.lastPage}
+                        onPageChange={list.goToPage}
+                        totalItems={pagination.total}
+                        pageSize={pagination.perPage}
                     />
                 </>
             ) : (
                 <Card>
                     <EmptyState
-                        icon={<CheckCircle2 className="h-6 w-6" />}
-                        title="No items found"
-                        description={
-                            status === 'submitted_for_verification'
-                                ? 'All payments have been verified.'
-                                : 'No contributions match your filters.'
-                        }
+                        title="No contributions"
+                        description="No contribution records match your filters."
                     />
                 </Card>
             )}

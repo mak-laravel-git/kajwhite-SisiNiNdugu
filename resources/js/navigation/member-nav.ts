@@ -3,6 +3,7 @@ import {
     BadgeCheck,
     Bell,
     DollarSign,
+    FilePenLine,
     FileText,
     Gift,
     HeartHandshake,
@@ -48,6 +49,11 @@ export const memberNav: NavGroup[] = [
                 title: 'Next of Kin',
                 href: '/member/next-of-kin',
                 icon: HeartHandshake,
+            },
+            {
+                title: 'Change Requests',
+                href: '/member/change-requests',
+                icon: FilePenLine,
             },
             {
                 title: 'Membership Status',
@@ -139,6 +145,7 @@ const APPLICANT_PATH_PREFIXES = [
     '/member/next-of-kin',
     '/member/membership',
     '/member/joining-fee',
+    '/member/change-requests',
     '/member/settings',
     '/member/security',
     '/member/notifications',

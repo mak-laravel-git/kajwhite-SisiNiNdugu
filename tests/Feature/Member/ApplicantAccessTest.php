@@ -51,6 +51,8 @@ test('a pending applicant can open allowlisted member routes', function (string 
     'member.next-of-kin',
     'member.membership',
     'member.joining-fee',
+    'member.change-requests.index',
+    'member.change-requests.create',
     'member.settings',
     'member.security',
     'member.notifications',
@@ -117,7 +119,8 @@ test('shared inertia props expose approved membership for members', function () 
         ->assertInertia(fn (Assert $page) => $page
             ->where('isApprovedMember', true)
             ->where('membershipStatus', 'approved')
-            ->where('eligibilityStatus', 'probationary'));
+            ->where('eligibilityStatus', 'probationary')
+            ->where('canEditMembershipInfo', false));
 });
 
 test('shared inertia props mark pending applicants as not approved', function () {
@@ -129,5 +132,6 @@ test('shared inertia props mark pending applicants as not approved', function ()
         ->assertInertia(fn (Assert $page) => $page
             ->where('isApprovedMember', false)
             ->where('membershipStatus', 'pending_approval')
-            ->where('eligibilityStatus', 'none'));
+            ->where('eligibilityStatus', 'none')
+            ->where('canEditMembershipInfo', false));
 });

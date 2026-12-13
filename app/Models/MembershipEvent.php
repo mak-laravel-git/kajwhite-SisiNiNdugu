@@ -25,6 +25,10 @@ class MembershipEvent extends Model
 
     public const TYPE_REMOVED = 'removed';
 
+    public const TYPE_SUSPENDED = 'suspended';
+
+    public const TYPE_PROBATION_RESTARTED = 'probation_restarted';
+
     /**
      * @return BelongsTo<MemberProfile, $this>
      */

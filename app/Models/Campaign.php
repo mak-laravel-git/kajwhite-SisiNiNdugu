@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'claim_id', 'title', 'deceased_name', 'public_description', 'private_notes',
@@ -47,6 +48,14 @@ class Campaign extends Model
     public function obligations(): HasMany
     {
         return $this->hasMany(CampaignObligation::class);
+    }
+
+    /**
+     * @return HasOne<FundDistribution, $this>
+     */
+    public function fundDistribution(): HasOne
+    {
+        return $this->hasOne(FundDistribution::class);
     }
 
     public static function deadlineDays(): int

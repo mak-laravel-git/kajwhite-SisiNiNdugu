@@ -7,6 +7,7 @@ import {
     update,
 } from '@/actions/App/Http/Controllers/Member/FamilyController';
 import { ConfirmDeleteDialog } from '@/components/admin/confirm-delete-dialog';
+import { MembershipInfoLockedAlert } from '@/components/member/membership-info-locked-alert';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -102,7 +103,14 @@ function FamilyForm({ row, onDone }: { row?: FamilyRow; onDone: () => void }) {
 }
 
 export default function FamilyPage() {
-    const { family } = usePage<{ family: FamilyRow[] }>().props;
+    const {
+        family,
+        canEditMembershipInfo = false,
+        hasPendingChangeRequest = false,
+    } = usePage<{
+        family: FamilyRow[];
+    }>().props;
+    const canEdit = canEditMembershipInfo;
     const [adding, setAdding] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -119,41 +127,51 @@ export default function FamilyPage() {
             title="Family Information"
             description="Your covered family members for bereavement support"
             actions={
-                <Button
-                    size="sm"
-                    onClick={startAdding}
-                    leftIcon={<Plus className="h-4 w-4" />}
-                >
-                    Add Family Member
-                </Button>
+                canEdit ? (
+                    <Button
+                        size="sm"
+                        onClick={startAdding}
+                        leftIcon={<Plus className="h-4 w-4" />}
+                    >
+                        Add Family Member
+                    </Button>
+                ) : undefined
             }
         >
+            {!canEdit && (
+                <MembershipInfoLockedAlert
+                    hasPendingChangeRequest={hasPendingChangeRequest}
+                />
+            )}
+
             <Card>
                 <CardHeader>
                     <CardTitle>Family Members</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-3">
-                        {adding && (
+                        {canEdit && adding && (
                             <FamilyForm onDone={() => setAdding(false)} />
                         )}
-                        {family.length === 0 && !adding && (
+                        {family.length === 0 && !(canEdit && adding) && (
                             <div className="py-10 text-center">
                                 <Users className="mx-auto mb-2 h-10 w-10 text-ink/30" />
                                 <p className="text-sm text-ink/60">
                                     No family members added yet.
                                 </p>
-                                <Button
-                                    onClick={startAdding}
-                                    className="mt-3"
-                                    leftIcon={<Plus className="h-4 w-4" />}
-                                >
-                                    Add Family Member
-                                </Button>
+                                {canEdit && (
+                                    <Button
+                                        onClick={startAdding}
+                                        className="mt-3"
+                                        leftIcon={<Plus className="h-4 w-4" />}
+                                    >
+                                        Add Family Member
+                                    </Button>
+                                )}
                             </div>
                         )}
                         {family.map((f) =>
-                            editingId === f.id ? (
+                            canEdit && editingId === f.id ? (
                                 <FamilyForm
                                     key={f.id}
                                     row={f}
@@ -172,32 +190,36 @@ export default function FamilyPage() {
                                             {labelFor(f.relationship)}
                                         </p>
                                     </div>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => {
-                                            setAdding(false);
-                                            setEditingId(f.id);
-                                        }}
-                                        aria-label={`Edit ${f.name}`}
-                                    >
-                                        <Pencil className="h-4 w-4" />
-                                    </Button>
-                                    <ConfirmDeleteDialog
-                                        title="Remove family member?"
-                                        description={`${f.name} will be removed from your family information.`}
-                                        confirmLabel="Remove"
-                                        onConfirm={() => remove(f.id)}
-                                    >
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="text-error hover:bg-error-soft"
-                                            aria-label={`Remove ${f.name}`}
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </ConfirmDeleteDialog>
+                                    {canEdit && (
+                                        <>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => {
+                                                    setAdding(false);
+                                                    setEditingId(f.id);
+                                                }}
+                                                aria-label={`Edit ${f.name}`}
+                                            >
+                                                <Pencil className="h-4 w-4" />
+                                            </Button>
+                                            <ConfirmDeleteDialog
+                                                title="Remove family member?"
+                                                description={`${f.name} will be removed from your family information.`}
+                                                confirmLabel="Remove"
+                                                onConfirm={() => remove(f.id)}
+                                            >
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="text-error hover:bg-error-soft"
+                                                    aria-label={`Remove ${f.name}`}
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </ConfirmDeleteDialog>
+                                        </>
+                                    )}
                                 </div>
                             ),
                         )}
@@ -209,8 +231,10 @@ export default function FamilyPage() {
                             </strong>{' '}
                             Spouse, Child, Brother, Sister, Mother, Father. Add
                             only family members you have. You can have one
-                            spouse, one father and one mother. Press Save to
-                            keep your changes.
+                            spouse, one father and one mother.
+                            {canEdit
+                                ? ' Press Save to keep your changes.'
+                                : ''}
                         </p>
                     </div>
                 </CardContent>

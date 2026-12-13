@@ -33,6 +33,8 @@ class MemberProfileFactory extends Factory
             'approved_at' => now()->subDays(60),
             'probation_start_date' => now()->subDays(60),
             'probation_end_date' => now()->subDays(60)->addDays(MemberProfile::probationDays()),
+            'suspended_at' => now()->subDays(2),
+            'suspension_reason' => 'overdue_contributions',
         ]);
     }
 

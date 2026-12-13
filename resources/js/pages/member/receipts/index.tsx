@@ -1,34 +1,29 @@
+import { usePage } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
-import React, { useMemo } from 'react';
 import { Card } from '@/components/snn/card';
 import { EmptyState } from '@/components/snn/empty-state';
 import Link from '@/components/snn/link';
 import { MemberPage } from '@/components/snn/page';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import { formatDate, formatCurrency } from '@/lib/utils';
+import { formatCurrency, formatDate } from '@/lib/utils';
+
+type ReceiptItem = {
+    id: string;
+    receiptNumber: string;
+    label: string;
+    type: string;
+    amountCents: number;
+    zelleReference: string | null;
+    paidAt: string | null;
+    verifiedAt: string | null;
+};
+
+type Props = {
+    receipts: ReceiptItem[];
+};
 
 export default function ReceiptsPage() {
-    const { user } = useAuth();
-    const { data } = useStore();
-    const member = user?.memberId
-        ? data.members.find((m) => m.id === user.memberId)
-        : null;
-
-    const receipts = useMemo(() => {
-        if (!member) {
-            return [];
-        }
-
-        return data.receipts
-            .filter((r) => r.memberId === member.id)
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    }, [data.receipts, member]);
-
-    if (!member) {
-        return null;
-    }
+    const { receipts } = usePage<Props>().props;
 
     return (
         <MemberPage
@@ -52,20 +47,20 @@ export default function ReceiptsPage() {
                             <TableCell className="font-mono text-xs font-medium text-brand">
                                 {r.receiptNumber}
                             </TableCell>
-                            <TableCell className="text-xs text-ink/60 capitalize">
-                                {r.type.replace(/_/g, ' ')}
+                            <TableCell className="text-xs text-ink/60">
+                                {r.label}
                             </TableCell>
                             <TableCell className="font-medium">
-                                {formatCurrency(r.amount)}
+                                {formatCurrency(r.amountCents / 100)}
                             </TableCell>
                             <TableCell className="text-xs text-ink/60">
-                                {formatDate(r.paymentDate)}
+                                {formatDate(r.paidAt)}
                             </TableCell>
                             <TableCell className="text-xs text-ink/60">
-                                {formatDate(r.verificationDate)}
+                                {formatDate(r.verifiedAt)}
                             </TableCell>
                             <TableCell className="text-xs text-ink/60">
-                                {r.paymentReference}
+                                {r.zelleReference ?? '—'}
                             </TableCell>
                             <TableCell>
                                 <Link

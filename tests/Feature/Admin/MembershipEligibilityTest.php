@@ -93,7 +93,7 @@ test('mark eligible succeeds when probation ended and contributions are confirme
         ->and($profile->reviewed_by)->toBe($admin->id)
         ->and($profile->admin_notes)->toBe('All campaigns paid')
         ->and(MembershipEvent::where('member_profile_id', $profile->id)->where('type', 'eligible')->count())->toBe(1)
-        ->and(MembershipEvent::first()->reason)->toBe('contributions_confirmed')
+        ->and(MembershipEvent::first()->reason)->toBe('contributions_verified_by_system')
         ->and(AdminActivity::where('action', 'Marked member eligible')->count())->toBe(1);
 });
 

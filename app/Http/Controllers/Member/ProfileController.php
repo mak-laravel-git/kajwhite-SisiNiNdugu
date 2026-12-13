@@ -54,6 +54,8 @@ class ProfileController extends Controller
 
     public function resendEmailChangeCode(Request $request): RedirectResponse
     {
+        abort_unless($request->user()?->canEditMembershipInfo() ?? false, 403);
+
         $this->profiles->resendEmailChangeCode($request->user());
 
         Inertia::flash('toast', [
@@ -66,6 +68,8 @@ class ProfileController extends Controller
 
     public function cancelEmailChange(Request $request): RedirectResponse
     {
+        abort_unless($request->user()?->canEditMembershipInfo() ?? false, 403);
+
         $this->profiles->cancelEmailChange($request->user());
 
         Inertia::flash('toast', [

@@ -10,6 +10,7 @@ import {
 } from '@/actions/App/Http/Controllers/Member/ProfileController';
 import FileUpload from '@/components/file-upload';
 import InputError from '@/components/input-error';
+import { MembershipInfoLockedAlert } from '@/components/member/membership-info-locked-alert';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -54,8 +55,15 @@ interface ProfileData {
 }
 
 export default function ProfilePage() {
-    const { profile } = usePage<{ profile: ProfileData }>().props;
+    const {
+        profile,
+        canEditMembershipInfo = false,
+        hasPendingChangeRequest = false,
+    } = usePage<{
+        profile: ProfileData;
+    }>().props;
     const [editing, setEditing] = useState(false);
+    const canEdit = canEditMembershipInfo;
     const [otpOpen, setOtpOpen] = useState(Boolean(profile.pendingEmail));
     const form = useForm({
         name: profile.name,
@@ -142,6 +150,11 @@ export default function ProfilePage() {
 
     const handleSave = (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!canEdit) {
+            return;
+        }
+
         const emailChanged =
             form.data.email.trim().toLowerCase() !==
             profile.email.trim().toLowerCase();
@@ -191,43 +204,55 @@ export default function ProfilePage() {
     return (
         <MemberPage
             title="My Profile"
-            description="View and update your personal information"
+            description={
+                canEdit
+                    ? 'View and update your personal information'
+                    : 'View your personal information'
+            }
             actions={
-                editing ? (
-                    <>
+                canEdit ? (
+                    editing ? (
+                        <>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                type="button"
+                                onClick={resetForm}
+                                leftIcon={<X className="h-4 w-4" />}
+                                disabled={form.processing}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                size="sm"
+                                type="submit"
+                                form="member-profile-form"
+                                leftIcon={<Save className="h-4 w-4" />}
+                                disabled={form.processing}
+                            >
+                                Save Changes
+                            </Button>
+                        </>
+                    ) : (
                         <Button
+                            size="sm"
                             variant="outline"
-                            size="sm"
                             type="button"
-                            onClick={resetForm}
-                            leftIcon={<X className="h-4 w-4" />}
-                            disabled={form.processing}
+                            onClick={() => setEditing(true)}
                         >
-                            Cancel
+                            Edit Profile
                         </Button>
-                        <Button
-                            size="sm"
-                            type="submit"
-                            form="member-profile-form"
-                            leftIcon={<Save className="h-4 w-4" />}
-                            disabled={form.processing}
-                        >
-                            Save Changes
-                        </Button>
-                    </>
-                ) : (
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        type="button"
-                        onClick={() => setEditing(true)}
-                    >
-                        Edit Profile
-                    </Button>
-                )
+                    )
+                ) : undefined
             }
         >
-            {profile.pendingEmail && (
+            {!canEdit && (
+                <MembershipInfoLockedAlert
+                    hasPendingChangeRequest={hasPendingChangeRequest}
+                />
+            )}
+
+            {canEdit && profile.pendingEmail && (
                 <Card className="mb-6 border-brand/20 bg-sage/40">
                     <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -286,7 +311,7 @@ export default function ProfilePage() {
                                     {profile.email}
                                 </p>
                             </div>
-                            {editing && (
+                            {canEdit && editing && (
                                 <div className="text-left">
                                     <p className="mb-2 text-sm font-medium text-ink">
                                         Profile photo
@@ -330,7 +355,7 @@ export default function ProfilePage() {
                             <Input
                                 label="Full Name"
                                 value={form.data.name}
-                                readOnly={!editing}
+                                readOnly={!canEdit || !editing}
                                 onChange={(e) =>
                                     form.setData('name', e.target.value)
                                 }
@@ -341,7 +366,7 @@ export default function ProfilePage() {
                                     label="Email"
                                     type="email"
                                     value={form.data.email}
-                                    readOnly={!editing}
+                                    readOnly={!canEdit || !editing}
                                     onChange={(e) =>
                                         form.setData('email', e.target.value)
                                     }
@@ -350,7 +375,7 @@ export default function ProfilePage() {
                                 <Input
                                     label="Phone"
                                     value={form.data.phone}
-                                    readOnly={!editing}
+                                    readOnly={!canEdit || !editing}
                                     onChange={(e) =>
                                         form.setData('phone', e.target.value)
                                     }
@@ -361,7 +386,7 @@ export default function ProfilePage() {
                                 <Select
                                     label="Country"
                                     value={form.data.country}
-                                    disabled={!editing}
+                                    disabled={!canEdit || !editing}
                                     onChange={(e) =>
                                         form.setData('country', e.target.value)
                                     }
@@ -372,7 +397,7 @@ export default function ProfilePage() {
                                 <Select
                                     label="State"
                                     value={form.data.state}
-                                    disabled={!editing}
+                                    disabled={!canEdit || !editing}
                                     onChange={(e) =>
                                         form.setData('state', e.target.value)
                                     }
@@ -388,7 +413,7 @@ export default function ProfilePage() {
                                 <Input
                                     label="City"
                                     value={form.data.city}
-                                    readOnly={!editing}
+                                    readOnly={!canEdit || !editing}
                                     onChange={(e) =>
                                         form.setData('city', e.target.value)
                                     }
@@ -400,7 +425,10 @@ export default function ProfilePage() {
                 </div>
             </form>
 
-            <Dialog open={otpOpen} onOpenChange={setOtpOpen}>
+            <Dialog
+                open={canEdit && otpOpen}
+                onOpenChange={setOtpOpen}
+            >
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Verify new email</DialogTitle>

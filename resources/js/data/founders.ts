@@ -7,6 +7,7 @@ export interface Founder {
     bio: string[];
     quote?: string;
     focusAreas: string[];
+    photoUrl?: string;
     /** Demo content shown until the official biography is supplied. */
     isDemo: boolean;
 }
@@ -18,6 +19,7 @@ export const founders: Founder[] = [
         initials: 'KG',
         role: 'Co-Founder',
         headline: 'Co-Founder | Sisi Ni Ndugu (SNN)',
+        photoUrl: '/images/co-founder/Khadija-Gibson-White.png',
         bio: [
             'Khadija Gibson-White is an accomplished corporate finance and program management professional, entrepreneur, and digital content creator with over 20 years of professional experience. Her expertise spans financial management, business operations, program development, entrepreneurship, social media branding, and digital marketing.',
             'With a passion for community development and bringing people together, Khadija co-founded Sisi Ni Ndugu in 2025 with a vision of establishing a sustainable and reliable bereavement support system for the Tanzanian community across Washington, D.C., Maryland, and Virginia (DMV).',
@@ -40,18 +42,18 @@ export const founders: Founder[] = [
         initials: 'ON',
         role: 'Co-Founder',
         headline: 'Co-Founder | Sisi Ni Ndugu (SNN)',
+        photoUrl: "/images/co-founder/Omby's-picture.jpeg",
         bio: [
-            'Omby Nyongole is a co-founder of Sisi Ni Ndugu and a dedicated member of the Tanzanian community in the Washington, D.C., Maryland, and Virginia (DMV) area.',
-            'Together with Khadija Gibson-White, Omby oversees membership, coordinates bereavement campaigns, and guides the program’s day-to-day operations, working alongside the administrative volunteers to make sure families receive timely support during a loss.',
-            'Omby is committed to showing up for fellow members in difficult moments and to keeping the community connected, informed, and cared for.',
+            'Omby is a healthcare professional with years of experience in patient care across hospital, behavioral health, and hospice settings. Her work with patients and their families has shaped how she leads SNN and supports families through the loss of a loved one.',
         ],
         quote: 'When one of us grieves, all of us show up.',
         focusAreas: [
-            'Membership care',
-            'Campaign coordination',
-            'Community support',
+            'Patient care',
+            'Hospice support',
+            'Family support',
+            'Bereavement leadership',
         ],
-        isDemo: true,
+        isDemo: false,
     },
 ];
 

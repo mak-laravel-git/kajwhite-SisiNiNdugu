@@ -26,6 +26,7 @@ class EnsureApplicantRouteAccess
         'member.next-of-kin',
         'member.membership',
         'member.joining-fee',
+        'member.change-requests',
         'member.settings',
         'member.security',
         'member.notifications',

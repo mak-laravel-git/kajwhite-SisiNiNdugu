@@ -18,7 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'applied_at', 'accepted_privacy_at', 'accepted_terms_at',
     'approved_at', 'probation_start_date', 'probation_end_date',
     'rejected_at', 'rejection_reason', 'removed_at', 'removal_reason',
-    'reapplication_eligible_at', 'admin_notes', 'reviewed_by',
+    'reapplication_eligible_at', 'suspended_at', 'suspension_reason',
+    'admin_notes', 'reviewed_by',
 ])]
 class MemberProfile extends Model
 {
@@ -41,6 +42,15 @@ class MemberProfile extends Model
     public static function reapplicationWaitDays(): int
     {
         return max(1, (int) config('snn.reapplication_wait_days', 90));
+    }
+
+    /**
+     * Days after campaign due_at before suspending for unpaid obligations.
+     * Override with SNN_SUSPENSION_GRACE_DAYS (default 7).
+     */
+    public static function suspensionGraceDays(): int
+    {
+        return max(0, (int) config('snn.suspension_grace_days', 7));
     }
 
     /**
@@ -100,6 +110,38 @@ class MemberProfile extends Model
     }
 
     /**
+     * @return HasMany<MembershipChangeRequest, $this>
+     */
+    public function changeRequests(): HasMany
+    {
+        return $this->hasMany(MembershipChangeRequest::class);
+    }
+
+    /**
+     * @return HasMany<CampaignObligation, $this>
+     */
+    public function campaignObligations(): HasMany
+    {
+        return $this->hasMany(CampaignObligation::class);
+    }
+
+    /**
+     * @return HasMany<Receipt, $this>
+     */
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(Receipt::class);
+    }
+
+    /**
+     * @return HasMany<FundDistribution, $this>
+     */
+    public function fundDistributions(): HasMany
+    {
+        return $this->hasMany(FundDistribution::class, 'recipient_member_profile_id');
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -116,6 +158,7 @@ class MemberProfile extends Model
             'rejected_at' => 'datetime',
             'removed_at' => 'datetime',
             'reapplication_eligible_at' => 'datetime',
+            'suspended_at' => 'datetime',
         ];
     }
 }

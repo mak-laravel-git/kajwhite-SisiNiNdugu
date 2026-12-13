@@ -1,116 +1,91 @@
+import { usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
-import { Input, Select } from '@/components/snn/input';
+import { EmptyState } from '@/components/snn/empty-state';
+import { Input } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
 import { Pagination } from '@/components/snn/pagination';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
-import { useStore } from '@/lib/store';
-import { formatDate, formatCurrency } from '@/lib/utils';
+import { useListFilters } from '@/hooks/use-list-filters';
+import type { PageMeta } from '@/lib/types';
+import { formatCurrency, formatDate } from '@/lib/utils';
 
-const PAGE_SIZE = 12;
+type Item = {
+    id: string;
+    receiptNumber: string;
+    label: string;
+    type: string;
+    amountCents: number;
+    memberName: string;
+    zelleReference: string | null;
+    paidAt: string | null;
+    verifiedAt: string | null;
+};
+
+type Props = {
+    items: Item[];
+    pagination: PageMeta;
+    filters: { search: string };
+};
 
 export default function AdminReceiptsPage() {
-    const { data } = useStore();
-    const [search, setSearch] = useState('');
-    const [type, setType] = useState('all');
-    const [page, setPage] = useState(1);
-
-    const receipts = useMemo(() => {
-        return data.receipts
-            .map((r) => ({
-                ...r,
-                member: data.members.find((m) => m.id === r.memberId),
-            }))
-            .filter((r) => {
-                if (type !== 'all' && r.type !== type) {
-                    return false;
-                }
-
-                if (
-                    search &&
-                    !r.receiptNumber
-                        .toLowerCase()
-                        .includes(search.toLowerCase()) &&
-                    !r.member?.fullName
-                        .toLowerCase()
-                        .includes(search.toLowerCase())
-                ) {
-                    return false;
-                }
-
-                return true;
-            })
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    }, [data.receipts, data.members, search, type]);
-
-    const totalPages = Math.ceil(receipts.length / PAGE_SIZE);
-    const paged = receipts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const { items, pagination, filters } = usePage<Props>().props;
+    const list = useListFilters('/admin/receipts', filters);
 
     return (
         <AdminPage
             title="Receipts"
-            description={`${data.receipts.length} total receipts`}
+            description={`${pagination.total} verified payment receipts`}
         >
             <Card className="mb-6">
-                <CardContent className="flex flex-col gap-3 sm:flex-row">
-                    <div className="relative flex-1">
+                <CardContent>
+                    <div className="relative">
                         <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink/40" />
                         <Input
-                            placeholder="Search by receipt # or member..."
-                            value={search}
-                            onChange={(e) => {
-                                setSearch(e.target.value);
-                                setPage(1);
-                            }}
+                            placeholder="Search by receipt #, member, or label..."
+                            value={list.values.search}
+                            onChange={(e) =>
+                                list.update('search', e.target.value, true)
+                            }
                             className="pl-10"
                         />
                     </div>
-                    <Select
-                        value={type}
-                        onChange={(e) => {
-                            setType(e.target.value);
-                            setPage(1);
-                        }}
-                        className="sm:w-48"
-                    >
-                        <option value="all">All Types</option>
-                        <option value="joining_fee">Joining Fee</option>
-                        <option value="campaign_contribution">
-                            Campaign Contribution
-                        </option>
-                    </Select>
                 </CardContent>
             </Card>
-            <Card>
-                <CardContent>
+
+            {items.length > 0 ? (
+                <>
                     <Table
                         headers={[
                             'Receipt #',
                             'Member',
-                            'Type',
+                            'Description',
                             'Amount',
-                            'Date',
+                            'Paid',
+                            'Verified',
                             '',
                         ]}
                     >
-                        {paged.map((r) => (
+                        {items.map((r) => (
                             <TableRow key={r.id}>
                                 <TableCell className="font-mono text-xs font-medium text-brand">
                                     {r.receiptNumber}
                                 </TableCell>
                                 <TableCell className="text-sm">
-                                    {r.member?.fullName}
+                                    {r.memberName}
                                 </TableCell>
-                                <TableCell className="text-xs capitalize">
-                                    {r.type.replace(/_/g, ' ')}
+                                <TableCell className="text-sm">
+                                    {r.label}
                                 </TableCell>
                                 <TableCell>
-                                    {formatCurrency(r.amount)}
+                                    {formatCurrency(r.amountCents / 100)}
                                 </TableCell>
                                 <TableCell className="text-xs text-ink/60">
-                                    {formatDate(r.createdAt)}
+                                    {formatDate(r.paidAt)}
+                                </TableCell>
+                                <TableCell className="text-xs text-ink/60">
+                                    {formatDate(r.verifiedAt)}
                                 </TableCell>
                                 <TableCell>
                                     <ButtonLink
@@ -125,14 +100,21 @@ export default function AdminReceiptsPage() {
                         ))}
                     </Table>
                     <Pagination
-                        currentPage={page}
-                        totalPages={totalPages}
-                        onPageChange={setPage}
-                        totalItems={receipts.length}
-                        pageSize={PAGE_SIZE}
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.lastPage}
+                        onPageChange={list.goToPage}
+                        totalItems={pagination.total}
+                        pageSize={pagination.perPage}
                     />
-                </CardContent>
-            </Card>
+                </>
+            ) : (
+                <Card>
+                    <EmptyState
+                        title="No receipts"
+                        description="Verified payments will appear here."
+                    />
+                </Card>
+            )}
         </AdminPage>
     );
 }

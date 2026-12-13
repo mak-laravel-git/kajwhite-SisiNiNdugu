@@ -3,12 +3,14 @@
 use App\Http\Controllers\Member\CampaignController;
 use App\Http\Controllers\Member\ChangeRequestController;
 use App\Http\Controllers\Member\ClaimController;
+use App\Http\Controllers\Member\ContributionController;
 use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\FamilyController;
 use App\Http\Controllers\Member\JoiningFeeController;
 use App\Http\Controllers\Member\MembershipController;
 use App\Http\Controllers\Member\NextOfKinController;
 use App\Http\Controllers\Member\ProfileController;
+use App\Http\Controllers\Member\ReceiptController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,7 +39,9 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::get('change-requests', [ChangeRequestController::class, 'index'])->name('change-requests.index');
         Route::get('change-requests/create', [ChangeRequestController::class, 'create'])->name('change-requests.create');
         Route::post('change-requests', [ChangeRequestController::class, 'store'])->name('change-requests.store');
-        Route::inertia('contributions', 'member/contributions')->name('contributions');
+        Route::get('contributions', [ContributionController::class, 'index'])->name('contributions');
+        Route::get('contributions/{obligation}', [ContributionController::class, 'show'])->name('contributions.show');
+        Route::post('contributions/{obligation}', [ContributionController::class, 'submit'])->name('contributions.submit');
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::inertia('distributions', 'member/distributions/index')->name('distributions.index');
         Route::get('family', [FamilyController::class, 'index'])->name('family');
@@ -50,14 +54,14 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::get('next-of-kin', [NextOfKinController::class, 'edit'])->name('next-of-kin');
         Route::put('next-of-kin', [NextOfKinController::class, 'update'])->name('next-of-kin.update');
         Route::inertia('notifications', 'member/notifications')->name('notifications');
-        Route::inertia('outstanding', 'member/outstanding')->name('outstanding');
-        Route::inertia('payment-history', 'member/payment-history')->name('payment-history');
+        Route::get('outstanding', [ContributionController::class, 'outstanding'])->name('outstanding');
+        Route::get('payment-history', [ContributionController::class, 'paymentHistory'])->name('payment-history');
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
         Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::post('profile/email-change/verify', [ProfileController::class, 'verifyEmailChange'])->name('profile.email-change.verify');
         Route::post('profile/email-change/resend', [ProfileController::class, 'resendEmailChangeCode'])->name('profile.email-change.resend');
         Route::delete('profile/email-change', [ProfileController::class, 'cancelEmailChange'])->name('profile.email-change.cancel');
-        Route::inertia('receipts', 'member/receipts/index')->name('receipts.index');
+        Route::get('receipts', [ReceiptController::class, 'index'])->name('receipts.index');
         Route::inertia('security', 'member/security')->name('security');
         Route::inertia('settings', 'member/settings')->name('settings');
         Route::inertia('testimonials', 'member/testimonials/index')->name('testimonials.index');
@@ -65,5 +69,5 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::get('announcements/{id}', PortalPageController::class)->defaults('component', 'member/announcements/show')->name('announcements.show');
         Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
         Route::get('distributions/{id}', PortalPageController::class)->defaults('component', 'member/distributions/show')->name('distributions.show');
-        Route::get('receipts/{id}', PortalPageController::class)->defaults('component', 'member/receipts/show')->name('receipts.show');
+        Route::get('receipts/{receipt}', [ReceiptController::class, 'show'])->name('receipts.show');
     });

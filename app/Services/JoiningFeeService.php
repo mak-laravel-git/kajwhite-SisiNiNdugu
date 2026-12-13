@@ -15,6 +15,8 @@ use Illuminate\Validation\ValidationException;
 
 class JoiningFeeService
 {
+    public function __construct(private ReceiptService $receipts) {}
+
     /**
      * Create the unpaid $20 obligation for a new applicant.
      */
@@ -144,6 +146,8 @@ class JoiningFeeService
                 'verified_at' => now(),
                 'rejection_reason' => null,
             ]);
+
+            $this->receipts->createForJoiningFee($locked->fresh(['submissions']), $admin);
 
             $locked->loadMissing('memberProfile.user');
             AdminActivity::create([

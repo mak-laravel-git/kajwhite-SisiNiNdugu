@@ -1,69 +1,43 @@
+import { usePage } from '@inertiajs/react';
 import { AlertCircle, ArrowRight } from 'lucide-react';
-import React, { useMemo } from 'react';
 import { StatusBadge } from '@/components/snn/badge';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import { EmptyState } from '@/components/snn/empty-state';
 import Link from '@/components/snn/link';
 import { MemberPage } from '@/components/snn/page';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
 import {
-    formatDate,
-    formatCurrency,
     contributionStatusLabel,
     daysUntil,
+    formatCurrency,
+    formatDate,
 } from '@/lib/utils';
 
+type ContributionItem = {
+    id: string;
+    campaignId: string;
+    campaignTitle: string;
+    amountCents: number;
+    status: string;
+    dueAt: string | null;
+};
+
+type Props = {
+    contributions: ContributionItem[];
+};
+
 export default function OutstandingPage() {
-    const { user } = useAuth();
-    const { data } = useStore();
-    const member = user?.memberId
-        ? data.members.find((m) => m.id === user.memberId)
-        : null;
-
-    const outstanding = useMemo(() => {
-        if (!member) {
-            return [];
-        }
-
-        return data.contributions
-            .filter(
-                (c) =>
-                    c.memberId === member.id &&
-                    [
-                        'unpaid',
-                        'overdue',
-                        'submitted_for_verification',
-                        'rejected',
-                    ].includes(c.status),
-            )
-            .map((c) => ({
-                ...c,
-                campaign: data.campaigns.find((cp) => cp.id === c.campaignId),
-            }))
-            .sort((a, b) =>
-                (a.campaign?.deadline ?? '').localeCompare(
-                    b.campaign?.deadline ?? '',
-                ),
-            );
-    }, [data.contributions, data.campaigns, member]);
-
-    if (!member) {
-        return null;
-    }
+    const { contributions } = usePage<Props>().props;
 
     return (
         <MemberPage
             title="Outstanding Contributions"
             description="Contributions requiring your attention"
         >
-            {outstanding.length > 0 ? (
+            {contributions.length > 0 ? (
                 <div className="space-y-3">
-                    {outstanding.map((c) => {
-                        const daysLeft = c.campaign
-                            ? daysUntil(c.campaign.deadline)
-                            : 0;
+                    {contributions.map((c) => {
+                        const daysLeft = c.dueAt ? daysUntil(c.dueAt) : 0;
 
                         return (
                             <Card
@@ -83,58 +57,55 @@ export default function OutstandingPage() {
                                                     contributionStatusLabel
                                                 }
                                             />
-                                            {c.campaign && (
-                                                <Link
-                                                    href={`/member/campaigns/${c.campaignId}`}
-                                                    className="truncate text-sm font-semibold text-brand hover:underline"
-                                                >
-                                                    {c.campaign.title}
-                                                </Link>
-                                            )}
+                                            <Link
+                                                href={`/member/campaigns/${c.campaignId}`}
+                                                className="truncate text-sm font-semibold text-brand hover:underline"
+                                            >
+                                                {c.campaignTitle}
+                                            </Link>
                                         </div>
                                         <div className="flex flex-wrap items-center gap-3 text-xs text-ink/60">
                                             <span>
                                                 Required:{' '}
                                                 <strong className="text-ink">
                                                     {formatCurrency(
-                                                        c.requiredAmount,
+                                                        c.amountCents / 100,
                                                     )}
                                                 </strong>
                                             </span>
-                                            {c.campaign && (
+                                            {c.dueAt && (
                                                 <span>
                                                     Deadline:{' '}
                                                     <strong className="text-ink">
-                                                        {formatDate(
-                                                            c.campaign.deadline,
-                                                        )}
+                                                        {formatDate(c.dueAt)}
                                                     </strong>
                                                 </span>
                                             )}
-                                            <span
-                                                className={
-                                                    daysLeft < 0
-                                                        ? 'font-medium text-error'
-                                                        : daysLeft < 3
-                                                          ? 'font-medium text-warning'
-                                                          : ''
-                                                }
-                                            >
-                                                {daysLeft > 0
-                                                    ? `${daysLeft} days remaining`
-                                                    : 'OVERDUE'}
-                                            </span>
+                                            {c.dueAt && (
+                                                <span
+                                                    className={
+                                                        daysLeft < 0
+                                                            ? 'font-medium text-error'
+                                                            : daysLeft < 3
+                                                              ? 'font-medium text-warning'
+                                                              : ''
+                                                    }
+                                                >
+                                                    {daysLeft > 0
+                                                        ? `${daysLeft} days remaining`
+                                                        : 'OVERDUE'}
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
                                     <div className="flex-shrink-0">
-                                        {c.status ===
-                                        'submitted_for_verification' ? (
+                                        {c.status === 'submitted' ? (
                                             <span className="px-3 py-2 text-xs text-info">
                                                 Pending verification
                                             </span>
                                         ) : (
                                             <ButtonLink
-                                                href={`/member/campaigns/${c.campaignId}`}
+                                                href={`/member/contributions/${c.id}`}
                                                 size="sm"
                                                 rightIcon={
                                                     <ArrowRight className="h-3.5 w-3.5" />

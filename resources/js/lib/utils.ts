@@ -125,6 +125,7 @@ export const joiningFeeStatusLabel: Record<string, string> = {
 
 export const contributionStatusLabel: Record<string, string> = {
     unpaid: 'Unpaid',
+    submitted: 'Submitted for Verification',
     submitted_for_verification: 'Submitted for Verification',
     paid: 'Paid',
     rejected: 'Rejected',

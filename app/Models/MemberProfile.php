@@ -108,6 +108,22 @@ class MemberProfile extends Model
     }
 
     /**
+     * @return HasMany<CampaignObligation, $this>
+     */
+    public function campaignObligations(): HasMany
+    {
+        return $this->hasMany(CampaignObligation::class);
+    }
+
+    /**
+     * @return HasMany<Receipt, $this>
+     */
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(Receipt::class);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

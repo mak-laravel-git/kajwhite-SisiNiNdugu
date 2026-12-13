@@ -63,7 +63,6 @@ class MembersReviewEligibilityCommand extends Command
             return self::SUCCESS;
         }
 
-        // While requiredContributionsComplete() returns null, never auto-mark.
         if ($autoEligible === 0) {
             $this->comment('No members were marked eligible (contribution check did not return true).');
 

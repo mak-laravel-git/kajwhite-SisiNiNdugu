@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\CampaignObligationStatusEnum;
 use App\Enums\EligibilityStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
+use App\Models\CampaignObligation;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
 use App\Models\User;
@@ -22,16 +24,22 @@ class MembershipEligibilityService
     public const FILTER_REMOVED = 'removed';
 
     /**
-     * Whether all required contributions during probation are complete.
-     *
-     * Returns null today because contributions/obligations tables are not
-     * implemented yet — callers must require explicit admin confirmation when
-     * this returns null. Wire this method to those tables when they exist;
-     * when it returns false, markEligible must refuse.
+     * Whether all campaign contribution obligations are paid.
+     * Submitted / unpaid / rejected / overdue count as incomplete.
      */
     public function requiredContributionsComplete(MemberProfile $profile): ?bool
     {
-        return null;
+        $incomplete = CampaignObligation::query()
+            ->where('member_profile_id', $profile->id)
+            ->whereIn('status', [
+                CampaignObligationStatusEnum::Unpaid,
+                CampaignObligationStatusEnum::Submitted,
+                CampaignObligationStatusEnum::Rejected,
+                CampaignObligationStatusEnum::Overdue,
+            ])
+            ->exists();
+
+        return ! $incomplete;
     }
 
     /**

@@ -8,7 +8,11 @@ import {
     CardTitle,
 } from '@/components/snn/card';
 import { MemberPage } from '@/components/snn/page';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import {
+    contributionStatusLabel,
+    formatCurrency,
+    formatDate,
+} from '@/lib/utils';
 
 type Props = {
     campaign: {
@@ -22,24 +26,26 @@ type Props = {
         dueAt: string | null;
         status: string;
         myObligation: {
+            id: string;
             amountDueCents: number;
             status: string;
         } | null;
     };
 };
 
-const STATUS_LABELS: Record<string, string> = {
+const CAMPAIGN_STATUS_LABELS: Record<string, string> = {
     published: 'Active',
     closed: 'Closed',
-    unpaid: 'Unpaid',
-    submitted: 'Submitted',
-    paid: 'Paid',
-    rejected: 'Rejected',
-    overdue: 'Overdue',
 };
 
 export default function MemberCampaignShowPage() {
     const { campaign } = usePage<Props>().props;
+    const obligation = campaign.myObligation;
+    const canPay =
+        obligation !== null &&
+        ['unpaid', 'rejected', 'submitted', 'overdue'].includes(
+            obligation.status,
+        );
 
     return (
         <MemberPage
@@ -62,7 +68,7 @@ export default function MemberCampaignShowPage() {
                         <CardTitle>Campaign details</CardTitle>
                         <StatusBadge
                             status={campaign.status}
-                            labelMap={STATUS_LABELS}
+                            labelMap={CAMPAIGN_STATUS_LABELS}
                         />
                     </CardHeader>
                     <CardContent className="space-y-3 text-sm">
@@ -81,7 +87,9 @@ export default function MemberCampaignShowPage() {
                             <span className="text-ink/60">
                                 Required amount:
                             </span>{' '}
-                            {formatCurrency(campaign.amountPerMemberCents / 100)}
+                            {formatCurrency(
+                                campaign.amountPerMemberCents / 100,
+                            )}
                         </p>
                     </CardContent>
                 </Card>
@@ -90,30 +98,41 @@ export default function MemberCampaignShowPage() {
                     <CardHeader>
                         <CardTitle>Your obligation</CardTitle>
                     </CardHeader>
-                    <CardContent className="text-sm">
-                        {campaign.myObligation ? (
-                            <div className="flex items-center justify-between gap-3">
-                                <p>
-                                    {formatCurrency(
-                                        campaign.myObligation.amountDueCents /
-                                            100,
-                                    )}
-                                </p>
-                                <StatusBadge
-                                    status={campaign.myObligation.status}
-                                    labelMap={STATUS_LABELS}
-                                />
-                            </div>
+                    <CardContent className="space-y-4 text-sm">
+                        {obligation ? (
+                            <>
+                                <div className="flex items-center justify-between gap-3">
+                                    <p>
+                                        {formatCurrency(
+                                            obligation.amountDueCents / 100,
+                                        )}
+                                    </p>
+                                    <StatusBadge
+                                        status={obligation.status}
+                                        labelMap={contributionStatusLabel}
+                                    />
+                                </div>
+                                {canPay && (
+                                    <ButtonLink
+                                        href={`/member/contributions/${obligation.id}`}
+                                        size="sm"
+                                    >
+                                        {obligation.status === 'submitted'
+                                            ? 'View / update confirmation'
+                                            : 'Submit payment confirmation'}
+                                    </ButtonLink>
+                                )}
+                                {obligation.status === 'paid' && (
+                                    <p className="text-success">
+                                        This contribution has been verified.
+                                    </p>
+                                )}
+                            </>
                         ) : (
                             <p className="text-ink/60">
                                 You do not have an obligation on this campaign.
                             </p>
                         )}
-                        <p className="mt-3 text-xs text-ink/50">
-                            Payment confirmation will be available in a later
-                            update. Pay via the authorized Zelle instructions
-                            when published by SNN.
-                        </p>
                     </CardContent>
                 </Card>
             </div>

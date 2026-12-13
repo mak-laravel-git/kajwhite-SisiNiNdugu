@@ -7,6 +7,7 @@ import {
     Megaphone,
     CheckCircle2,
     DollarSign,
+    FilePenLine,
     Wallet,
     ArrowRight,
     Activity,
@@ -73,6 +74,7 @@ type DashboardProps = {
         pendingSubmittedCount: number;
     };
     pendingJoiningFees: PendingJoiningFee[];
+    pendingChangeRequestCount: number;
     recentApplications: Member[];
     pendingClaims: Claim[];
     recentActivities: {
@@ -109,6 +111,7 @@ function DashboardContent() {
         membershipGrowth,
         joiningFeeStats,
         pendingJoiningFees,
+        pendingChangeRequestCount = 0,
         recentApplications: recentApps,
         pendingClaims,
         recentActivities,
@@ -276,6 +279,16 @@ function DashboardContent() {
             </div>
 
             <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <Link href="/admin/change-requests" className="block">
+                    <StatCard
+                        label="Change Requests"
+                        value={pendingChangeRequestCount}
+                        icon={FilePenLine}
+                        accent={
+                            pendingChangeRequestCount > 0 ? 'warning' : 'brand'
+                        }
+                    />
+                </Link>
                 <StatCard
                     label="Active Campaigns"
                     value={activeCampaigns}

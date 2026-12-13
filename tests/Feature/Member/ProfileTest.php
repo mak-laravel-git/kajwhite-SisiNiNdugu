@@ -37,6 +37,19 @@ function profilePayload(array $overrides = []): array
     ], $overrides);
 }
 
+/**
+ * @return array{0: User, 1: MemberProfile}
+ */
+function approvedMemberWithProfile(): array
+{
+    $profile = MemberProfile::factory()->probationary()->create([
+        'membership_number' => 42,
+    ]);
+    $profile->user->assignRole(RoleEnum::USER->value);
+
+    return [$profile->user, $profile];
+}
+
 test('the page shows the authenticated member\'s profile from the database', function () {
     $this->member->update(['name' => 'Saved Name', 'email' => 'saved@example.com']);
 
@@ -50,113 +63,24 @@ test('the page shows the authenticated member\'s profile from the database', fun
             ->where('profile.phone', '2025550100')
             ->where('profile.state', 'Maryland')
             ->where('profile.city', 'Silver Spring')
-            ->where('profile.pendingEmail', null));
+            ->where('profile.pendingEmail', null)
+            ->where('canEditMembershipInfo', false));
 });
 
-test('a member can update personal and contact fields without changing email', function () {
+test('a pending applicant cannot update profile or email-change endpoints', function () {
     $email = $this->member->email;
 
     $this->actingAs($this->member)
         ->patch(route('member.profile.update'), profilePayload([
             'email' => $email,
-            'name' => '  Updated Name  ',
-            'phone' => '3015550111',
-            'state' => 'District of Columbia',
-            'city' => 'Washington',
+            'name' => 'Updated Name',
         ]))
-        ->assertRedirect()
-        ->assertSessionHasNoErrors();
+        ->assertForbidden();
 
-    $this->member->refresh();
-    $this->profile->refresh();
+    expect($this->member->refresh()->name)->not->toBe('Updated Name')
+        ->and($this->profile->refresh()->phone)->toBe('2025550100');
 
-    expect($this->member->name)->toBe('Updated Name')
-        ->and($this->member->email)->toBe($email)
-        ->and($this->member->pending_email)->toBeNull()
-        ->and($this->profile->phone)->toBe('3015550111')
-        ->and($this->profile->state)->toBe('District of Columbia')
-        ->and($this->profile->city)->toBe('Washington')
-        ->and($this->profile->country)->toBe('USA');
-});
-
-test('a member can upload and remove a profile photo', function () {
-    Storage::fake('public');
-
-    $this->actingAs($this->member)
-        ->patch(route('member.profile.update'), profilePayload([
-            'email' => $this->member->email,
-            'avatar' => UploadedFile::fake()->image('avatar.jpg'),
-        ]))
-        ->assertRedirect()
-        ->assertSessionHasNoErrors();
-
-    $this->member->refresh();
-
-    expect($this->member->avatar)->not->toBeNull();
-    Storage::disk('public')->assertExists($this->member->avatar);
-
-    $previous = $this->member->avatar;
-
-    $this->actingAs($this->member)
-        ->patch(route('member.profile.update'), profilePayload([
-            'email' => $this->member->email,
-            'remove_avatar' => true,
-        ]))
-        ->assertRedirect()
-        ->assertSessionHasNoErrors();
-
-    $this->member->refresh();
-
-    expect($this->member->avatar)->toBeNull();
-    Storage::disk('public')->assertMissing($previous);
-});
-
-test('avatar upload works via browser-like POST method spoofing', function () {
-    Storage::fake('public');
-
-    $this->actingAs($this->member)
-        ->post(route('member.profile.update'), profilePayload([
-            'email' => $this->member->email,
-            '_method' => 'patch',
-            'avatar' => UploadedFile::fake()->image('spoofed.jpg'),
-        ]))
-        ->assertRedirect()
-        ->assertSessionHasNoErrors();
-
-    $this->member->refresh();
-
-    expect($this->member->avatar)->not->toBeNull();
-    Storage::disk('public')->assertExists($this->member->avatar);
-});
-
-test('changing email starts a pending OTP flow without updating the login email yet', function () {
-    Notification::fake();
-
-    $current = $this->member->email;
-
-    $this->actingAs($this->member)
-        ->patch(route('member.profile.update'), profilePayload([
-            'email' => 'new-address@example.com',
-        ]))
-        ->assertRedirect()
-        ->assertSessionHasNoErrors();
-
-    $this->member->refresh();
-
-    expect($this->member->email)->toBe($current)
-        ->and($this->member->pending_email)->toBe('new-address@example.com');
-
-    Notification::assertSentOnDemand(MemberEmailChangeCodeNotification::class);
-
-    $this->actingAs($this->member)
-        ->get(route('member.profile'))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('profile.email', $current)
-            ->where('profile.pendingEmail', 'new-address@example.com'));
-});
-
-test('a correct OTP applies the pending email and clears the pending state', function () {
-    $this->member->forceFill(['pending_email' => 'verified@example.com'])->save();
+    $this->member->forceFill(['pending_email' => 'pending@example.com'])->save();
     Cache::put("member-email-change:{$this->member->id}", [
         'hash' => hash('sha256', '123456'),
         'attempts' => 0,
@@ -164,79 +88,41 @@ test('a correct OTP applies the pending email and clears the pending state', fun
 
     $this->actingAs($this->member)
         ->post(route('member.profile.email-change.verify'), ['code' => '123456'])
-        ->assertRedirect()
-        ->assertSessionHasNoErrors();
-
-    $this->member->refresh();
-
-    expect($this->member->email)->toBe('verified@example.com')
-        ->and($this->member->pending_email)->toBeNull()
-        ->and($this->member->email_verified_at)->not->toBeNull();
-
-    expect(Cache::has("member-email-change:{$this->member->id}"))->toBeFalse();
-});
-
-test('an incorrect OTP is rejected and does not change the email', function () {
-    $current = $this->member->email;
-    $this->member->forceFill(['pending_email' => 'pending@example.com'])->save();
-    Cache::put("member-email-change:{$this->member->id}", [
-        'hash' => hash('sha256', '123456'),
-        'attempts' => 0,
-    ], 900);
-
-    $this->actingAs($this->member)
-        ->post(route('member.profile.email-change.verify'), ['code' => '000000'])
-        ->assertSessionHasErrors('code');
-
-    $this->member->refresh();
-
-    expect($this->member->email)->toBe($current)
-        ->and($this->member->pending_email)->toBe('pending@example.com');
-});
-
-test('resending the OTP is throttled', function () {
-    Notification::fake();
-
-    $this->member->forceFill(['pending_email' => 'pending@example.com'])->save();
-    Cache::put("member-email-change-resend:{$this->member->id}", true, 60);
+        ->assertForbidden();
 
     $this->actingAs($this->member)
         ->post(route('member.profile.email-change.resend'))
-        ->assertSessionHasErrors('email');
-
-    Notification::assertNothingSent();
-});
-
-test('cancelling an email change clears pending email and cache', function () {
-    $this->member->forceFill(['pending_email' => 'pending@example.com'])->save();
-    Cache::put("member-email-change:{$this->member->id}", [
-        'hash' => hash('sha256', '123456'),
-        'attempts' => 0,
-    ], 900);
+        ->assertForbidden();
 
     $this->actingAs($this->member)
         ->delete(route('member.profile.email-change.cancel'))
-        ->assertRedirect()
-        ->assertSessionHasNoErrors();
+        ->assertForbidden();
 
-    $this->member->refresh();
-
-    expect($this->member->pending_email)->toBeNull();
-    expect(Cache::has("member-email-change:{$this->member->id}"))->toBeFalse();
+    expect($this->member->refresh()->pending_email)->toBe('pending@example.com')
+        ->and($this->member->email)->toBe($email);
 });
 
-test('duplicate emails and non-USA countries are rejected', function (array $override, string $field) {
-    User::factory()->create(['email' => 'taken@example.com']);
+test('an approved member cannot update profile information', function () {
+    [$user, $profile] = approvedMemberWithProfile();
+    $originalName = $user->name;
+    $originalPhone = $profile->phone;
 
-    $this->actingAs($this->member)
-        ->patch(route('member.profile.update'), profilePayload(array_merge([
-            'email' => $this->member->email,
-        ], $override)))
-        ->assertSessionHasErrors($field);
-})->with([
-    'duplicate email' => [['email' => 'taken@example.com'], 'email'],
-    'invalid country' => [['country' => 'Canada'], 'country'],
-]);
+    $this->actingAs($user)
+        ->get(route('member.profile'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('canEditMembershipInfo', false));
+
+    $this->actingAs($user)
+        ->patch(route('member.profile.update'), profilePayload([
+            'email' => $user->email,
+            'name' => 'Should Not Save',
+            'phone' => '3015559999',
+        ]))
+        ->assertForbidden();
+
+    expect($user->refresh()->name)->toBe($originalName)
+        ->and($profile->refresh()->phone)->toBe($originalPhone);
+});
 
 test('admins and guests cannot use the profile endpoints', function () {
     $admin = User::factory()->create();
@@ -256,7 +142,7 @@ test('admins and guests cannot use the profile endpoints', function () {
     $this->patch(route('member.profile.update'), profilePayload())->assertRedirect(route('login'));
 });
 
-test('a member without a profile sees their account details and can save to create one', function () {
+test('a member without a profile can view and save to create one, then becomes locked', function () {
     $user = User::factory()->create([
         'name' => 'No Profile Yet',
         'email' => 'noprofile@example.com',
@@ -269,7 +155,8 @@ test('a member without a profile sees their account details and can save to crea
         ->assertInertia(fn (Assert $page) => $page
             ->where('profile.name', 'No Profile Yet')
             ->where('profile.email', 'noprofile@example.com')
-            ->where('profile.phone', ''));
+            ->where('profile.phone', '')
+            ->where('canEditMembershipInfo', true));
 
     $this->actingAs($user)
         ->patch(route('member.profile.update'), profilePayload(['email' => $user->email]))
@@ -282,35 +169,98 @@ test('a member without a profile sees their account details and can save to crea
         ->and($user->name)->toBe('Amina Hassan')
         ->and($user->memberProfile->phone)->toBe('2405550199')
         ->and($user->memberProfile->state)->toBe('Virginia')
-        ->and($user->memberProfile->city)->toBe('Arlington');
-});
+        ->and($user->memberProfile->city)->toBe('Arlington')
+        ->and($user->canEditMembershipInfo())->toBeFalse();
 
-test('a photo is not stored when another field fails validation', function () {
-    Storage::fake('public');
+    $this->actingAs($user)
+        ->get(route('member.profile'))
+        ->assertInertia(fn (Assert $page) => $page->where('canEditMembershipInfo', false));
 
-    $this->actingAs($this->member)
+    $this->actingAs($user)
         ->patch(route('member.profile.update'), profilePayload([
-            'email' => $this->member->email,
-            'phone' => '',
-            'avatar' => UploadedFile::fake()->image('avatar.png'),
+            'email' => $user->email,
+            'name' => 'Locked Name',
         ]))
-        ->assertSessionHasErrors('phone');
-
-    expect($this->member->refresh()->avatar)->toBeNull()
-        ->and(Storage::disk('public')->allFiles())->toBeEmpty();
+        ->assertForbidden();
 });
 
-test('unsupported or oversized photos are rejected with an avatar error', function (UploadedFile $file) {
+test('a member without a profile can upload a photo on first save', function () {
     Storage::fake('public');
 
-    $this->actingAs($this->member)
+    $user = User::factory()->create(['email' => 'photo@example.com']);
+    $user->assignRole(RoleEnum::USER->value);
+
+    $this->actingAs($user)
         ->patch(route('member.profile.update'), profilePayload([
-            'email' => $this->member->email,
+            'email' => $user->email,
+            'avatar' => UploadedFile::fake()->image('avatar.jpg'),
+        ]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $user->refresh();
+
+    expect($user->avatar)->not->toBeNull();
+    Storage::disk('public')->assertExists($user->avatar);
+});
+
+test('changing email on first save starts a pending OTP flow', function () {
+    Notification::fake();
+
+    $user = User::factory()->create(['email' => 'original@example.com']);
+    $user->assignRole(RoleEnum::USER->value);
+
+    $this->actingAs($user)
+        ->patch(route('member.profile.update'), profilePayload([
+            'email' => 'new-address@example.com',
+        ]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $user->refresh();
+
+    expect($user->email)->toBe('original@example.com')
+        ->and($user->pending_email)->toBe('new-address@example.com')
+        ->and($user->memberProfile)->not->toBeNull()
+        ->and($user->canEditMembershipInfo())->toBeFalse();
+
+    Notification::assertSentOnDemand(MemberEmailChangeCodeNotification::class);
+
+    $this->actingAs($user)
+        ->post(route('member.profile.email-change.verify'), ['code' => '123456'])
+        ->assertForbidden();
+});
+
+test('duplicate emails and non-USA countries are rejected before a profile exists', function (array $override, string $field) {
+    User::factory()->create(['email' => 'taken@example.com']);
+
+    $user = User::factory()->create(['email' => 'fresh@example.com']);
+    $user->assignRole(RoleEnum::USER->value);
+
+    $this->actingAs($user)
+        ->patch(route('member.profile.update'), profilePayload(array_merge([
+            'email' => $user->email,
+        ], $override)))
+        ->assertSessionHasErrors($field);
+})->with([
+    'duplicate email' => [['email' => 'taken@example.com'], 'email'],
+    'invalid country' => [['country' => 'Canada'], 'country'],
+]);
+
+test('unsupported or oversized photos are rejected with an avatar error before a profile exists', function (UploadedFile $file) {
+    Storage::fake('public');
+
+    $user = User::factory()->create(['email' => 'avatar-check@example.com']);
+    $user->assignRole(RoleEnum::USER->value);
+
+    $this->actingAs($user)
+        ->patch(route('member.profile.update'), profilePayload([
+            'email' => $user->email,
             'avatar' => $file,
         ]))
         ->assertSessionHasErrors('avatar');
 
-    expect($this->member->refresh()->avatar)->toBeNull()
+    expect($user->refresh()->avatar)->toBeNull()
         ->and(Storage::disk('public')->allFiles())->toBeEmpty();
 })->with([
     'svg' => fn () => UploadedFile::fake()->create('logo.svg', 10, 'image/svg+xml'),
@@ -318,25 +268,3 @@ test('unsupported or oversized photos are rejected with an avatar error', functi
     'pdf' => fn () => UploadedFile::fake()->create('doc.pdf', 100, 'application/pdf'),
     'over 2 MB' => fn () => UploadedFile::fake()->image('big.jpg')->size(3000),
 ]);
-
-test('replacing a photo removes the old file and stores the new one', function () {
-    Storage::fake('public');
-
-    $this->actingAs($this->member)->patch(route('member.profile.update'), profilePayload([
-        'email' => $this->member->email,
-        'avatar' => UploadedFile::fake()->image('first.jpg'),
-    ]));
-
-    $first = $this->member->refresh()->avatar;
-
-    $this->actingAs($this->member)->patch(route('member.profile.update'), profilePayload([
-        'email' => $this->member->email,
-        'avatar' => UploadedFile::fake()->image('second.png'),
-    ]));
-
-    $second = $this->member->refresh()->avatar;
-
-    expect($second)->not->toBe($first);
-    Storage::disk('public')->assertMissing($first);
-    Storage::disk('public')->assertExists($second);
-});

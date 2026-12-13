@@ -270,12 +270,24 @@
     .no-print {
         display: none !important;
     }
+
     body {
         background: white !important;
     }
+
+    /* Portal chrome — leave only print-area content */
+    [data-slot='sidebar'],
+    [data-slot='sidebar-gap'],
+    [data-sidebar='sidebar'] {
+        display: none !important;
+    }
+
     .print-area {
         box-shadow: none !important;
         border: none !important;
+        background: white !important;
+        width: 100% !important;
+        max-width: none !important;
     }
 }
 

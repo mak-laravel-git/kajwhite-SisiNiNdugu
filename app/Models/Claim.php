@@ -71,6 +71,14 @@ class Claim extends Model
     }
 
     /**
+     * @return HasMany<FundDistribution, $this>
+     */
+    public function fundDistributions(): HasMany
+    {
+        return $this->hasMany(FundDistribution::class);
+    }
+
+    /**
      * Where a claim reference is built from its id: SNN-CL-0001.
      */
     public static function referenceFor(int $id): string

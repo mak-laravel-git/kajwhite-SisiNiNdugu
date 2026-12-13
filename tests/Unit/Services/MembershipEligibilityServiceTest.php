@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\CampaignObligationStatusEnum;
 use App\Enums\EligibilityStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Enums\RoleEnum;
 use App\Models\AdminActivity;
+use App\Models\CampaignObligation;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
 use App\Models\User;
@@ -23,10 +25,23 @@ beforeEach(function () {
     $this->admin->assignRole(RoleEnum::ADMIN->value);
 });
 
-test('requiredContributionsComplete returns null until contributions are tracked', function () {
+test('requiredContributionsComplete is true with no incomplete obligations and false when unpaid', function () {
     $profile = MemberProfile::factory()->probationary()->create();
 
-    expect($this->service->requiredContributionsComplete($profile))->toBeNull();
+    expect($this->service->requiredContributionsComplete($profile))->toBeTrue();
+
+    CampaignObligation::factory()->create([
+        'member_profile_id' => $profile->id,
+        'status' => CampaignObligationStatusEnum::Unpaid,
+    ]);
+
+    expect($this->service->requiredContributionsComplete($profile))->toBeFalse();
+
+    CampaignObligation::query()->where('member_profile_id', $profile->id)->update([
+        'status' => CampaignObligationStatusEnum::Paid,
+    ]);
+
+    expect($this->service->requiredContributionsComplete($profile))->toBeTrue();
 });
 
 test('dueForReview orders ended probation first and computes probationComplete', function () {
@@ -60,7 +75,7 @@ test('dueForReview orders ended probation first and computes probationComplete',
         ->and($activeAttrs['daysOverdue'])->toBeNull();
 });
 
-test('markEligible requires ended probation and confirmation when contributions are untracked', function () {
+test('markEligible requires ended probation and refuses incomplete contributions', function () {
     $tooEarly = MemberProfile::factory()->probationary()->create([
         'probation_end_date' => now()->addDays(10),
     ]);
@@ -73,10 +88,19 @@ test('markEligible requires ended probation and confirmation when contributions 
         'probation_end_date' => now()->subDay(),
     ]);
 
-    expect(fn () => $this->service->markEligible($ready, $this->admin, false))
+    CampaignObligation::factory()->create([
+        'member_profile_id' => $ready->id,
+        'status' => CampaignObligationStatusEnum::Submitted,
+    ]);
+
+    expect(fn () => $this->service->markEligible($ready, $this->admin, true))
         ->toThrow(ValidationException::class);
 
-    expect($this->service->markEligible($ready, $this->admin, true, 'Noted'))->toBeTrue()
+    CampaignObligation::query()->where('member_profile_id', $ready->id)->update([
+        'status' => CampaignObligationStatusEnum::Paid,
+    ]);
+
+    expect($this->service->markEligible($ready, $this->admin, false, 'Noted'))->toBeTrue()
         ->and($ready->refresh()->membership_status)->toBe(MembershipStatusEnum::APPROVED)
         ->and($ready->eligibility_status)->toBe(EligibilityStatusEnum::ELIGIBLE)
         ->and(MembershipEvent::count())->toBe(1)

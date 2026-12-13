@@ -22,6 +22,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Days after campaign due_at before suspending unpaid members
+    |--------------------------------------------------------------------------
+    */
+
+    'suspension_grace_days' => (int) env('SNN_SUSPENSION_GRACE_DAYS', 7),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Administrative fee per verified campaign contribution (cents)
+    |--------------------------------------------------------------------------
+    |
+    | Paid by the fund recipient (prefer deduct from collected funds), not an
+    | extra charge to contributing members. Master default: $1.00.
+    |
+    */
+
+    'administrative_fee_cents' => (int) env('SNN_ADMINISTRATIVE_FEE_CENTS', 100),
+
+    /*
+    |--------------------------------------------------------------------------
     | Authorized Zelle destination (OPEN until client confirms)
     |--------------------------------------------------------------------------
     |

@@ -21,7 +21,7 @@ function kinPayload(array $overrides = []): array
     return array_merge(['name' => 'Neema Mwanga', 'relationship' => 'Sister', 'contactNumber' => '2401234567'], $overrides);
 }
 
-test('the page shows the member\'s own saved next of kin', function () {
+test('the page shows the member\'s own saved next of kin as view-only', function () {
     NextOfKin::factory()->create(['member_profile_id' => $this->profile->id, 'name' => 'Saved Kin', 'relationship' => 'Mother', 'phone' => '555-0100']);
     NextOfKin::factory()->create(['name' => 'Someone Else']);
 
@@ -32,43 +32,47 @@ test('the page shows the member\'s own saved next of kin', function () {
             ->component('member/next-of-kin')
             ->where('nextOfKin.name', 'Saved Kin')
             ->where('nextOfKin.relationship', 'Mother')
-            ->where('nextOfKin.contactNumber', '555-0100'));
+            ->where('nextOfKin.contactNumber', '555-0100')
+            ->where('canEditMembershipInfo', false));
 });
 
-test('saving persists and survives a reload, keeping a single row', function () {
-    NextOfKin::factory()->create(['member_profile_id' => $this->profile->id, 'name' => 'Old Name']);
+test('a pending applicant cannot update next of kin', function () {
+    NextOfKin::factory()->create([
+        'member_profile_id' => $this->profile->id,
+        'name' => 'Old Name',
+        'relationship' => 'Brother',
+        'phone' => '555-0001',
+    ]);
 
     $this->actingAs($this->member)
-        ->put(route('member.next-of-kin.update'), kinPayload(['name' => '  New Name  ']))
-        ->assertRedirect();
+        ->put(route('member.next-of-kin.update'), kinPayload(['name' => 'New Name']))
+        ->assertForbidden();
 
-    expect(NextOfKin::where('member_profile_id', $this->profile->id)->count())->toBe(1);
+    expect($this->profile->fresh()->nextOfKin->name)->toBe('Old Name')
+        ->and(NextOfKin::where('member_profile_id', $this->profile->id)->count())->toBe(1);
+});
 
-    $this->actingAs($this->member)
+test('an approved member cannot update next of kin', function () {
+    $profile = MemberProfile::factory()->probationary()->create(['membership_number' => 9]);
+    $profile->user->assignRole(RoleEnum::USER->value);
+    NextOfKin::factory()->create([
+        'member_profile_id' => $profile->id,
+        'name' => 'Approved Kin',
+        'relationship' => 'Spouse',
+        'phone' => '555-0099',
+    ]);
+
+    $this->actingAs($profile->user)
         ->get(route('member.next-of-kin'))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('nextOfKin.name', 'New Name')
-            ->where('nextOfKin.relationship', 'Sister')
-            ->where('nextOfKin.contactNumber', '2401234567'));
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('canEditMembershipInfo', false));
+
+    $this->actingAs($profile->user)
+        ->put(route('member.next-of-kin.update'), kinPayload())
+        ->assertForbidden();
+
+    expect($profile->fresh()->nextOfKin->name)->toBe('Approved Kin');
 });
-
-test('saving creates the record when none exists yet', function () {
-    $this->actingAs($this->member)->put(route('member.next-of-kin.update'), kinPayload())->assertSessionHasNoErrors();
-
-    expect($this->profile->fresh()->nextOfKin->name)->toBe('Neema Mwanga');
-});
-
-test('invalid input is rejected', function (array $override, string $field) {
-    $this->actingAs($this->member)
-        ->put(route('member.next-of-kin.update'), kinPayload($override))
-        ->assertSessionHasErrors($field);
-
-    expect(NextOfKin::count())->toBe(0);
-})->with([
-    'blank name' => [['name' => '  '], 'name'],
-    'bad relationship' => [['relationship' => 'Cousin'], 'relationship'],
-    'missing phone' => [['contactNumber' => ''], 'contactNumber'],
-]);
 
 test('admins and guests cannot use the endpoints', function () {
     $admin = User::factory()->create();
@@ -88,13 +92,20 @@ test('a member without a profile gets an empty form and cannot save', function (
     $this->actingAs($user)
         ->get(route('member.next-of-kin'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('nextOfKin.name', ''));
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('nextOfKin.name', '')
+            ->where('canEditMembershipInfo', true));
 
     $this->actingAs($user)->put(route('member.next-of-kin.update'), kinPayload())->assertNotFound();
 });
 
-test('admin sees the updated next of kin on the member detail', function () {
-    $this->actingAs($this->member)->put(route('member.next-of-kin.update'), kinPayload(['name' => 'Zawadi']));
+test('admin sees the next of kin on the member detail', function () {
+    NextOfKin::factory()->create([
+        'member_profile_id' => $this->profile->id,
+        'name' => 'Zawadi',
+        'relationship' => 'Sister',
+        'phone' => '2401234567',
+    ]);
 
     $admin = User::factory()->create();
     $admin->assignRole(RoleEnum::ADMIN->value);

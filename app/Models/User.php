@@ -45,6 +45,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Profile, family, and next-of-kin may only be edited before a membership
+     * application exists. Once a MemberProfile row is present (registration or
+     * admin create), changes must go through an administrator.
+     */
+    public function canEditMembershipInfo(): bool
+    {
+        return $this->memberProfile === null;
+    }
+
+    /**
      * The dashboard portal this account belongs to. Admin wins when the
      * account holds roles from both portals, so each user has exactly one.
      */

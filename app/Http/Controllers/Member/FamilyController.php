@@ -40,6 +40,8 @@ class FamilyController extends Controller
 
     public function destroy(Request $request, FamilyMember $familyMember): RedirectResponse
     {
+        abort_unless($request->user()?->canEditMembershipInfo() ?? false, 403);
+
         $this->family->remove($this->owned($request, $familyMember));
 
         return $this->saved('Family member removed.');

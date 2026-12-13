@@ -26,6 +26,7 @@ class DashboardController extends Controller
             'membershipGrowth' => $this->dashboard->membershipGrowth(),
             'joiningFeeStats' => $this->dashboard->joiningFeeStats(),
             'pendingJoiningFees' => $this->dashboard->pendingJoiningFees(),
+            'pendingChangeRequestCount' => $this->dashboard->pendingChangeRequestCount(),
             'recentApplications' => $this->dashboard->recentApplications()
                 ->map(fn (MemberProfile $profile): array => MemberProfileResource::make($profile)->resolve())
                 ->values(),

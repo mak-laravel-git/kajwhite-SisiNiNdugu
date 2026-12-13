@@ -1,76 +1,43 @@
-import { ArrowLeft, Printer, Download } from 'lucide-react';
-import React from 'react';
+import { usePage } from '@inertiajs/react';
+import { ArrowLeft, Download, Printer } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
-import { useParams } from '@/components/snn/navigation';
 import { MemberPage } from '@/components/snn/page';
 import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import { formatDate, formatCurrency, LOGO_SRC } from '@/lib/utils';
+import { formatCurrency, formatDate, LOGO_SRC } from '@/lib/utils';
+
+type ReceiptProp = {
+    id: string;
+    receiptNumber: string;
+    label: string;
+    type: string;
+    amountCents: number;
+    zelleReference: string | null;
+    paidAt: string | null;
+    verifiedAt: string | null;
+    createdAt: string | null;
+    memberName: string;
+    memberEmail: string | null;
+    membershipNumber: number | null;
+    campaignTitle: string | null;
+    deceasedName: string | null;
+    verifiedByName: string | null;
+};
+
+type Props = {
+    receipt: ReceiptProp;
+};
 
 export default function ReceiptDetailPage() {
-    const params = useParams();
-    const { user } = useAuth();
-    const { data } = useStore();
+    const { receipt } = usePage<Props>().props;
     const toast = useToast();
-    const member = user?.memberId
-        ? data.members.find((m) => m.id === user.memberId)
-        : null;
-    const receipt = data.receipts.find((r) => r.id === params.id);
-
-    if (!member || !receipt) {
-        return (
-            <MemberPage title="Receipt not found">
-                <Card>
-                    <CardContent className="py-10 text-center">
-                        <p className="text-ink/60">
-                            This receipt does not exist.
-                        </p>
-                        <ButtonLink
-                            href="/member/receipts"
-                            variant="outline"
-                            className="mt-4"
-                        >
-                            Back to Receipts
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </MemberPage>
-        );
-    }
-
-    if (receipt.memberId !== member.id) {
-        return (
-            <MemberPage title="Access denied">
-                <Card>
-                    <CardContent className="py-10 text-center">
-                        <p className="text-ink/60">
-                            You can only view your own receipts.
-                        </p>
-                        <ButtonLink
-                            href="/member/receipts"
-                            variant="outline"
-                            className="mt-4"
-                        >
-                            Back to Receipts
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </MemberPage>
-        );
-    }
-
-    const campaign = receipt.campaignId
-        ? data.campaigns.find((c) => c.id === receipt.campaignId)
-        : null;
-    const verifier = data.users.find((u) => u.id === receipt.verifiedBy);
 
     return (
         <MemberPage
             title="Receipt"
             description={receipt.receiptNumber}
+            hideHeaderOnPrint
             breadcrumbs={[
                 { label: 'Dashboard', href: '/member/dashboard' },
                 { label: 'Receipts', href: '/member/receipts' },
@@ -90,17 +57,9 @@ export default function ReceiptDetailPage() {
                 </Button>
             }
         >
-            <div className="mx-auto max-w-2xl print:max-w-none">
+            <div className="print-area mx-auto max-w-2xl print:max-w-none">
                 <Card className="print:border-0 print:shadow-none">
                     <CardContent className="p-8">
-                        {/* Demo notice */}
-                        <div className="mb-6 rounded-md border border-gold/30 bg-gold/10 p-2 text-center print:bg-gold/10">
-                            <p className="text-[10px] font-semibold tracking-wider text-gold-dark uppercase">
-                                Demo Document — Not a Valid Financial Record
-                            </p>
-                        </div>
-
-                        {/* Header */}
                         <div className="flex items-center justify-between border-b border-sage pb-6">
                             <div className="flex items-center gap-3">
                                 <Image
@@ -135,7 +94,6 @@ export default function ReceiptDetailPage() {
                             </div>
                         </div>
 
-                        {/* Payment details */}
                         <div className="space-y-4 py-6">
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div>
@@ -143,14 +101,17 @@ export default function ReceiptDetailPage() {
                                         Received From
                                     </p>
                                     <p className="mt-1 font-semibold text-ink">
-                                        {member.fullName}
+                                        {receipt.memberName}
                                     </p>
                                     <p className="text-xs text-ink/60">
-                                        Member #{member.membershipNumber ?? '—'}
+                                        Member #
+                                        {receipt.membershipNumber ?? '—'}
                                     </p>
-                                    <p className="text-xs text-ink/60">
-                                        {member.email}
-                                    </p>
+                                    {receipt.memberEmail && (
+                                        <p className="text-xs text-ink/60">
+                                            {receipt.memberEmail}
+                                        </p>
+                                    )}
                                 </div>
                                 <div>
                                     <p className="text-xs tracking-wider text-ink/50 uppercase">
@@ -160,7 +121,8 @@ export default function ReceiptDetailPage() {
                                         Zelle
                                     </p>
                                     <p className="text-xs text-ink/60">
-                                        Reference: {receipt.paymentReference}
+                                        Reference:{' '}
+                                        {receipt.zelleReference ?? '—'}
                                     </p>
                                 </div>
                             </div>
@@ -172,11 +134,11 @@ export default function ReceiptDetailPage() {
                                 <p className="text-sm font-medium text-ink">
                                     {receipt.type === 'joining_fee'
                                         ? 'Membership Joining Fee'
-                                        : `Campaign Contribution — ${campaign?.title ?? 'Bereavement Campaign'}`}
+                                        : `Campaign Contribution — ${receipt.campaignTitle ?? receipt.label}`}
                                 </p>
-                                {campaign && (
+                                {receipt.deceasedName && (
                                     <p className="mt-1 text-xs text-ink/60">
-                                        In memory of {campaign.deceasedName}
+                                        In memory of {receipt.deceasedName}
                                     </p>
                                 )}
                             </div>
@@ -187,7 +149,9 @@ export default function ReceiptDetailPage() {
                                         Amount
                                     </p>
                                     <p className="text-2xl font-bold text-brand">
-                                        {formatCurrency(receipt.amount)}
+                                        {formatCurrency(
+                                            receipt.amountCents / 100,
+                                        )}
                                     </p>
                                 </div>
                                 <div className="text-right">
@@ -195,33 +159,28 @@ export default function ReceiptDetailPage() {
                                         Payment Date
                                     </p>
                                     <p className="text-sm font-medium text-ink">
-                                        {formatDate(receipt.paymentDate)}
+                                        {formatDate(receipt.paidAt)}
                                     </p>
                                     <p className="mt-2 text-xs text-ink/50">
                                         Verification Date
                                     </p>
                                     <p className="text-sm font-medium text-ink">
-                                        {formatDate(receipt.verificationDate)}
+                                        {formatDate(receipt.verifiedAt)}
                                     </p>
                                     <p className="mt-2 text-xs text-ink/50">
                                         Verified By
                                     </p>
                                     <p className="text-sm font-medium text-ink">
-                                        {verifier?.name ?? '—'}
+                                        {receipt.verifiedByName ?? '—'}
                                     </p>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Footer */}
                         <div className="border-t border-sage pt-6 text-center">
                             <p className="text-xs text-ink/50">
                                 Thank you for your contribution to the Sisi Ni
                                 Ndugu community.
-                            </p>
-                            <p className="mt-1 text-[10px] text-ink/40">
-                                This receipt is generated from a prototype
-                                system and is not a valid financial document.
                             </p>
                         </div>
                     </CardContent>

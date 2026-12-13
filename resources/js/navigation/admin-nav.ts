@@ -6,6 +6,7 @@ import {
     Building2,
     CheckCircle2,
     DollarSign,
+    FilePenLine,
     FileText,
     Gift,
     Globe,
@@ -49,6 +50,11 @@ export const adminNav: NavGroup[] = [
                 icon: UserPlus,
             },
             { title: 'Members', href: '/admin/members', icon: Users },
+            {
+                title: 'Change Requests',
+                href: '/admin/change-requests',
+                icon: FilePenLine,
+            },
             {
                 title: 'Membership Eligibility',
                 href: '/admin/membership-eligibility',

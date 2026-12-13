@@ -1,5 +1,6 @@
+import { usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
-import React, { useState, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { StatusBadge } from '@/components/snn/badge';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
@@ -9,71 +10,55 @@ import Link from '@/components/snn/link';
 import { MemberPage } from '@/components/snn/page';
 import { Pagination } from '@/components/snn/pagination';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
 import {
-    formatDate,
-    formatCurrency,
     contributionStatusLabel,
+    formatCurrency,
+    formatDate,
 } from '@/lib/utils';
+
+type ContributionItem = {
+    id: string;
+    campaignId: string;
+    campaignTitle: string;
+    amountCents: number;
+    status: string;
+    dueAt: string | null;
+    submittedAt: string | null;
+    verifiedAt: string | null;
+    receiptId: string | null;
+};
+
+type Props = {
+    contributions: ContributionItem[];
+};
 
 const PAGE_SIZE = 10;
 
 export default function ContributionsPage() {
-    const { user } = useAuth();
-    const { data } = useStore();
-    const member = user?.memberId
-        ? data.members.find((m) => m.id === user.memberId)
-        : null;
+    const { contributions } = usePage<Props>().props;
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState('all');
     const [page, setPage] = useState(1);
 
-    const myContributions = useMemo(() => {
-        if (!member) {
-            return [];
-        }
-
-        return data.contributions
-            .filter((c) => c.memberId === member.id)
-            .map((c) => ({
-                ...c,
-                campaign: data.campaigns.find((cp) => cp.id === c.campaignId),
-            }))
-            .sort((a, b) =>
-                (
-                    b.submittedAt ??
-                    b.campaign?.announcementDate ??
-                    ''
-                ).localeCompare(
-                    a.submittedAt ?? a.campaign?.announcementDate ?? '',
-                ),
-            );
-    }, [data.contributions, data.campaigns, member]);
-
     const filtered = useMemo(() => {
-        return myContributions.filter((c) => {
+        return contributions.filter((c) => {
             if (status !== 'all' && c.status !== status) {
                 return false;
             }
 
             if (
                 search &&
-                !c.campaign?.title.toLowerCase().includes(search.toLowerCase())
+                !c.campaignTitle.toLowerCase().includes(search.toLowerCase())
             ) {
                 return false;
             }
 
             return true;
         });
-    }, [myContributions, search, status]);
+    }, [contributions, search, status]);
 
     const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
     const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-    if (!member) {
-        return null;
-    }
 
     return (
         <MemberPage
@@ -114,9 +99,7 @@ export default function ContributionsPage() {
                         <option value="all">All Statuses</option>
                         <option value="paid">Paid</option>
                         <option value="unpaid">Unpaid</option>
-                        <option value="submitted_for_verification">
-                            Pending Verification
-                        </option>
+                        <option value="submitted">Pending Verification</option>
                         <option value="overdue">Overdue</option>
                         <option value="rejected">Rejected</option>
                     </Select>
@@ -139,17 +122,15 @@ export default function ContributionsPage() {
                         {paged.map((c) => (
                             <TableRow key={c.id}>
                                 <TableCell>
-                                    {c.campaign && (
-                                        <Link
-                                            href={`/member/campaigns/${c.campaignId}`}
-                                            className="text-sm font-medium text-brand hover:underline"
-                                        >
-                                            {c.campaign.title}
-                                        </Link>
-                                    )}
+                                    <Link
+                                        href={`/member/campaigns/${c.campaignId}`}
+                                        className="text-sm font-medium text-brand hover:underline"
+                                    >
+                                        {c.campaignTitle}
+                                    </Link>
                                 </TableCell>
                                 <TableCell>
-                                    {formatCurrency(c.requiredAmount)}
+                                    {formatCurrency(c.amountCents / 100)}
                                 </TableCell>
                                 <TableCell>
                                     <StatusBadge
@@ -178,14 +159,12 @@ export default function ContributionsPage() {
                                     )}
                                 </TableCell>
                                 <TableCell>
-                                    {c.campaign && (
-                                        <Link
-                                            href={`/member/campaigns/${c.campaignId}`}
-                                            className="text-xs text-brand hover:underline"
-                                        >
-                                            Details
-                                        </Link>
-                                    )}
+                                    <Link
+                                        href={`/member/contributions/${c.id}`}
+                                        className="text-xs text-brand hover:underline"
+                                    >
+                                        Details
+                                    </Link>
                                 </TableCell>
                             </TableRow>
                         ))}

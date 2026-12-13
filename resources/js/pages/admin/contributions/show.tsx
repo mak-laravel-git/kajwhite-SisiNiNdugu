@@ -1,4 +1,4 @@
-import React from 'react';
+import { usePage } from '@inertiajs/react';
 import { StatusBadge } from '@/components/snn/badge';
 import { ButtonLink } from '@/components/snn/button';
 import {
@@ -7,39 +7,42 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
-import { useParams } from '@/components/snn/navigation';
 import { AdminPage } from '@/components/snn/page';
-import { useStore } from '@/lib/store';
 import {
-    formatDate,
-    formatCurrency,
     contributionStatusLabel,
+    formatCurrency,
+    formatDate,
 } from '@/lib/utils';
 
+type ContributionProp = {
+    id: string;
+    status: string;
+    amountCents: number;
+    rejectionReason: string | null;
+    verifiedAt: string | null;
+    campaign: { id: string; title: string };
+    member: {
+        id: string;
+        fullName: string;
+        membershipNumber: number | null;
+        email: string | null;
+    };
+    submission: {
+        id: string;
+        paidAt: string | null;
+        reference: string | null;
+        originalName: string | null;
+        submittedAt: string | null;
+    } | null;
+    receiptId: string | null;
+};
+
+type Props = {
+    contribution: ContributionProp;
+};
+
 export default function ContributionDetailPage() {
-    const params = useParams();
-    const { data } = useStore();
-    const c = data.contributions.find((ct) => ct.id === params.id);
-
-    if (!c) {
-        return (
-            <AdminPage title="Not found">
-                <Card>
-                    <CardContent className="py-10 text-center">
-                        <ButtonLink
-                            href="/admin/contributions"
-                            variant="outline"
-                        >
-                            Back
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </AdminPage>
-        );
-    }
-
-    const member = data.members.find((m) => m.id === c.memberId);
-    const campaign = data.campaigns.find((cp) => cp.id === c.campaignId);
+    const { contribution } = usePage<Props>().props;
 
     return (
         <AdminPage
@@ -49,64 +52,84 @@ export default function ContributionDetailPage() {
                 { label: 'Contributions', href: '/admin/contributions' },
                 { label: 'Details' },
             ]}
+            actions={
+                <div className="flex gap-2">
+                    {contribution.status === 'submitted' && (
+                        <ButtonLink
+                            href={`/admin/payment-verification/${contribution.id}`}
+                            size="sm"
+                        >
+                            Review
+                        </ButtonLink>
+                    )}
+                    <ButtonLink
+                        href="/admin/contributions"
+                        variant="outline"
+                        size="sm"
+                    >
+                        Back
+                    </ButtonLink>
+                </div>
+            }
         >
-            <Card>
-                <CardHeader>
-                    <CardTitle>Contribution Information</CardTitle>
+            <Card className="mx-auto max-w-2xl">
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle>{contribution.campaign.title}</CardTitle>
+                    <StatusBadge
+                        status={contribution.status}
+                        labelMap={contributionStatusLabel}
+                    />
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
                     <div className="flex justify-between">
                         <span className="text-ink/60">Member</span>
-                        <ButtonLink
-                            href={`/admin/members/${member?.id}`}
-                            variant="ghost"
-                            size="sm"
-                            className="h-auto p-0"
-                        >
-                            {member?.fullName}
-                        </ButtonLink>
-                    </div>
-                    <div className="flex justify-between">
-                        <span className="text-ink/60">Campaign</span>
-                        <span className="font-medium">{campaign?.title}</span>
+                        <span className="font-medium">
+                            {contribution.member.fullName}
+                        </span>
                     </div>
                     <div className="flex justify-between">
                         <span className="text-ink/60">Amount</span>
                         <span className="font-medium">
-                            {formatCurrency(c.requiredAmount)}
+                            {formatCurrency(contribution.amountCents / 100)}
                         </span>
                     </div>
-                    <div className="flex justify-between">
-                        <span className="text-ink/60">Reference</span>
-                        <span className="font-mono text-xs">
-                            {c.paymentReference ?? '—'}
-                        </span>
-                    </div>
-                    <div className="flex justify-between">
-                        <span className="text-ink/60">Status</span>
-                        <StatusBadge
-                            status={c.status}
-                            labelMap={contributionStatusLabel}
-                        />
-                    </div>
-                    <div className="flex justify-between">
-                        <span className="text-ink/60">Submitted</span>
-                        <span className="font-medium">
-                            {formatDate(c.submittedAt)}
-                        </span>
-                    </div>
-                    <div className="flex justify-between">
-                        <span className="text-ink/60">Verified</span>
-                        <span className="font-medium">
-                            {formatDate(c.verifiedAt)}
-                        </span>
-                    </div>
-                    {c.rejectionReason && (
-                        <div className="border-t border-sage/70 pt-2">
-                            <p className="text-xs text-error">
-                                {c.rejectionReason}
-                            </p>
+                    {contribution.submission && (
+                        <>
+                            <div className="flex justify-between">
+                                <span className="text-ink/60">Reference</span>
+                                <span className="font-mono text-xs">
+                                    {contribution.submission.reference ?? '—'}
+                                </span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-ink/60">Submitted</span>
+                                <span>
+                                    {formatDate(
+                                        contribution.submission.submittedAt,
+                                    )}
+                                </span>
+                            </div>
+                        </>
+                    )}
+                    {contribution.verifiedAt && (
+                        <div className="flex justify-between">
+                            <span className="text-ink/60">Verified</span>
+                            <span>{formatDate(contribution.verifiedAt)}</span>
                         </div>
+                    )}
+                    {contribution.rejectionReason && (
+                        <p className="text-destructive">
+                            {contribution.rejectionReason}
+                        </p>
+                    )}
+                    {contribution.receiptId && (
+                        <ButtonLink
+                            href={`/admin/receipts/${contribution.receiptId}`}
+                            size="sm"
+                            variant="outline"
+                        >
+                            View receipt
+                        </ButtonLink>
                     )}
                 </CardContent>
             </Card>

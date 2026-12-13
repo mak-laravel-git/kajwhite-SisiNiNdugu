@@ -7,6 +7,7 @@ interface PortalPageProps {
     description?: string;
     breadcrumbs?: BreadcrumbItem[];
     actions?: ReactNode;
+    hideHeaderOnPrint?: boolean;
     children: ReactNode;
 }
 
@@ -16,6 +17,7 @@ function makePage(portal: 'member' | 'admin') {
         description,
         breadcrumbs,
         actions,
+        hideHeaderOnPrint = false,
         children,
     }: PortalPageProps) {
         return (
@@ -33,6 +35,7 @@ function makePage(portal: 'member' | 'admin') {
                         ]
                     }
                     actions={actions}
+                    className={hideHeaderOnPrint ? 'no-print' : undefined}
                 />
                 {children}
             </div>

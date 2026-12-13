@@ -1,6 +1,6 @@
+import { useForm, usePage } from '@inertiajs/react';
 import { Save } from 'lucide-react';
-import React, { useState } from 'react';
-import { Button } from '@/components/snn/button';
+import { Button, ButtonLink } from '@/components/snn/button';
 import {
     Card,
     CardContent,
@@ -8,85 +8,76 @@ import {
     CardTitle,
 } from '@/components/snn/card';
 import { Input, Select, Textarea } from '@/components/snn/input';
-import { useRouter } from '@/components/snn/navigation';
 import { AdminPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import type { FundDistribution } from '@/lib/types';
-import { generateId, formatCurrency } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
+
+type CampaignOption = {
+    id: string;
+    title: string;
+    recipientName: string | null;
+    recipientRelationship: string | null;
+    verifiedContributionsCount: number;
+    totalCollectedCents: number;
+    administrativeFeeCents: number;
+    distributionAmountCents: number;
+    feeSettlement: string;
+};
+
+type Props = {
+    campaigns: CampaignOption[];
+    feePerContributionCents: number;
+};
+
+type FormData = {
+    campaignId: string;
+    recipientName: string;
+    recipientRelationship: string;
+    feeSettlement: string;
+    paymentReference: string;
+    distributionDate: string;
+    adminNotes: string;
+    recipientVisible: boolean;
+};
 
 export default function CreateDistributionPage() {
-    const router = useRouter();
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const [form, setForm] = useState({
+    const { campaigns, feePerContributionCents } = usePage<Props>().props;
+    const form = useForm<FormData>({
         campaignId: '',
         recipientName: '',
         recipientRelationship: '',
+        feeSettlement: 'deducted_from_funds',
         paymentReference: '',
+        distributionDate: new Date().toISOString().slice(0, 10),
         adminNotes: '',
+        recipientVisible: true,
     });
 
-    const campaign = data.campaigns.find((c) => c.id === form.campaignId);
-    const contributions = campaign
-        ? data.contributions.filter(
-              (c) => c.campaignId === campaign.id && c.status === 'paid',
-          )
-        : [];
-    const verifiedCount = contributions.length;
-    const totalCollected = verifiedCount * (campaign?.requiredAmount ?? 0);
-    const adminFee =
-        verifiedCount * data.settings.administrativeFeePerContribution;
-    const distributionAmount = totalCollected - adminFee;
+    const selected = campaigns.find((c) => c.id === form.data.campaignId);
+    const verifiedCount = selected?.verifiedContributionsCount ?? 0;
+    const collected = selected?.totalCollectedCents ?? 0;
+    const fee =
+        form.data.feeSettlement === 'deducted_from_funds' ||
+        form.data.feeSettlement === 'paid_separately'
+            ? verifiedCount * feePerContributionCents
+            : 0;
+    const distributionAmount =
+        form.data.feeSettlement === 'deducted_from_funds'
+            ? Math.max(0, collected - fee)
+            : collected;
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-
-        if (!form.campaignId || !form.recipientName) {
-            toast.error('Please complete required fields');
-
-            return;
-        }
-
-        const now = new Date().toISOString();
-        const newDist: FundDistribution = {
-            id: generateId('fd'),
-            campaignId: form.campaignId,
-            recipientName: form.recipientName,
-            recipientRelationship: form.recipientRelationship,
-            totalExpected:
-                (campaign?.expectedContributors ?? 0) *
-                (campaign?.requiredAmount ?? 0),
-            totalCollected,
-            verifiedContributions: verifiedCount,
-            administrativeFee: adminFee,
-            distributionAmount,
-            distributedAmount: distributionAmount,
-            remainingBalance: 0,
-            distributionDate: now,
-            paymentReference: form.paymentReference || `DIST-${Date.now()}`,
-            adminNotes: form.adminNotes,
-            status: 'distributed',
-        };
-        dispatch({ type: 'ADD_DISTRIBUTION', distribution: newDist });
-        dispatch({
-            type: 'ADD_ADMIN_ACTIVITY',
-            activity: {
-                id: generateId('aa'),
-                adminId: user!.id,
-                adminName: user!.name,
-                action: 'Recorded fund distribution',
-                target: `${form.recipientName} — ${formatCurrency(distributionAmount)}`,
-                timestamp: now,
-            },
+    const onCampaignChange = (campaignId: string) => {
+        const campaign = campaigns.find((c) => c.id === campaignId);
+        form.setData({
+            ...form.data,
+            campaignId,
+            recipientName: campaign?.recipientName ?? '',
+            recipientRelationship: campaign?.recipientRelationship ?? '',
         });
-        toast.success(
-            'Distribution recorded',
-            `${formatCurrency(distributionAmount)} distributed to ${form.recipientName}.`,
-        );
-        router.push(`/admin/distributions/${newDist.id}`);
+    };
+
+    const onSubmit = (event: React.FormEvent) => {
+        event.preventDefault();
+        form.post('/admin/distributions');
     };
 
     return (
@@ -104,76 +95,120 @@ export default function CreateDistributionPage() {
                         <CardTitle>Distribution Details</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <form onSubmit={handleSubmit} className="space-y-4">
+                        <form onSubmit={onSubmit} className="space-y-4">
                             <Select
                                 label="Campaign"
                                 required
-                                value={form.campaignId}
+                                value={form.data.campaignId}
                                 onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        campaignId: e.target.value,
-                                    })
+                                    onCampaignChange(e.target.value)
                                 }
+                                error={form.errors.campaignId}
                             >
                                 <option value="">Select campaign...</option>
-                                {data.campaigns
-                                    .filter(
-                                        (c) =>
-                                            c.status === 'completed' ||
-                                            c.status === 'active',
-                                    )
-                                    .map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.title}
-                                        </option>
-                                    ))}
+                                {campaigns.map((c) => (
+                                    <option key={c.id} value={c.id}>
+                                        {c.title}
+                                    </option>
+                                ))}
                             </Select>
+                            {campaigns.length === 0 && (
+                                <p className="text-sm text-ink/60">
+                                    No eligible campaigns. Publish/close a
+                                    campaign that does not already have a
+                                    distribution.
+                                </p>
+                            )}
                             <Input
                                 label="Recipient Name"
                                 required
-                                value={form.recipientName}
+                                value={form.data.recipientName}
                                 onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        recipientName: e.target.value,
-                                    })
+                                    form.setData(
+                                        'recipientName',
+                                        e.target.value,
+                                    )
                                 }
+                                error={form.errors.recipientName}
                             />
                             <Input
                                 label="Recipient Relationship"
-                                value={form.recipientRelationship}
+                                value={form.data.recipientRelationship}
                                 onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        recipientRelationship: e.target.value,
-                                    })
+                                    form.setData(
+                                        'recipientRelationship',
+                                        e.target.value,
+                                    )
                                 }
-                                placeholder="e.g. Son of deceased"
+                                error={form.errors.recipientRelationship}
+                                placeholder="e.g. Next of kin"
                             />
+                            <Select
+                                label="Fee settlement"
+                                required
+                                value={form.data.feeSettlement}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'feeSettlement',
+                                        e.target.value,
+                                    )
+                                }
+                                error={form.errors.feeSettlement}
+                            >
+                                <option value="deducted_from_funds">
+                                    Deducted from funds
+                                </option>
+                                <option value="paid_separately">
+                                    Paid separately
+                                </option>
+                            </Select>
                             <Input
                                 label="Payment Reference"
-                                value={form.paymentReference}
+                                value={form.data.paymentReference}
                                 onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        paymentReference: e.target.value,
-                                    })
+                                    form.setData(
+                                        'paymentReference',
+                                        e.target.value,
+                                    )
                                 }
-                                placeholder="Auto-generated if left blank"
+                                error={form.errors.paymentReference}
+                                placeholder="Zelle / transfer reference"
+                            />
+                            <Input
+                                label="Distribution date"
+                                type="date"
+                                value={form.data.distributionDate}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'distributionDate',
+                                        e.target.value,
+                                    )
+                                }
+                                error={form.errors.distributionDate}
                             />
                             <Textarea
                                 label="Admin Notes"
                                 rows={3}
-                                value={form.adminNotes}
+                                value={form.data.adminNotes}
                                 onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        adminNotes: e.target.value,
-                                    })
+                                    form.setData('adminNotes', e.target.value)
                                 }
+                                error={form.errors.adminNotes}
                             />
-                            {campaign && (
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={form.data.recipientVisible}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'recipientVisible',
+                                            e.target.checked,
+                                        )
+                                    }
+                                />
+                                Visible to bereaved member
+                            </label>
+                            {selected && (
                                 <div className="space-y-2 rounded-md bg-sage/40 p-4 text-sm">
                                     <p className="font-semibold text-brand">
                                         Distribution Summary
@@ -189,37 +224,41 @@ export default function CreateDistributionPage() {
                                             Total Collected
                                         </span>
                                         <span>
-                                            {formatCurrency(totalCollected)}
+                                            {formatCurrency(collected / 100)}
                                         </span>
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-ink/60">
                                             Administrative Fee
                                         </span>
-                                        <span>{formatCurrency(adminFee)}</span>
+                                        <span>
+                                            {formatCurrency(fee / 100)}
+                                        </span>
                                     </div>
                                     <div className="flex justify-between border-t border-sage pt-2">
                                         <span className="font-semibold">
                                             Distribution Amount
                                         </span>
                                         <span className="font-bold text-brand">
-                                            {formatCurrency(distributionAmount)}
+                                            {formatCurrency(
+                                                distributionAmount / 100,
+                                            )}
                                         </span>
                                     </div>
                                 </div>
                             )}
                             <div className="flex justify-end gap-2 border-t border-sage/70 pt-4">
-                                <Button
-                                    type="button"
+                                <ButtonLink
+                                    href="/admin/distributions"
                                     variant="outline"
-                                    onClick={() =>
-                                        router.push('/admin/distributions')
-                                    }
                                 >
                                     Cancel
-                                </Button>
+                                </ButtonLink>
                                 <Button
                                     type="submit"
+                                    disabled={
+                                        form.processing || !form.data.campaignId
+                                    }
                                     leftIcon={<Save className="h-4 w-4" />}
                                 >
                                     Record Distribution

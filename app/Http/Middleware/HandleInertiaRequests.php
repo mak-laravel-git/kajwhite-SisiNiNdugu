@@ -2,10 +2,13 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\ChangeRequestStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\MemberProfile;
+use App\Support\PortalRedirector;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -19,6 +22,19 @@ class HandleInertiaRequests extends Middleware
     protected $rootView = 'app';
 
     /**
+     * Skip SSR for change-request pages so Vite warm-up / SSR skips cannot
+     * hang the Request Change navigation or return an empty body.
+     *
+     * @var array<int, string>
+     */
+    protected $withoutSsr = [
+        'member/change-requests',
+        'member/change-requests/*',
+        'admin/change-requests',
+        'admin/change-requests/*',
+    ];
+
+    /**
      * Determines the current asset version.
      *
      * @see https://inertiajs.com/asset-versioning
@@ -26,6 +42,15 @@ class HandleInertiaRequests extends Middleware
     public function version(Request $request): ?string
     {
         return parent::version($request);
+    }
+
+    /**
+     * Prefer the portal home over Redirect::back() so an empty Inertia
+     * response never dumps the user on `/` or an unauthenticated page.
+     */
+    public function onEmptyResponse(Request $request, Response $response): Response
+    {
+        return redirect()->to(PortalRedirector::home($request->user()));
     }
 
     /**
@@ -66,6 +91,12 @@ class HandleInertiaRequests extends Middleware
             'membershipStatus' => $membershipStatus,
             'eligibilityStatus' => $eligibilityStatus,
             'isApprovedMember' => $isApprovedMember,
+            'canEditMembershipInfo' => $user?->canEditMembershipInfo() ?? false,
+            'hasPendingChangeRequest' => $profile
+                ? $profile->changeRequests()
+                    ->where('status', ChangeRequestStatusEnum::PENDING)
+                    ->exists()
+                : false,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

@@ -1,5 +1,6 @@
-import { CheckCircle2, XCircle, FileText } from 'lucide-react';
-import React, { useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
+import { ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
+import { useState } from 'react';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
@@ -10,324 +11,259 @@ import {
 } from '@/components/snn/card';
 import { Textarea } from '@/components/snn/input';
 import { ConfirmDialog } from '@/components/snn/modal';
-import { useParams, useRouter } from '@/components/snn/navigation';
 import { AdminPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import type { Contribution, Receipt } from '@/lib/types';
 import {
-    formatDate,
-    formatCurrency,
     contributionStatusLabel,
-    generateId,
+    formatCurrency,
+    formatDate,
 } from '@/lib/utils';
 
+type ContributionProp = {
+    id: string;
+    status: string;
+    amountCents: number;
+    rejectionReason: string | null;
+    verifiedAt: string | null;
+    campaign: { id: string; title: string };
+    member: {
+        id: string;
+        fullName: string;
+        membershipNumber: number | null;
+        email: string | null;
+    };
+    submission: {
+        id: string;
+        paidAt: string | null;
+        reference: string | null;
+        originalName: string | null;
+        submittedAt: string | null;
+    } | null;
+    receiptId: string | null;
+};
+
+type Props = {
+    contribution: ContributionProp;
+};
+
 export default function PaymentVerificationDetailPage() {
-    const params = useParams();
-    const router = useRouter();
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const contribution = data.contributions.find((c) => c.id === params.id);
-    const [action, setAction] = useState<'approve' | 'reject' | null>(null);
-    const [notes, setNotes] = useState('');
+    const { contribution } = usePage<Props>().props;
+    const [action, setAction] = useState<'verify' | 'reject' | null>(null);
+    const [reason, setReason] = useState('');
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const [processing, setProcessing] = useState(false);
 
-    if (!contribution) {
-        return (
-            <AdminPage title="Contribution not found">
-                <Card>
-                    <CardContent className="py-10 text-center">
-                        <ButtonLink
-                            href="/admin/payment-verification"
-                            variant="outline"
-                        >
-                            Back
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </AdminPage>
-        );
-    }
+    const baseUrl = `/admin/payment-verification/${contribution.id}`;
+    const isPending = contribution.status === 'submitted';
 
-    const member = data.members.find((m) => m.id === contribution.memberId);
-    const campaign = data.campaigns.find(
-        (c) => c.id === contribution.campaignId,
-    );
-
-    // Prevent duplicate verification
-    const alreadyPaid = contribution.status === 'paid';
-
-    const handleApprove = () => {
-        const now = new Date().toISOString();
-        const receiptId = generateId('r');
-        const receiptNum = `SNN-CT-${String(data.receipts.length + 1).padStart(4, '0')}`;
-        const updated: Contribution = {
-            ...contribution,
-            status: 'paid',
-            verifiedAt: now,
-            verifiedBy: user!.id,
-            rejectionReason: null,
-            receiptId,
-        };
-        dispatch({ type: 'UPDATE_CONTRIBUTION', contribution: updated });
-        const receipt: Receipt = {
-            id: receiptId,
-            receiptNumber: receiptNum,
-            memberId: contribution.memberId,
-            type: 'campaign_contribution',
-            referenceId: contribution.id,
-            campaignId: contribution.campaignId,
-            amount: contribution.requiredAmount,
-            paymentMethod: 'Zelle',
-            paymentReference: contribution.paymentReference ?? '',
-            paymentDate: contribution.submittedAt ?? now,
-            verificationDate: now,
-            verifiedBy: user!.id,
-            createdAt: now,
-        };
-        dispatch({ type: 'ADD_RECEIPT', receipt });
-        dispatch({
-            type: 'ADD_NOTIFICATION',
-            notification: {
-                id: generateId('n'),
-                userId: member!.userId,
-                type: 'payment_verification',
-                title: 'Contribution Verified',
-                message: `Your contribution to "${campaign?.title}" has been verified. Receipt ${receiptNum} is available.`,
-                read: false,
-                createdAt: now,
-                link: `/member/receipts/${receiptId}`,
+    const submit = (path: string, payload: Record<string, string> = {}) => {
+        router.post(`${baseUrl}/${path}`, payload, {
+            preserveScroll: true,
+            onStart: () => setProcessing(true),
+            onFinish: () => setProcessing(false),
+            onSuccess: () => {
+                setConfirmOpen(false);
+                setAction(null);
+                setReason('');
             },
         });
-        dispatch({
-            type: 'ADD_ADMIN_ACTIVITY',
-            activity: {
-                id: generateId('aa'),
-                adminId: user!.id,
-                adminName: user!.name,
-                action: 'Verified contribution',
-                target: `${member?.fullName} — ${campaign?.title}`,
-                timestamp: now,
-            },
-        });
-        toast.success(
-            'Contribution verified',
-            `Receipt ${receiptNum} generated and member notified.`,
-        );
-        setConfirmOpen(false);
-        setAction(null);
-        setNotes('');
-        router.push('/admin/payment-verification');
     };
 
-    const handleReject = () => {
-        const now = new Date().toISOString();
-        const updated: Contribution = {
-            ...contribution,
-            status: 'rejected',
-            verifiedBy: user!.id,
-            rejectionReason: notes || 'Payment could not be verified.',
-        };
-        dispatch({ type: 'UPDATE_CONTRIBUTION', contribution: updated });
-        dispatch({
-            type: 'ADD_NOTIFICATION',
-            notification: {
-                id: generateId('n'),
-                userId: member!.userId,
-                type: 'payment_rejection',
-                title: 'Contribution Rejected',
-                message: `Your contribution to "${campaign?.title}" was rejected. Reason: ${notes || 'Payment could not be verified.'}`,
-                read: false,
-                createdAt: now,
-                link: `/member/campaigns/${campaign?.id}`,
-            },
-        });
-        toast.info(
-            'Contribution rejected',
-            `${member?.fullName} has been notified.`,
-        );
-        setConfirmOpen(false);
-        setAction(null);
-        setNotes('');
-        router.push('/admin/payment-verification');
-    };
+    const handleVerify = () => submit('verify');
+    const handleReject = () => submit('reject', { reason });
 
     return (
         <AdminPage
-            title="Verify Contribution"
-            description={contribution.id}
+            title="Payment Verification"
             breadcrumbs={[
                 { label: 'Dashboard', href: '/admin/dashboard' },
                 {
                     label: 'Payment Verification',
                     href: '/admin/payment-verification',
                 },
-                { label: 'Review' },
+                { label: contribution.member.fullName },
             ]}
+            actions={
+                <ButtonLink
+                    href="/admin/payment-verification"
+                    variant="outline"
+                    size="sm"
+                    leftIcon={<ArrowLeft className="h-4 w-4" />}
+                >
+                    Back
+                </ButtonLink>
+            }
         >
             <div className="grid gap-6 lg:grid-cols-3">
-                <div className="space-y-6 lg:col-span-2">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Payment Details</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-3 text-sm">
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Member</span>
-                                <span className="font-medium">
-                                    {member?.fullName}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Campaign</span>
-                                <span className="font-medium">
-                                    {campaign?.title}
-                                </span>
-                            </div>
+                <Card className="lg:col-span-2">
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <CardTitle>Payment Details</CardTitle>
+                        <StatusBadge
+                            status={contribution.status}
+                            labelMap={contributionStatusLabel}
+                        />
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm">
+                        <div className="flex justify-between">
+                            <span className="text-ink/60">Member</span>
+                            <span className="font-medium">
+                                {contribution.member.fullName}
+                            </span>
+                        </div>
+                        {contribution.member.membershipNumber && (
                             <div className="flex justify-between">
                                 <span className="text-ink/60">
-                                    Required Amount
+                                    Membership #
                                 </span>
                                 <span className="font-medium">
-                                    {formatCurrency(
-                                        contribution.requiredAmount,
-                                    )}
+                                    {contribution.member.membershipNumber}
                                 </span>
                             </div>
+                        )}
+                        <div className="flex justify-between">
+                            <span className="text-ink/60">Campaign</span>
+                            <span className="font-medium">
+                                {contribution.campaign.title}
+                            </span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-ink/60">Amount</span>
+                            <span className="font-medium">
+                                {formatCurrency(
+                                    contribution.amountCents / 100,
+                                )}
+                            </span>
+                        </div>
+                        {contribution.submission && (
+                            <>
+                                <div className="flex justify-between">
+                                    <span className="text-ink/60">
+                                        Reference
+                                    </span>
+                                    <span className="font-mono text-xs">
+                                        {contribution.submission.reference ??
+                                            '—'}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-ink/60">Paid at</span>
+                                    <span className="font-medium">
+                                        {contribution.submission.paidAt
+                                            ? formatDate(
+                                                  contribution.submission
+                                                      .paidAt,
+                                              )
+                                            : '—'}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-ink/60">
+                                        Submitted
+                                    </span>
+                                    <span className="font-medium">
+                                        {formatDate(
+                                            contribution.submission
+                                                .submittedAt,
+                                        )}
+                                    </span>
+                                </div>
+                                {contribution.submission.originalName && (
+                                    <div className="pt-1">
+                                        <ButtonLink
+                                            href={`${baseUrl}/proof/${contribution.submission.id}`}
+                                            variant="outline"
+                                            size="sm"
+                                            external
+                                        >
+                                            Download proof (
+                                            {
+                                                contribution.submission
+                                                    .originalName
+                                            }
+                                            )
+                                        </ButtonLink>
+                                    </div>
+                                )}
+                            </>
+                        )}
+                        {contribution.verifiedAt && (
                             <div className="flex justify-between">
-                                <span className="text-ink/60">
-                                    Payment Reference
-                                </span>
-                                <span className="font-mono text-xs">
-                                    {contribution.paymentReference}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Submitted</span>
+                                <span className="text-ink/60">Verified</span>
                                 <span className="font-medium">
-                                    {formatDate(contribution.submittedAt)}
+                                    {formatDate(contribution.verifiedAt)}
                                 </span>
                             </div>
-                            <div className="flex justify-between">
-                                <span className="text-ink/60">Status</span>
-                                <StatusBadge
-                                    status={contribution.status}
-                                    labelMap={contributionStatusLabel}
-                                />
+                        )}
+                        {contribution.rejectionReason && (
+                            <p className="text-destructive">
+                                {contribution.rejectionReason}
+                            </p>
+                        )}
+                        {contribution.receiptId && (
+                            <div className="pt-2">
+                                <ButtonLink
+                                    href={`/admin/receipts/${contribution.receiptId}`}
+                                    variant="ghost"
+                                    size="sm"
+                                >
+                                    View receipt
+                                </ButtonLink>
                             </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Payment Proof (Simulated)</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="rounded-md bg-sage/40 p-6 text-center">
-                                <FileText className="mx-auto mb-2 h-10 w-10 text-brand/40" />
-                                <p className="text-sm font-medium text-brand">
-                                    Payment proof uploaded
-                                </p>
-                                <p className="mt-1 text-xs text-ink/60">
-                                    Reference: {contribution.paymentReference}
-                                </p>
-                                <p className="mt-2 text-[10px] text-ink/40">
-                                    In this prototype, no actual file is stored.
-                                    Real verification would display the uploaded
-                                    screenshot or PDF here.
-                                </p>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
+                        )}
+                    </CardContent>
+                </Card>
 
                 <div className="space-y-4">
-                    {!alreadyPaid ? (
+                    {isPending ? (
                         <Card className="border-l-4 border-l-gold">
                             <CardHeader>
                                 <CardTitle>Verification</CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-3">
-                                <div className="flex flex-col gap-2">
-                                    <Button
-                                        onClick={() => setAction('approve')}
-                                        leftIcon={
-                                            <CheckCircle2 className="h-4 w-4" />
-                                        }
-                                    >
-                                        Approve & Generate Receipt
-                                    </Button>
-                                    <Button
-                                        onClick={() => setAction('reject')}
-                                        variant="danger"
-                                        leftIcon={
-                                            <XCircle className="h-4 w-4" />
-                                        }
-                                    >
-                                        Reject
-                                    </Button>
-                                </div>
+                            <CardContent className="space-y-2">
+                                <Button
+                                    className="w-full"
+                                    disabled={processing}
+                                    onClick={() => {
+                                        setAction('verify');
+                                        setConfirmOpen(true);
+                                    }}
+                                    leftIcon={
+                                        <CheckCircle2 className="h-4 w-4" />
+                                    }
+                                >
+                                    Verify payment
+                                </Button>
+                                <Button
+                                    className="w-full"
+                                    variant="danger"
+                                    disabled={processing}
+                                    onClick={() => setAction('reject')}
+                                    leftIcon={<XCircle className="h-4 w-4" />}
+                                >
+                                    Reject
+                                </Button>
                             </CardContent>
                         </Card>
                     ) : (
                         <Card className="border-l-4 border-l-success">
                             <CardContent>
-                                <div className="flex items-center gap-2">
-                                    <CheckCircle2 className="h-5 w-5 text-success" />
-                                    <div>
-                                        <p className="text-sm font-semibold text-success">
-                                            Already Verified
-                                        </p>
-                                        <p className="mt-1 text-xs text-ink/60">
-                                            This contribution was verified on{' '}
-                                            {formatDate(
-                                                contribution.verifiedAt,
-                                            )}
-                                            .
-                                        </p>
-                                        {contribution.receiptId && (
-                                            <ButtonLink
-                                                href={`/admin/receipts/${contribution.receiptId}`}
-                                                size="sm"
-                                                variant="outline"
-                                                className="mt-2"
-                                            >
-                                                View Receipt
-                                            </ButtonLink>
-                                        )}
-                                    </div>
-                                </div>
+                                <p className="text-sm font-medium text-success">
+                                    {contribution.status === 'paid'
+                                        ? 'Payment verified'
+                                        : contribution.status === 'rejected'
+                                          ? 'Payment rejected'
+                                          : 'No action required'}
+                                </p>
                             </CardContent>
                         </Card>
                     )}
 
-                    {action && (
+                    {action === 'reject' && (
                         <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    {action === 'approve'
-                                        ? 'Confirm Approval'
-                                        : 'Confirm Rejection'}
-                                </CardTitle>
-                            </CardHeader>
                             <CardContent className="space-y-3">
-                                {action === 'approve' && (
-                                    <div className="rounded-md border border-success/20 bg-success-soft p-3 text-xs text-success">
-                                        Approving will mark the contribution as
-                                        paid and generate a receipt for the
-                                        member.
-                                    </div>
-                                )}
                                 <Textarea
-                                    label={
-                                        action === 'reject'
-                                            ? 'Rejection reason'
-                                            : 'Admin notes (optional)'
-                                    }
-                                    value={notes}
-                                    onChange={(e) => setNotes(e.target.value)}
+                                    label="Rejection reason"
+                                    value={reason}
+                                    onChange={(e) => setReason(e.target.value)}
                                     rows={3}
                                 />
                                 <div className="flex gap-2">
@@ -336,17 +272,16 @@ export default function PaymentVerificationDetailPage() {
                                         size="sm"
                                         onClick={() => {
                                             setAction(null);
-                                            setNotes('');
+                                            setReason('');
                                         }}
                                     >
                                         Cancel
                                     </Button>
                                     <Button
                                         size="sm"
-                                        variant={
-                                            action === 'reject'
-                                                ? 'danger'
-                                                : 'primary'
+                                        variant="danger"
+                                        disabled={
+                                            processing || reason.trim() === ''
                                         }
                                         onClick={() => setConfirmOpen(true)}
                                     >
@@ -362,18 +297,18 @@ export default function PaymentVerificationDetailPage() {
             <ConfirmDialog
                 open={confirmOpen}
                 onClose={() => setConfirmOpen(false)}
-                onConfirm={action === 'approve' ? handleApprove : handleReject}
+                onConfirm={action === 'verify' ? handleVerify : handleReject}
                 title={
-                    action === 'approve'
-                        ? 'Approve this contribution?'
+                    action === 'verify'
+                        ? 'Verify this contribution?'
                         : 'Reject this contribution?'
                 }
                 description={
-                    action === 'approve'
-                        ? `${member?.fullName}'s contribution will be marked as paid and a receipt will be generated.`
-                        : `${member?.fullName}'s contribution will be rejected and they will be notified with the reason.`
+                    action === 'verify'
+                        ? 'The contribution will be marked paid and a receipt will be issued.'
+                        : 'The member will be able to resubmit payment confirmation.'
                 }
-                confirmLabel={action === 'approve' ? 'Approve' : 'Reject'}
+                confirmLabel={action === 'verify' ? 'Verify' : 'Reject'}
                 danger={action === 'reject'}
             />
         </AdminPage>

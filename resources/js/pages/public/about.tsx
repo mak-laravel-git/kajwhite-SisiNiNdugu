@@ -170,9 +170,19 @@ export default function AboutPage() {
                             >
                                 <Card className="h-full transition-shadow group-hover:shadow-md">
                                     <CardContent className="text-center">
-                                        <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-brand text-2xl font-bold text-white">
-                                            {founder.initials}
-                                        </div>
+                                        {founder.photoUrl ? (
+                                            <Image
+                                                src={founder.photoUrl}
+                                                alt={founder.name}
+                                                width={96}
+                                                height={96}
+                                                className="mx-auto mb-4 h-24 w-24 rounded-full object-cover"
+                                            />
+                                        ) : (
+                                            <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-brand text-2xl font-bold text-white">
+                                                {founder.initials}
+                                            </div>
+                                        )}
                                         <h3 className="text-lg font-semibold text-brand">
                                             {founder.name}
                                         </h3>
@@ -191,11 +201,6 @@ export default function AboutPage() {
                             </Link>
                         ))}
                     </div>
-                    <p className="mx-auto mt-6 max-w-2xl text-center text-xs text-ink/50">
-                        Founder biographies and photographs are pending official
-                        submission. Placeholder initials are shown until
-                        official assets are provided.
-                    </p>
                 </div>
             </section>
 

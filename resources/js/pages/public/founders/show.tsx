@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Info, Quote } from 'lucide-react';
 import { PublicLayout } from '@/components/public/public-layout';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
+import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
 import { useParams } from '@/components/snn/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -48,9 +49,19 @@ export default function FounderDetailPage() {
                         <ArrowLeft className="h-4 w-4" /> Back to About Us
                     </Link>
                     <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
-                        <div className="flex h-28 w-28 flex-shrink-0 items-center justify-center rounded-full bg-brand font-heading text-3xl font-bold text-white">
-                            {founder.initials}
-                        </div>
+                        {founder.photoUrl ? (
+                            <Image
+                                src={founder.photoUrl}
+                                alt={founder.name}
+                                width={112}
+                                height={112}
+                                className="h-28 w-28 flex-shrink-0 rounded-full object-cover"
+                            />
+                        ) : (
+                            <div className="flex h-28 w-28 flex-shrink-0 items-center justify-center rounded-full bg-brand font-heading text-3xl font-bold text-white">
+                                {founder.initials}
+                            </div>
+                        )}
                         <div>
                             <p className="text-sm font-semibold tracking-wider text-gold-dark uppercase">
                                 {founder.role}

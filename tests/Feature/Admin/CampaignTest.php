@@ -135,3 +135,29 @@ test('members see their own obligations on campaigns', function () {
             ->has('campaigns', 1)
             ->where('campaigns.0.myObligation.status', 'unpaid'));
 });
+
+test('only members who had joined by the date of loss owe a contribution', function () {
+    $claim = approvedClaimForCampaign();
+    $joinedBefore = MemberProfile::factory()->eligible()->create(['membership_number' => 30]);
+    $joinedOnTheDay = MemberProfile::factory()->probationary()->create(['membership_number' => 31, 'approved_at' => $claim->date_of_death->copy()->setTime(18, 0)]);
+    $joinedAfter = MemberProfile::factory()->probationary()->create(['membership_number' => 32, 'approved_at' => $claim->date_of_death->copy()->addDay()]);
+
+    $this->actingAs($this->admin)->post(route('admin.campaigns.store'), [
+        'claimId' => $claim->id,
+        'title' => 'Cohort',
+        'publicDescription' => 'Description',
+        'amountPerMemberCents' => 2000,
+        'announcementAt' => now()->toDateString(),
+        'collectionMethod' => 'snn',
+        'visibility' => 'public',
+        'publish' => true,
+    ])->assertRedirect();
+
+    $campaign = Campaign::firstOrFail();
+
+    expect($campaign->obligations->pluck('member_profile_id'))
+        ->toContain($joinedBefore->id, $joinedOnTheDay->id)
+        ->not->toContain($joinedAfter->id)
+        ->and($campaign->due_at->toDateTimeString())
+        ->toBe(now()->addDays(Campaign::deadlineDays())->endOfDay()->toDateTimeString());
+});

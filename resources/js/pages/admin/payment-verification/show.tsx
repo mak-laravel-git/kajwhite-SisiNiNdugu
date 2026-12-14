@@ -24,6 +24,8 @@ type ContributionProp = {
     amountCents: number;
     rejectionReason: string | null;
     verifiedAt: string | null;
+    dueAt: string | null;
+    paidLate: boolean;
     campaign: { id: string; title: string };
     member: {
         id: string;
@@ -128,11 +130,21 @@ export default function PaymentVerificationDetailPage() {
                         <div className="flex justify-between">
                             <span className="text-ink/60">Amount</span>
                             <span className="font-medium">
-                                {formatCurrency(
-                                    contribution.amountCents / 100,
-                                )}
+                                {formatCurrency(contribution.amountCents / 100)}
                             </span>
                         </div>
+                        <div className="flex justify-between">
+                            <span className="text-ink/60">Deadline</span>
+                            <span className="font-medium">
+                                {formatDate(contribution.dueAt)}
+                            </span>
+                        </div>
+                        {contribution.paidLate && (
+                            <p className="rounded-md bg-overdue-soft p-2 text-overdue">
+                                Paid after the deadline. Verifying this payment
+                                starts a new probation period.
+                            </p>
+                        )}
                         {contribution.submission && (
                             <>
                                 <div className="flex justify-between">
@@ -161,8 +173,7 @@ export default function PaymentVerificationDetailPage() {
                                     </span>
                                     <span className="font-medium">
                                         {formatDate(
-                                            contribution.submission
-                                                .submittedAt,
+                                            contribution.submission.submittedAt,
                                         )}
                                     </span>
                                 </div>

@@ -67,21 +67,4 @@ class ContributionController extends Controller
             ],
         ]);
     }
-
-    public function outstanding(Request $request): Response
-    {
-        $search = trim((string) $request->query('search', ''));
-        $status = (string) $request->query('status', 'unpaid');
-
-        if (! in_array($status, ['unpaid', 'overdue', 'rejected', 'submitted', 'all'], true)) {
-            $status = 'unpaid';
-        }
-
-        $paginator = $this->directory->paginateAdmin($search, $status === 'all' ? 'all' : $status);
-
-        return Inertia::render('admin/outstanding', [
-            ...CampaignContributionResource::page($paginator),
-            'filters' => ['search' => $search, 'status' => $status],
-        ]);
-    }
 }

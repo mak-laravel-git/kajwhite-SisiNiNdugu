@@ -3,8 +3,11 @@
 namespace App\Models;
 
 use App\Enums\CampaignObligationStatusEnum;
+use Carbon\CarbonInterface;
 use Database\Factories\CampaignObligationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,12 +16,81 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'campaign_id', 'member_profile_id', 'amount_due_cents', 'status',
-    'verified_by', 'verified_at', 'rejection_reason',
+    'verified_by', 'verified_at', 'rejection_reason', 'last_reminded_at',
 ])]
 class CampaignObligation extends Model
 {
     /** @use HasFactory<CampaignObligationFactory> */
     use HasFactory;
+
+    /**
+     * Statuses where the member still owes money. A submitted payment is
+     * awaiting verification, so it is not counted as owed.
+     *
+     * @return list<CampaignObligationStatusEnum>
+     */
+    public static function owedStatuses(): array
+    {
+        return [
+            CampaignObligationStatusEnum::Unpaid,
+            CampaignObligationStatusEnum::Rejected,
+            CampaignObligationStatusEnum::Overdue,
+        ];
+    }
+
+    /**
+     * @param  Builder<CampaignObligation>  $query
+     */
+    #[Scope]
+    protected function owed(Builder $query): void
+    {
+        $query->whereIn('status', self::owedStatuses());
+    }
+
+    /**
+     * Owed obligations whose campaign deadline has passed.
+     *
+     * @param  Builder<CampaignObligation>  $query
+     */
+    #[Scope]
+    protected function pastDue(Builder $query, ?CarbonInterface $asOf = null): void
+    {
+        $query->whereIn('status', self::owedStatuses())
+            ->whereHas('campaign', function (Builder $campaign) use ($asOf): void {
+                $campaign->whereNotNull('due_at')->where('due_at', '<=', $asOf ?? now());
+            });
+    }
+
+    /**
+     * Whole days past the deadline for money still owed, 0 otherwise.
+     */
+    public function daysOverdue(): int
+    {
+        $dueAt = $this->campaign?->due_at;
+
+        if ($dueAt === null || ! in_array($this->status, self::owedStatuses(), true) || $dueAt->isFuture()) {
+            return 0;
+        }
+
+        return max(1, (int) $dueAt->copy()->startOfDay()->diffInDays(now()->startOfDay()));
+    }
+
+    /**
+     * Something is still owed and no reminder has gone out today.
+     */
+    public function canBeReminded(): bool
+    {
+        return in_array($this->status, self::owedStatuses(), true)
+            && ! ($this->last_reminded_at?->isToday() ?? false);
+    }
+
+    /**
+     * The date the member gets suspended if this stays unpaid.
+     */
+    public function suspendsOn(): ?CarbonInterface
+    {
+        return $this->campaign?->due_at?->copy()->addDays(MemberProfile::suspensionGraceDays());
+    }
 
     /**
      * @return BelongsTo<Campaign, $this>
@@ -76,6 +148,7 @@ class CampaignObligation extends Model
         return [
             'status' => CampaignObligationStatusEnum::class,
             'verified_at' => 'datetime',
+            'last_reminded_at' => 'datetime',
         ];
     }
 }

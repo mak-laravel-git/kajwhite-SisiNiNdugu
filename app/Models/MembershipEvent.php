@@ -29,6 +29,8 @@ class MembershipEvent extends Model
 
     public const TYPE_PROBATION_RESTARTED = 'probation_restarted';
 
+    public const TYPE_REINSTATED = 'reinstated';
+
     /**
      * @return BelongsTo<MemberProfile, $this>
      */

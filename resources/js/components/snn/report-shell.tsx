@@ -41,7 +41,10 @@ export function ReportShell({
                     return '';
                 }
 
-                return String(cell);
+                const value = String(cell);
+
+                // Stop spreadsheet apps running a value as a formula.
+                return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
             }),
         );
         const csv = [headers, ...rows]

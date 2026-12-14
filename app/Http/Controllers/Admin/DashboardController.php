@@ -24,6 +24,7 @@ class DashboardController extends Controller
         return Inertia::render('admin/dashboard', [
             'memberStats' => $this->dashboard->memberStats(),
             'membershipGrowth' => $this->dashboard->membershipGrowth(),
+            'contributionOverview' => $this->dashboard->contributionOverview(),
             'joiningFeeStats' => $this->dashboard->joiningFeeStats(),
             'pendingJoiningFees' => $this->dashboard->pendingJoiningFees(),
             'pendingChangeRequestCount' => $this->dashboard->pendingChangeRequestCount(),

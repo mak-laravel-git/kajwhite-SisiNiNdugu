@@ -2,18 +2,130 @@
 
 namespace App\Services;
 
+use App\Enums\CampaignObligationStatusEnum;
+use App\Enums\CampaignStatusEnum;
 use App\Enums\ChangeRequestStatusEnum;
 use App\Enums\EligibilityStatusEnum;
+use App\Enums\FundDistributionStatusEnum;
 use App\Enums\JoiningFeeStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
+use App\Models\Campaign;
+use App\Models\CampaignObligation;
+use App\Models\FundDistribution;
 use App\Models\JoiningFeeObligation;
 use App\Models\MemberProfile;
 use App\Models\MembershipChangeRequest;
+use App\Models\Receipt;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 
 class AdminDashboardService
 {
+    /**
+     * Campaign, contribution and distribution widgets.
+     *
+     * @return array{
+     *     activeCampaigns: int,
+     *     closedCampaigns: int,
+     *     pendingCount: int,
+     *     verifiedTotalCents: int,
+     *     pendingDistributions: int,
+     *     pending: list<array{id: string, memberName: string, campaignTitle: string}>,
+     *     overdue: list<array{id: string, memberName: string, campaignTitle: string, daysOverdue: int}>,
+     *     monthly: list<array{month: string, amount: float}>,
+     *     statusCounts: array{paid: int, unpaid: int, overdue: int, pending: int},
+     *     campaignPerformance: list<array{name: string, expected: int, paid: int}>
+     * }
+     */
+    public function contributionOverview(int $limit = 5): array
+    {
+        $submitted = CampaignObligation::query()->where('status', CampaignObligationStatusEnum::Submitted);
+        $pastDue = CampaignObligation::query()->pastDue()->count();
+        $paid = CampaignObligation::query()->where('status', CampaignObligationStatusEnum::Paid);
+
+        $row = fn (CampaignObligation $obligation): array => [
+            'id' => (string) $obligation->id,
+            'memberName' => $obligation->memberProfile?->user?->name ?? 'Member',
+            'campaignTitle' => $obligation->campaign?->title ?? 'Campaign',
+        ];
+
+        return [
+            'activeCampaigns' => Campaign::query()->where('status', CampaignStatusEnum::Published)->count(),
+            'closedCampaigns' => Campaign::query()->whereIn('status', [CampaignStatusEnum::Closed, CampaignStatusEnum::Archived])->count(),
+            'pendingCount' => (clone $submitted)->count(),
+            'verifiedTotalCents' => (int) (clone $paid)->sum('amount_due_cents'),
+            'pendingDistributions' => FundDistribution::query()
+                ->whereIn('status', [FundDistributionStatusEnum::Pending, FundDistributionStatusEnum::ReadyForDistribution])
+                ->count(),
+            'pending' => (clone $submitted)
+                ->with(['campaign', 'memberProfile.user'])
+                ->latest('updated_at')
+                ->limit($limit)
+                ->get()
+                ->map($row)
+                ->all(),
+            'overdue' => CampaignObligation::query()
+                ->pastDue()
+                ->with(['campaign', 'memberProfile.user'])
+                ->oldest('id')
+                ->limit($limit)
+                ->get()
+                ->map(fn (CampaignObligation $obligation): array => [
+                    ...$row($obligation),
+                    'daysOverdue' => $obligation->daysOverdue(),
+                ])
+                ->all(),
+            'monthly' => $this->monthlyContributions(),
+            'statusCounts' => [
+                'paid' => (clone $paid)->count(),
+                'unpaid' => CampaignObligation::query()->owed()->count() - $pastDue,
+                'overdue' => $pastDue,
+                'pending' => (clone $submitted)->count(),
+            ],
+            'campaignPerformance' => Campaign::query()
+                ->whereNot('status', CampaignStatusEnum::Draft)
+                ->withCount([
+                    'obligations',
+                    'obligations as paid_count' => fn ($query) => $query->where('status', CampaignObligationStatusEnum::Paid),
+                ])
+                ->latest('id')
+                ->limit(6)
+                ->get()
+                ->reverse()
+                ->map(fn (Campaign $campaign): array => [
+                    'name' => Str::limit($campaign->deceased_name, 12),
+                    'expected' => (int) $campaign->obligations_count,
+                    'paid' => (int) $campaign->paid_count,
+                ])
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * Verified campaign money by the month the member paid, last six months.
+     *
+     * @return list<array{month: string, amount: float}>
+     */
+    private function monthlyContributions(int $months = 6): array
+    {
+        return collect(range($months - 1, 0))
+            ->map(function (int $monthsAgo): array {
+                $month = now()->subMonthsNoOverflow($monthsAgo);
+
+                return [
+                    'month' => $month->format('M'),
+                    'amount' => (int) Receipt::query()
+                        ->whereNotNull('campaign_obligation_id')
+                        ->whereDate('paid_at', '>=', $month->copy()->startOfMonth())
+                        ->whereDate('paid_at', '<=', $month->copy()->endOfMonth())
+                        ->sum('amount_cents') / 100,
+                ];
+            })
+            ->all();
+    }
+
     /**
      * Pending membership info change requests awaiting admin action.
      */

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\CampaignCollectionMethodEnum;
 use App\Enums\CampaignStatusEnum;
 use App\Enums\CampaignVisibilityEnum;
+use Carbon\CarbonInterface;
 use Database\Factories\CampaignFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -61,6 +62,15 @@ class Campaign extends Model
     public static function deadlineDays(): int
     {
         return max(1, (int) config('snn.campaign_deadline_days', 7));
+    }
+
+    /**
+     * The deadline runs to the end of its last day, so a payment made on that
+     * day is on time.
+     */
+    public static function dueAtFor(CarbonInterface $announcementAt): CarbonInterface
+    {
+        return $announcementAt->copy()->addDays(self::deadlineDays())->endOfDay()->startOfSecond();
     }
 
     /**

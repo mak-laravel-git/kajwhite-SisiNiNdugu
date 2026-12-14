@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Member;
 
+use App\Enums\MembershipStatusEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Member\SubmitCampaignContributionRequest;
+use App\Models\Campaign;
 use App\Models\CampaignObligation;
+use App\Models\MemberProfile;
 use App\Services\CampaignContributionDirectoryService;
 use App\Services\CampaignContributionService;
 use Illuminate\Http\RedirectResponse;
@@ -70,6 +73,12 @@ class ContributionController extends Controller
 
         return Inertia::render('member/outstanding', [
             'contributions' => $this->directory->outstandingForMember($profile),
+            'policy' => [
+                'deadlineDays' => Campaign::deadlineDays(),
+                'graceDays' => MemberProfile::suspensionGraceDays(),
+                'probationDays' => MemberProfile::probationDays(),
+            ],
+            'suspended' => $profile->membership_status === MembershipStatusEnum::SUSPENDED,
         ]);
     }
 

@@ -158,7 +158,7 @@ class CampaignContributionService
             $fresh = $locked->fresh(['campaign', 'submissions', 'memberProfile.user']);
             $this->receipts->createForCampaignObligation($fresh, $admin);
 
-            $this->restartProbationAfterLatePayment($fresh, $admin, $verifiedAt);
+            $this->applyPaymentToMembership($fresh, $admin, $verifiedAt);
 
             AdminActivity::create([
                 'admin_id' => $admin->id,
@@ -171,55 +171,82 @@ class CampaignContributionService
     }
 
     /**
-     * Late verification (after due_at, or while suspended) restarts a 90-day probation
-     * and clears suspension when present.
+     * A payment is late when the date the member paid is after the campaign
+     * deadline, however long verification takes. A late payment restarts
+     * probation from that date and lifts a suspension. An on-time payment only
+     * lifts a suspension once nothing else is past the grace period.
      */
-    private function restartProbationAfterLatePayment(
+    private function applyPaymentToMembership(
         CampaignObligation $obligation,
         User $admin,
         CarbonInterface $verifiedAt,
     ): void {
         $profile = $obligation->memberProfile;
-        $campaign = $obligation->campaign;
 
-        if ($profile === null || $campaign === null) {
-            return;
-        }
-
-        $restartable = in_array($profile->membership_status, [
+        if ($profile === null || ! in_array($profile->membership_status, [
             MembershipStatusEnum::APPROVED,
             MembershipStatusEnum::SUSPENDED,
-        ], true);
-
-        if (! $restartable) {
+        ], true)) {
             return;
         }
 
-        $dueAt = $campaign->due_at;
-        $isLate = ($dueAt !== null && $dueAt->lt($verifiedAt))
-            || $profile->membership_status === MembershipStatusEnum::SUSPENDED
-            || $profile->suspended_at !== null;
+        $paidOn = ($obligation->latestActiveSubmission()?->paid_at ?? $verifiedAt)->copy()->startOfDay();
+        $dueAt = $obligation->campaign?->due_at;
 
-        if (! $isLate) {
+        if ($dueAt !== null && $paidOn->gt($dueAt->copy()->startOfDay())) {
+            $this->restartProbation($profile, $admin, $paidOn);
+
             return;
         }
 
-        $probationStart = $verifiedAt->copy();
+        if ($profile->membership_status === MembershipStatusEnum::SUSPENDED) {
+            $this->reinstate($profile, $admin);
+        }
+    }
+
+    private function restartProbation(MemberProfile $profile, User $admin, CarbonInterface $paidOn): void
+    {
+        // Verifying an older payment must never shorten a newer probation.
+        $current = $profile->probation_start_date;
+        $start = $current !== null && $current->gt($paidOn) ? $current->copy() : $paidOn->copy();
 
         $profile->update([
             'membership_status' => MembershipStatusEnum::APPROVED,
             'eligibility_status' => EligibilityStatusEnum::PROBATIONARY,
-            'probation_start_date' => $probationStart,
-            'probation_end_date' => $probationStart->copy()->addDays(MemberProfile::probationDays()),
+            'probation_start_date' => $start,
+            'probation_end_date' => $start->copy()->addDays(MemberProfile::probationDays()),
             'suspended_at' => null,
             'suspension_reason' => null,
         ]);
 
+        $this->recordEvent($profile, $admin, MembershipEvent::TYPE_PROBATION_RESTARTED, 'late_contribution_verified');
+    }
+
+    private function reinstate(MemberProfile $profile, User $admin): void
+    {
+        $cutoff = now()->subDays(MemberProfile::suspensionGraceDays());
+
+        if ($profile->campaignObligations()->pastDue($cutoff)->exists()) {
+            return;
+        }
+
+        $profile->update([
+            'membership_status' => MembershipStatusEnum::APPROVED,
+            'eligibility_status' => EligibilityStatusEnum::PROBATIONARY,
+            'suspended_at' => null,
+            'suspension_reason' => null,
+        ]);
+
+        $this->recordEvent($profile, $admin, MembershipEvent::TYPE_REINSTATED, 'on_time_contribution_verified');
+    }
+
+    private function recordEvent(MemberProfile $profile, User $admin, string $type, string $reason): void
+    {
         MembershipEvent::create([
             'member_profile_id' => $profile->id,
-            'type' => MembershipEvent::TYPE_PROBATION_RESTARTED,
+            'type' => $type,
             'actor_id' => $admin->id,
-            'reason' => 'late_contribution_verified',
+            'reason' => $reason,
             'note' => null,
             'reapply_after' => null,
         ]);

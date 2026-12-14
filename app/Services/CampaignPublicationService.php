@@ -13,8 +13,10 @@ use App\Models\Campaign;
 use App\Models\Claim;
 use App\Models\MemberProfile;
 use App\Models\User;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -57,7 +59,7 @@ class CampaignPublicationService
             'amount_per_member_cents' => $data['amountPerMemberCents'],
             'date_of_loss' => $claim->date_of_death,
             'announcement_at' => $announcementAt,
-            'due_at' => $announcementAt->copy()->addDays(Campaign::deadlineDays()),
+            'due_at' => Campaign::dueAtFor($announcementAt),
             'expected_contributors' => 0,
             'collection_method' => CampaignCollectionMethodEnum::from($data['collectionMethod']),
             'authorized_destination' => $data['authorizedDestination'] ?? null,
@@ -93,9 +95,9 @@ class CampaignPublicationService
                 ]);
             }
 
-            $cohort = $this->cohortProfiles();
+            $cohort = $this->cohortProfiles($locked->date_of_loss);
             $announcementAt = $locked->announcement_at?->copy()->startOfDay() ?? now()->startOfDay();
-            $dueAt = $announcementAt->copy()->addDays(Campaign::deadlineDays());
+            $dueAt = Campaign::dueAtFor($announcementAt);
 
             $locked->update([
                 'status' => CampaignStatusEnum::Published,
@@ -152,15 +154,19 @@ class CampaignPublicationService
     }
 
     /**
-     * Approved members with a membership number who are not removed/suspended/terminated.
+     * Approved members with a membership number who had already joined when
+     * the loss occurred. "Joined" is taken to be the approval date.
      *
      * @return Collection<int, MemberProfile>
      */
-    public function cohortProfiles()
+    public function cohortProfiles(CarbonInterface $dateOfLoss): Collection
     {
         return MemberProfile::query()
             ->whereNotNull('membership_number')
             ->where('membership_status', MembershipStatusEnum::APPROVED)
+            ->where(fn (Builder $query) => $query
+                ->whereNull('approved_at')
+                ->orWhere('approved_at', '<=', $dateOfLoss->copy()->endOfDay()))
             ->orderBy('membership_number')
             ->get();
     }

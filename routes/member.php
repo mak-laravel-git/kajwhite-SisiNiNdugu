@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Member\AnnouncementController;
 use App\Http\Controllers\Member\CampaignController;
 use App\Http\Controllers\Member\ChangeRequestController;
 use App\Http\Controllers\Member\ClaimController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Member\NextOfKinController;
 use App\Http\Controllers\Member\ProfileController;
 use App\Http\Controllers\Member\ReapplicationController;
 use App\Http\Controllers\Member\ReceiptController;
+use App\Http\Controllers\Member\TestimonialController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,7 +32,7 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
     ->prefix('member')
     ->name('member.')
     ->group(function () {
-        Route::inertia('announcements', 'member/announcements/index')->name('announcements.index');
+        Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
         Route::get('campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
         Route::get('claims', [ClaimController::class, 'index'])->name('claims.index');
         Route::get('claims/create', [ClaimController::class, 'create'])->name('claims.create');
@@ -69,9 +71,13 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::get('receipts', [ReceiptController::class, 'index'])->name('receipts.index');
         Route::inertia('security', 'member/security')->name('security');
         Route::inertia('settings', 'member/settings')->name('settings');
-        Route::inertia('testimonials', 'member/testimonials/index')->name('testimonials.index');
-        Route::inertia('testimonials/create', 'member/testimonials/create')->name('testimonials.create');
-        Route::get('announcements/{id}', PortalPageController::class)->defaults('component', 'member/announcements/show')->name('announcements.show');
+        Route::get('testimonials', [TestimonialController::class, 'index'])->name('testimonials.index');
+        Route::get('testimonials/create', [TestimonialController::class, 'create'])->name('testimonials.create');
+        Route::post('testimonials', [TestimonialController::class, 'store'])->name('testimonials.store');
+        Route::get('testimonials/{testimonial}/edit', [TestimonialController::class, 'edit'])->name('testimonials.edit');
+        Route::put('testimonials/{testimonial}', [TestimonialController::class, 'update'])->name('testimonials.update');
+        Route::delete('testimonials/{testimonial}', [TestimonialController::class, 'destroy'])->name('testimonials.destroy');
+        Route::get('announcements/{announcement}', [AnnouncementController::class, 'show'])->name('announcements.show');
         Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
         Route::get('distributions/{distribution}', [FundDistributionController::class, 'show'])->name('distributions.show');
         Route::get('receipts/{receipt}', [ReceiptController::class, 'show'])->name('receipts.show');

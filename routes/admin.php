@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\ChangeRequestController;
 use App\Http\Controllers\Admin\ClaimController;
+use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContributionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FundDistributionController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\Admin\OutstandingContributionController;
 use App\Http\Controllers\Admin\OutstandingReportController;
 use App\Http\Controllers\Admin\PaymentVerificationController;
 use App\Http\Controllers\Admin\ReceiptController;
+use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,8 +35,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
     ->name('admin.')
     ->group(function () {
         Route::get('administrative-fees', [FundDistributionController::class, 'administrativeFees'])->name('administrative-fees');
-        Route::inertia('announcements', 'admin/announcements/index')->name('announcements.index');
-        Route::inertia('announcements/create', 'admin/announcements/create')->name('announcements.create');
+        Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+        Route::get('announcements/create', [AnnouncementController::class, 'create'])->name('announcements.create');
+        Route::post('announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
         Route::get('applications', [ApplicationController::class, 'index'])->name('applications.index');
         Route::post('applications/{application}/verify-fee', [ApplicationController::class, 'verifyJoiningFee'])->name('applications.verify-fee');
         Route::post('applications/{application}/reject-fee', [ApplicationController::class, 'rejectJoiningFee'])->name('applications.reject-fee');
@@ -52,7 +56,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('claims/{claim}/reject', [ClaimController::class, 'reject'])->name('claims.reject');
         Route::post('claims/{claim}/request-info', [ClaimController::class, 'requestInfo'])->name('claims.request-info');
         Route::get('claims/{claim}/documents/{document}', [ClaimController::class, 'document'])->name('claims.documents.show');
-        Route::inertia('contact-messages', 'admin/contact-messages/index')->name('contact-messages.index');
+        Route::get('contact-messages', [ContactMessageController::class, 'index'])->name('contact-messages.index');
         Route::get('contributions', [ContributionController::class, 'index'])->name('contributions.index');
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::inertia('data-import', 'admin/data-import/index')->name('data-import.index');
@@ -101,13 +105,18 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::inertia('settings/membership', 'admin/settings/membership')->name('settings.membership');
         Route::inertia('settings/payment', 'admin/settings/payment')->name('settings.payment');
         Route::inertia('settings/privacy', 'admin/settings/privacy')->name('settings.privacy');
-        Route::inertia('testimonials', 'admin/testimonials/index')->name('testimonials.index');
+        Route::get('testimonials', [TestimonialController::class, 'index'])->name('testimonials.index');
         Route::inertia('website-content', 'admin/website-content/index')->name('website-content.index');
         Route::inertia('website-content/about', 'admin/website-content/about')->name('website-content.about');
         Route::inertia('website-content/home', 'admin/website-content/home')->name('website-content.home');
         Route::inertia('website-content/legal', 'admin/website-content/legal')->name('website-content.legal');
         Route::inertia('website-content/membership', 'admin/website-content/membership')->name('website-content.membership');
-        Route::get('announcements/{id}/edit', PortalPageController::class)->defaults('component', 'admin/announcements/edit')->name('announcements.edit');
+        Route::get('announcements/{announcement}/edit', [AnnouncementController::class, 'edit'])->name('announcements.edit');
+        Route::put('announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
+        Route::get('announcements/{announcement}/preview', [AnnouncementController::class, 'preview'])->name('announcements.preview');
+        Route::post('announcements/{announcement}/publish', [AnnouncementController::class, 'publish'])->name('announcements.publish');
+        Route::post('announcements/{announcement}/unpublish', [AnnouncementController::class, 'unpublish'])->name('announcements.unpublish');
+        Route::post('announcements/{announcement}/archive', [AnnouncementController::class, 'archive'])->name('announcements.archive');
         Route::get('applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
         Route::post('applications/{application}/approve', [ApplicationController::class, 'approve'])->name('applications.approve');
         Route::post('applications/{application}/reject', [ApplicationController::class, 'reject'])->name('applications.reject');
@@ -118,7 +127,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('change-requests/{changeRequest}', [ChangeRequestController::class, 'show'])->name('change-requests.show');
         Route::post('change-requests/{changeRequest}/apply', [ChangeRequestController::class, 'apply'])->name('change-requests.apply');
         Route::post('change-requests/{changeRequest}/decline', [ChangeRequestController::class, 'decline'])->name('change-requests.decline');
-        Route::get('contact-messages/{id}', PortalPageController::class)->defaults('component', 'admin/contact-messages/show')->name('contact-messages.show');
+        Route::get('contact-messages/{contactMessage}', [ContactMessageController::class, 'show'])->name('contact-messages.show');
+        Route::post('contact-messages/{contactMessage}/reply', [ContactMessageController::class, 'reply'])->name('contact-messages.reply');
+        Route::delete('contact-messages/{contactMessage}', [ContactMessageController::class, 'destroy'])->name('contact-messages.destroy');
         Route::get('contributions/{obligation}', [ContributionController::class, 'show'])->name('contributions.show');
         Route::get('distributions/{distribution}', [FundDistributionController::class, 'show'])->name('distributions.show');
         Route::get('joining-fees/{joining_fee}', [JoiningFeeController::class, 'show'])->name('joining-fees.show');
@@ -128,5 +139,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('members/{id}/edit', PortalPageController::class)->defaults('component', 'admin/members/edit')->name('members.edit');
         Route::get('payment-verification/{obligation}', [PaymentVerificationController::class, 'show'])->name('payment-verification.show');
         Route::get('receipts/{receipt}', [ReceiptController::class, 'show'])->name('receipts.show');
-        Route::get('testimonials/{id}', PortalPageController::class)->defaults('component', 'admin/testimonials/show')->name('testimonials.show');
+        Route::get('testimonials/{testimonial}', [TestimonialController::class, 'show'])->name('testimonials.show');
+        Route::post('testimonials/{testimonial}/approve', [TestimonialController::class, 'approve'])->name('testimonials.approve');
+        Route::post('testimonials/{testimonial}/reject', [TestimonialController::class, 'reject'])->name('testimonials.reject');
+        Route::post('testimonials/{testimonial}/hide', [TestimonialController::class, 'hide'])->name('testimonials.hide');
+        Route::delete('testimonials/{testimonial}', [TestimonialController::class, 'destroy'])->name('testimonials.destroy');
     });

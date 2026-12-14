@@ -96,7 +96,58 @@
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Colours that must differ between light and dark depend on how they are used:
+   `text-brand` turns light on a dark page while `bg-brand` stays deep teal.
+   These utility-specific keys take precedence over --color-*. */
+@theme inline {
+    --text-color-brand: var(--tone-brand);
+    --text-color-ink: var(--tone-ink);
+    --text-color-gold-dark: var(--tone-gold);
+    --text-color-success: var(--tone-success);
+    --text-color-warning: var(--tone-warning);
+    --text-color-error: var(--tone-error);
+    --text-color-pending: var(--tone-pending);
+    --text-color-overdue: var(--tone-overdue);
+    --text-color-info: var(--tone-info);
+    --text-color-primary: var(--tone-brand);
+    --text-color-destructive: var(--tone-error);
+
+    --background-color-ivory: var(--fill-ivory);
+    --background-color-sage: var(--fill-sage);
+    --background-color-success-soft: var(--fill-success-soft);
+    --background-color-warning-soft: var(--fill-warning-soft);
+    --background-color-error-soft: var(--fill-error-soft);
+    --background-color-pending-soft: var(--fill-pending-soft);
+    --background-color-overdue-soft: var(--fill-overdue-soft);
+    --background-color-info-soft: var(--fill-info-soft);
+
+    --border-color-sage: var(--line-sage);
+    --border-color-brand: var(--line-brand);
+    --border-color-primary: var(--line-brand);
+}
+
 :root {
+    --tone-brand: var(--color-brand);
+    --tone-ink: var(--color-ink);
+    --tone-gold: var(--color-gold-dark);
+    --tone-success: var(--color-success);
+    --tone-warning: var(--color-warning);
+    --tone-error: var(--color-error);
+    --tone-pending: var(--color-pending);
+    --tone-overdue: var(--color-overdue);
+    --tone-info: var(--color-info);
+    --fill-ivory: var(--color-ivory);
+    --fill-sage: var(--color-sage);
+    --fill-success-soft: var(--color-success-soft);
+    --fill-warning-soft: var(--color-warning-soft);
+    --fill-error-soft: var(--color-error-soft);
+    --fill-pending-soft: var(--color-pending-soft);
+    --fill-overdue-soft: var(--color-overdue-soft);
+    --fill-info-soft: var(--color-info-soft);
+    --line-sage: var(--color-sage);
+    --line-brand: var(--color-brand);
+    --chart-expected: var(--color-sage);
+
     --background: var(--color-ivory);
     --foreground: var(--color-ink);
     --card: #ffffff;
@@ -132,39 +183,64 @@
     --radius: 0.5rem;
 }
 
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+/* Dark palette, tinted with the brand teal. Screen only, so printed
+   receipts always come out light. */
+@media screen {
+    .dark {
+        --tone-brand: #8fc7bc;
+        --tone-ink: #e8ece9;
+        --tone-gold: #d9b679;
+        --tone-success: #86d09a;
+        --tone-warning: #e8bd63;
+        --tone-error: #f2a0a0;
+        --tone-pending: #d6c690;
+        --tone-overdue: #f2a0a0;
+        --tone-info: #95c2ec;
+        --fill-ivory: #0f1716;
+        --fill-sage: #21332f;
+        --fill-success-soft: #17301f;
+        --fill-warning-soft: #33290f;
+        --fill-error-soft: #3b1d1d;
+        --fill-pending-soft: #2e2914;
+        --fill-overdue-soft: #3b1d1d;
+        --fill-info-soft: #162a3d;
+        --line-sage: #2a3d39;
+        --line-brand: #5fa398;
+        --chart-expected: #5f817a;
+
+        --background: #0f1716;
+        --foreground: var(--tone-ink);
+        --card: #16211f;
+        --card-foreground: var(--tone-ink);
+        --popover: #1a2725;
+        --popover-foreground: var(--tone-ink);
+        --primary: #2a6f65;
+        --primary-foreground: #ffffff;
+        --secondary: var(--fill-sage);
+        --secondary-foreground: var(--tone-brand);
+        --muted: #1c2a28;
+        --muted-foreground: #a3b1ad;
+        --accent: #243a35;
+        --accent-foreground: var(--tone-ink);
+        --destructive: #a83838;
+        --destructive-foreground: #ffffff;
+        --border: #2a3d39;
+        --input: #35504a;
+        --ring: #8fc7bc;
+        --chart-1: #8fc7bc;
+        --chart-2: var(--color-gold);
+        --chart-3: var(--tone-info);
+        --chart-4: var(--tone-success);
+        --chart-5: var(--tone-error);
+        --sidebar: var(--color-brand-800);
+        --sidebar-foreground: var(--color-ivory);
+        --sidebar-primary: var(--color-gold);
+        --sidebar-primary-foreground: #ffffff;
+        --sidebar-accent: color-mix(in srgb, white 8%, var(--color-brand-800));
+        --sidebar-accent-foreground: #ffffff;
+        --sidebar-border: #1f3b37;
+        --sidebar-ring: var(--color-gold);
+    }
 }
 
 @layer base {

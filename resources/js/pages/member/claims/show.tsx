@@ -72,16 +72,16 @@ export default function ClaimDetailPage() {
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className="space-y-6 lg:col-span-2">
                     {canAddInformation && (
-                        <Card className="border-amber-300 bg-amber-50">
+                        <Card className="border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10">
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
-                                    <MessageSquareWarning className="h-4 w-4 text-amber-700" />
+                                    <MessageSquareWarning className="h-4 w-4 text-amber-700 dark:text-amber-300" />
                                     SNN needs more information
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
                                 {claim.adminNotes && (
-                                    <p className="mb-4 rounded-md bg-white p-3 text-sm whitespace-pre-line text-ink/80">
+                                    <p className="mb-4 rounded-md bg-card p-3 text-sm whitespace-pre-line text-ink/80">
                                         {claim.adminNotes}
                                     </p>
                                 )}

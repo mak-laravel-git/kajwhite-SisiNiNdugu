@@ -39,7 +39,7 @@ export default function RegistrationSuccessPage() {
                         alt="SNN"
                         width={90}
                         height={60}
-                        className="mx-auto mb-3 h-16 w-auto"
+                        className="mx-auto mb-3 h-16 w-auto dark:rounded-lg dark:bg-white dark:p-1"
                     />
                     <h1 className="text-2xl font-bold text-brand">
                         Application Submitted!

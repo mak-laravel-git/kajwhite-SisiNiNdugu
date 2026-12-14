@@ -1,5 +1,12 @@
-import { Save, Trash2 } from 'lucide-react';
+import { router, usePage } from '@inertiajs/react';
+import { Archive, Eye, EyeOff, Save, Send } from 'lucide-react';
 import React, { useState } from 'react';
+import {
+    AnnouncementFields,
+    useAnnouncementForm,
+} from '@/components/admin/announcement-form';
+import type { CampaignOption } from '@/components/admin/announcement-form';
+import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
     Card,
@@ -7,53 +14,43 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
-import { Input, Select, Textarea } from '@/components/snn/input';
 import { ConfirmDialog } from '@/components/snn/modal';
-import { useParams, useRouter } from '@/components/snn/navigation';
 import { AdminPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useStore } from '@/lib/store';
+import type { AdminAnnouncement } from '@/lib/types';
+import { submitMultipart } from '@/lib/uploads';
+import { announcementStatusLabel } from '@/lib/utils';
+import {
+    archive,
+    index,
+    preview,
+    publish,
+    unpublish,
+    update,
+} from '@/routes/admin/announcements';
+
+type Props = {
+    announcement: AdminAnnouncement;
+    campaigns: CampaignOption[];
+};
 
 export default function EditAnnouncementPage() {
-    const params = useParams();
-    const router = useRouter();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const ann = data.announcements.find((a) => a.id === params.id);
-    const [form, setForm] = useState(ann);
-    const [deleteOpen, setDeleteOpen] = useState(false);
+    const props = usePage<Props>().props;
 
-    if (!ann || !form) {
-        return (
-            <AdminPage title="Not found">
-                <Card>
-                    <CardContent className="py-10 text-center">
-                        <ButtonLink
-                            href="/admin/announcements"
-                            variant="outline"
-                        >
-                            Back
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </AdminPage>
-        );
-    }
+    // Remount when the saved record changes, so the form starts from it.
+    return <Editor key={JSON.stringify(props.announcement)} {...props} />;
+}
 
-    const handleSave = () => {
-        dispatch({ type: 'UPDATE_ANNOUNCEMENT', announcement: form });
-        toast.success('Announcement updated');
-        router.push('/admin/announcements');
-    };
+function Editor({ announcement, campaigns }: Props) {
+    const form = useAnnouncementForm(announcement);
+    const [dialog, setDialog] = useState<
+        'publish' | 'unpublish' | 'archive' | null
+    >(null);
+    const id = Number(announcement.id);
+    const { status } = announcement;
 
-    const handleDelete = () => {
-        // Archive instead of delete
-        dispatch({
-            type: 'UPDATE_ANNOUNCEMENT',
-            announcement: { ...form, status: 'archived' },
-        });
-        toast.info('Announcement archived');
-        router.push('/admin/announcements');
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        submitMultipart(form, update.url(id), { method: 'put' });
     };
 
     return (
@@ -61,118 +58,131 @@ export default function EditAnnouncementPage() {
             title="Edit Announcement"
             breadcrumbs={[
                 { label: 'Dashboard', href: '/admin/dashboard' },
-                { label: 'Announcements', href: '/admin/announcements' },
+                { label: 'Announcements', href: index.url() },
                 { label: 'Edit' },
             ]}
-            actions={
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setDeleteOpen(true)}
-                    leftIcon={<Trash2 className="h-4 w-4" />}
-                    className="text-error"
-                >
-                    Archive
-                </Button>
-            }
         >
-            <div className="max-w-2xl">
+            <div className="max-w-2xl space-y-6">
+                <Card>
+                    <CardContent className="space-y-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <StatusBadge
+                                status={status}
+                                labelMap={announcementStatusLabel}
+                            />
+                            <div className="ml-auto flex flex-wrap gap-2">
+                                <ButtonLink
+                                    href={preview.url(id)}
+                                    variant="outline"
+                                    size="sm"
+                                    leftIcon={<Eye className="h-4 w-4" />}
+                                >
+                                    Preview
+                                </ButtonLink>
+                                {status === 'draft' && (
+                                    <Button
+                                        size="sm"
+                                        disabled={form.isDirty}
+                                        onClick={() => setDialog('publish')}
+                                        leftIcon={<Send className="h-4 w-4" />}
+                                    >
+                                        Publish
+                                    </Button>
+                                )}
+                                {status !== 'draft' && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setDialog('unpublish')}
+                                        leftIcon={
+                                            <EyeOff className="h-4 w-4" />
+                                        }
+                                    >
+                                        {status === 'archived'
+                                            ? 'Restore to draft'
+                                            : 'Unpublish'}
+                                    </Button>
+                                )}
+                                {status !== 'archived' && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setDialog('archive')}
+                                        leftIcon={
+                                            <Archive className="h-4 w-4" />
+                                        }
+                                    >
+                                        Archive
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
+                        {form.isDirty && (
+                            <p className="text-xs text-ink/60">
+                                Save your changes before previewing or
+                                publishing.
+                            </p>
+                        )}
+                    </CardContent>
+                </Card>
+
                 <Card>
                     <CardHeader>
                         <CardTitle>Announcement Details</CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                        <Input
-                            label="Title"
-                            value={form.title}
-                            onChange={(e) =>
-                                setForm({ ...form, title: e.target.value })
-                            }
-                        />
-                        <Input
-                            label="Deceased Name"
-                            value={form.deceasedName}
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    deceasedName: e.target.value,
-                                })
-                            }
-                        />
-                        <Input
-                            label="Date of Death"
-                            type="date"
-                            value={form.dateOfDeath ?? ''}
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    dateOfDeath: e.target.value,
-                                })
-                            }
-                        />
-                        <Textarea
-                            label="Description"
-                            rows={5}
-                            value={form.description}
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    description: e.target.value,
-                                })
-                            }
-                        />
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <Input
-                                label="Publication Date"
-                                type="date"
-                                value={form.publicationDate}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        publicationDate: e.target.value,
-                                    })
-                                }
+                    <CardContent>
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <AnnouncementFields
+                                form={form}
+                                campaigns={campaigns}
+                                currentPhotoUrl={announcement.photoUrl}
                             />
-                            <Select
-                                label="Status"
-                                value={form.status}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        status: e.target.value as any,
-                                    })
-                                }
-                            >
-                                <option value="draft">Draft</option>
-                                <option value="published">Published</option>
-                                <option value="archived">Archived</option>
-                            </Select>
-                        </div>
-                        <div className="flex justify-end gap-2 border-t border-sage/70 pt-4">
-                            <Button
-                                variant="outline"
-                                onClick={() =>
-                                    router.push('/admin/announcements')
-                                }
-                            >
-                                Cancel
-                            </Button>
-                            <Button
-                                onClick={handleSave}
-                                leftIcon={<Save className="h-4 w-4" />}
-                            >
-                                Save Changes
-                            </Button>
-                        </div>
+                            <div className="flex justify-end gap-2 border-t border-sage/70 pt-4">
+                                <ButtonLink
+                                    href={index.url()}
+                                    variant="outline"
+                                >
+                                    Back
+                                </ButtonLink>
+                                <Button
+                                    type="submit"
+                                    disabled={form.processing}
+                                    leftIcon={<Save className="h-4 w-4" />}
+                                >
+                                    Save Changes
+                                </Button>
+                            </div>
+                        </form>
                     </CardContent>
                 </Card>
             </div>
+
             <ConfirmDialog
-                open={deleteOpen}
-                onClose={() => setDeleteOpen(false)}
-                onConfirm={handleDelete}
+                open={dialog === 'publish'}
+                onClose={() => setDialog(null)}
+                onConfirm={() => router.post(publish.url(id))}
+                title="Publish this announcement?"
+                description={
+                    announcement.publishedAt
+                        ? 'It will be visible on the website again. Members are not emailed a second time.'
+                        : 'It will be visible on the public website and members will be emailed.'
+                }
+                confirmLabel="Publish"
+            />
+            <ConfirmDialog
+                open={dialog === 'unpublish'}
+                onClose={() => setDialog(null)}
+                onConfirm={() => router.post(unpublish.url(id))}
+                title="Move back to draft?"
+                description="Only administrators will see it until it is published again."
+                confirmLabel="Move to draft"
+            />
+            <ConfirmDialog
+                open={dialog === 'archive'}
+                onClose={() => setDialog(null)}
+                onConfirm={() => router.post(archive.url(id))}
                 title="Archive this announcement?"
-                description="The announcement will be archived and no longer visible to members or the public."
+                description="It will no longer be visible to members or the public."
                 confirmLabel="Archive"
                 danger
             />

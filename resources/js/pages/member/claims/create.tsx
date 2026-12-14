@@ -94,9 +94,9 @@ export default function CreateClaimPage() {
                 </Card>
 
                 {!canSubmit && (
-                    <Card className="mb-4 border-amber-300 bg-amber-50">
+                    <Card className="mb-4 border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10">
                         <CardContent>
-                            <div className="flex items-start gap-2 text-sm text-amber-900">
+                            <div className="flex items-start gap-2 text-sm text-amber-900 dark:text-amber-200">
                                 <Lock className="mt-0.5 h-4 w-4 flex-shrink-0" />
                                 <p>{blockedReason}</p>
                             </div>
@@ -111,7 +111,7 @@ export default function CreateClaimPage() {
                     <CardContent>
                         {errors.claim && (
                             <p
-                                className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700"
+                                className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300"
                                 role="alert"
                             >
                                 {errors.claim}

@@ -14,6 +14,7 @@ import {
     Heart,
 } from 'lucide-react';
 import React from 'react';
+import { AnnouncementPhoto } from '@/components/public/announcement-photo';
 import { StatusBadge } from '@/components/snn/badge';
 import { ButtonLink } from '@/components/snn/button';
 import {
@@ -28,7 +29,7 @@ import { Progress } from '@/components/snn/progress';
 import { StatCard } from '@/components/snn/stat-card';
 import { useAuth } from '@/lib/auth';
 import { useStore } from '@/lib/store';
-import type { Member } from '@/lib/types';
+import type { Member, PublishedAnnouncement } from '@/lib/types';
 import {
     formatDate,
     formatCurrency,
@@ -47,6 +48,7 @@ type DashboardProps = {
         pendingCount: number;
     } | null;
     canReapply: boolean;
+    recentAnnouncements: PublishedAnnouncement[];
     activeCampaigns: {
         id: string;
         title: string;
@@ -73,6 +75,7 @@ function DashboardContent() {
         contributionSummary,
         activeCampaigns,
         canReapply,
+        recentAnnouncements,
     } = usePage<DashboardProps>().props;
     const isApplicant = !isApprovedMember;
     const fixtureMember = user?.memberId
@@ -100,9 +103,6 @@ function DashboardContent() {
               ? 'overdue_contribution'
               : member.status;
 
-    const recentAnnouncements = data.announcements
-        .filter((a) => a.status === 'published')
-        .slice(0, 3);
     const myNotifications = data.notifications
         .filter((n) => n.userId === user?.id)
         .slice(0, 5);
@@ -450,21 +450,28 @@ function DashboardContent() {
                                 <CardTitle>Recent Announcements</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-2">
+                                {recentAnnouncements.length === 0 && (
+                                    <p className="text-sm text-ink/60">
+                                        No announcements yet.
+                                    </p>
+                                )}
                                 {recentAnnouncements.map((a) => (
                                     <Link
                                         key={a.id}
                                         href={`/member/announcements/${a.id}`}
                                         className="flex items-center gap-3 rounded-md p-3 transition-colors hover:bg-ivory/50"
                                     >
-                                        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-sage font-semibold text-brand">
-                                            {a.deceasedName.charAt(0)}
-                                        </div>
+                                        <AnnouncementPhoto
+                                            name={a.deceasedName}
+                                            photoUrl={a.photoUrl}
+                                            className="h-10 w-10 text-base"
+                                        />
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate text-sm font-medium text-brand">
                                                 {a.title}
                                             </p>
                                             <p className="text-xs text-ink/50">
-                                                {formatDate(a.publicationDate)}
+                                                {formatDate(a.publishedAt)}
                                             </p>
                                         </div>
                                         <ArrowRight className="h-4 w-4 flex-shrink-0 text-ink/40" />

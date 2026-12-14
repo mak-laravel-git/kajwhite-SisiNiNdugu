@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import {
     HeartHandshake,
     Users,
@@ -17,18 +18,17 @@ import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
 import { useStore } from '@/lib/store';
+import type { PublicTestimonial, PublishedAnnouncement } from '@/lib/types';
 import { formatCurrency, LOGO_SRC } from '@/lib/utils';
 
 export default function HomePage() {
+    const { announcements, testimonials } = usePage<{
+        announcements: PublishedAnnouncement[];
+        testimonials: PublicTestimonial[];
+    }>().props;
     const { data } = useStore();
     const activeCampaigns = data.campaigns
         .filter((c) => c.status === 'active')
-        .slice(0, 3);
-    const publishedAnnouncements = data.announcements
-        .filter((a) => a.status === 'published')
-        .slice(0, 3);
-    const approvedTestimonials = data.testimonials
-        .filter((t) => t.status === 'approved')
         .slice(0, 3);
 
     const totalMembers = data.members.filter((m) =>
@@ -127,7 +127,7 @@ export default function HomePage() {
                                         className="h-auto w-full"
                                     />
                                 </div>
-                                <div className="absolute -right-4 -bottom-4 max-w-[200px] rounded-lg bg-white p-4 text-brand shadow-xl">
+                                <div className="absolute -right-4 -bottom-4 max-w-[200px] rounded-lg bg-card p-4 text-brand shadow-xl">
                                     <p className="text-xs font-semibold">
                                         Umoja Wetu ndio Udugu Wetu
                                     </p>
@@ -385,7 +385,7 @@ export default function HomePage() {
                                     alt="Sisi Ni Ndugu logo"
                                     width={144}
                                     height={96}
-                                    className="mb-4 h-24 w-auto"
+                                    className="mb-4 h-24 w-auto dark:rounded-lg dark:bg-white dark:p-1"
                                 />
                                 <h3 className="mb-2 text-xl font-semibold text-brand">
                                     Sisi Ni Ndugu
@@ -451,7 +451,10 @@ export default function HomePage() {
             </section>
 
             {/* Recent Announcements */}
-            <section className="bg-sage/30 py-16 md:py-20">
+            <section
+                className="bg-sage/30 py-16 md:py-20"
+                hidden={announcements.length === 0}
+            >
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
@@ -471,7 +474,7 @@ export default function HomePage() {
                         </ButtonLink>
                     </div>
                     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {publishedAnnouncements.map((a) => (
+                        {announcements.map((a) => (
                             <AnnouncementCard key={a.id} announcement={a} />
                         ))}
                     </div>
@@ -479,7 +482,10 @@ export default function HomePage() {
             </section>
 
             {/* Testimonials */}
-            <section className="bg-ivory py-16 md:py-20">
+            <section
+                className="bg-ivory py-16 md:py-20"
+                hidden={testimonials.length === 0}
+            >
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="mx-auto mb-12 max-w-2xl text-center">
                         <p className="text-sm font-semibold tracking-wider text-gold-dark uppercase">
@@ -490,7 +496,7 @@ export default function HomePage() {
                         </h2>
                     </div>
                     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {approvedTestimonials.map((t) => (
+                        {testimonials.map((t) => (
                             <Card key={t.id}>
                                 <CardContent>
                                     <div

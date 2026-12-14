@@ -1,43 +1,36 @@
+import { usePage } from '@inertiajs/react';
 import { ArrowLeft, Calendar, Clock, FileText } from 'lucide-react';
 import React from 'react';
+import { AnnouncementPhoto } from '@/components/public/announcement-photo';
 import { PublicLayout } from '@/components/public/public-layout';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import Link from '@/components/snn/link';
-import { useParams } from '@/components/snn/navigation';
-import { useStore } from '@/lib/store';
+import type { PublishedAnnouncement } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
+import { edit } from '@/routes/admin/announcements';
 
 export default function AnnouncementDetailPage() {
-    const params = useParams();
-    const { data } = useStore();
-    const announcement = data.announcements.find((a) => a.id === params.id);
-
-    if (!announcement) {
-        return (
-            <PublicLayout>
-                <div className="mx-auto max-w-3xl px-4 py-20 text-center">
-                    <h1 className="text-2xl font-bold text-brand">
-                        Announcement not found
-                    </h1>
-                    <ButtonLink
-                        href="/announcements"
-                        variant="outline"
-                        className="mt-6"
-                    >
-                        Back to Announcements
-                    </ButtonLink>
-                </div>
-            </PublicLayout>
-        );
-    }
-
-    const campaign = announcement.relatedCampaignId
-        ? data.campaigns.find((c) => c.id === announcement.relatedCampaignId)
-        : null;
+    const { announcement, preview } = usePage<{
+        announcement: PublishedAnnouncement;
+        preview: boolean;
+    }>().props;
+    const { campaign } = announcement;
 
     return (
         <PublicLayout>
+            {preview && (
+                <div className="bg-pending-soft px-4 py-3 text-center text-sm text-pending">
+                    Preview. Only administrators can see this page until it is
+                    published.{' '}
+                    <Link
+                        href={edit.url(Number(announcement.id))}
+                        className="font-semibold underline"
+                    >
+                        Back to editing
+                    </Link>
+                </div>
+            )}
             <section className="bg-brand py-10 text-white">
                 <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
                     <Link
@@ -60,9 +53,15 @@ export default function AnnouncementDetailPage() {
                     <Card>
                         <CardContent>
                             <div className="mb-6 flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-                                <div className="flex h-24 w-24 flex-shrink-0 items-center justify-center rounded-full bg-sage text-3xl font-bold text-brand">
-                                    {announcement.deceasedName.charAt(0)}
-                                </div>
+                                <AnnouncementPhoto
+                                    name={announcement.deceasedName}
+                                    photoUrl={announcement.photoUrl}
+                                    className={
+                                        announcement.photoUrl
+                                            ? 'h-48 w-48 rounded-lg'
+                                            : 'h-24 w-24 text-3xl'
+                                    }
+                                />
                                 <div className="text-center sm:text-left">
                                     <h2 className="text-xl font-semibold text-brand">
                                         {announcement.deceasedName}
@@ -77,22 +76,22 @@ export default function AnnouncementDetailPage() {
                                                 )}
                                             </p>
                                         )}
-                                        <p className="flex items-center justify-center gap-1.5 sm:justify-start">
-                                            <Calendar className="h-3.5 w-3.5" />{' '}
-                                            Published:{' '}
-                                            {formatDate(
-                                                announcement.publicationDate,
-                                            )}
-                                        </p>
+                                        {announcement.publishedAt && (
+                                            <p className="flex items-center justify-center gap-1.5 sm:justify-start">
+                                                <Calendar className="h-3.5 w-3.5" />{' '}
+                                                Published:{' '}
+                                                {formatDate(
+                                                    announcement.publishedAt,
+                                                )}
+                                            </p>
+                                        )}
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="prose prose-sm max-w-none">
-                                <p className="text-sm leading-relaxed whitespace-pre-line text-ink/80">
-                                    {announcement.description}
-                                </p>
-                            </div>
+                            <p className="text-sm leading-relaxed whitespace-pre-line text-ink/80">
+                                {announcement.description}
+                            </p>
 
                             {campaign && (
                                 <div className="mt-6 border-t border-sage/70 pt-6">

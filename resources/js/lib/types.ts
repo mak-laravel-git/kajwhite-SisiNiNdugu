@@ -281,6 +281,13 @@ export interface Announcement {
     status: AnnouncementStatus;
 }
 
+export interface PublicTestimonial {
+    id: string;
+    content: string;
+    authorName: string;
+    publishedAt: string | null;
+}
+
 export interface Testimonial {
     id: string;
     memberId: string;
@@ -410,4 +417,34 @@ export interface AppData {
     websiteContent: WebsiteContent;
     settings: Settings;
     mockToday: string;
+}
+
+export interface PublishedAnnouncement {
+    id: string;
+    title: string;
+    deceasedName: string;
+    dateOfDeath: string | null;
+    description: string;
+    photoUrl: string | null;
+    publishedAt: string | null;
+    campaign?: { id: string; title: string } | null;
+}
+
+export interface AdminAnnouncement extends PublishedAnnouncement {
+    status: AnnouncementStatus;
+    campaignId: string | null;
+}
+
+export interface AdminContactMessage {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    subject: string;
+    message: string;
+    status: 'unread' | 'read' | 'replied';
+    submittedAt: string | null;
+    reply: string | null;
+    repliedAt: string | null;
+    repliedBy?: string | null;
 }

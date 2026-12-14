@@ -1,18 +1,19 @@
+import { router, usePage } from '@inertiajs/react';
 import { Quote } from 'lucide-react';
-import React, { useMemo } from 'react';
+import React from 'react';
 import { PublicLayout } from '@/components/public/public-layout';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import { EmptyState } from '@/components/snn/empty-state';
-import { useStore } from '@/lib/store';
+import { Pagination } from '@/components/snn/pagination';
+import type { PageMeta, PublicTestimonial } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
 
 export default function TestimonialsPage() {
-    const { data } = useStore();
-    const approved = useMemo(
-        () => data.testimonials.filter((t) => t.status === 'approved'),
-        [data.testimonials],
-    );
+    const { testimonials, pagination } = usePage<{
+        testimonials: PublicTestimonial[];
+        pagination: PageMeta;
+    }>().props;
 
     return (
         <PublicLayout>
@@ -34,9 +35,9 @@ export default function TestimonialsPage() {
 
             <section className="bg-ivory py-10">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    {approved.length > 0 ? (
+                    {testimonials.length > 0 ? (
                         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                            {approved.map((t) => (
+                            {testimonials.map((t) => (
                                 <Card
                                     key={t.id}
                                     className="flex h-full flex-col"
@@ -56,7 +57,7 @@ export default function TestimonialsPage() {
                                                 </p>
                                                 <p className="text-xs text-ink/50">
                                                     SNN Member ·{' '}
-                                                    {formatDate(t.submittedAt)}
+                                                    {formatDate(t.publishedAt)}
                                                 </p>
                                             </div>
                                         </div>
@@ -72,6 +73,14 @@ export default function TestimonialsPage() {
                             />
                         </Card>
                     )}
+
+                    <Pagination
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.lastPage}
+                        onPageChange={(page) =>
+                            router.get('/testimonials', { page })
+                        }
+                    />
 
                     <div className="mt-10 rounded-lg bg-sage/30 p-8 text-center">
                         <h2 className="text-xl font-bold text-brand">

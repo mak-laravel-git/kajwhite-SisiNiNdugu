@@ -373,7 +373,7 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
     return (
         <div className="min-h-screen bg-ivory">
             <Head title="Become a Member" />
-            <header className="border-b border-sage/70 bg-white">
+            <header className="border-b border-sage/70 bg-card">
                 <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6 lg:px-8">
                     <Link href="/" className="flex items-center gap-2">
                         <Image
@@ -381,7 +381,7 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
                             alt="Sisi Ni Ndugu logo"
                             width={84}
                             height={56}
-                            className="h-14 w-auto"
+                            className="h-14 w-auto dark:rounded-lg dark:bg-white dark:p-1"
                         />
                     </Link>
                     <Link

@@ -1,7 +1,8 @@
-import { CheckCircle2, XCircle, Eye, EyeOff } from 'lucide-react';
+import { router, useForm, usePage } from '@inertiajs/react';
+import { CheckCircle2, EyeOff, Trash2, XCircle } from 'lucide-react';
 import React, { useState } from 'react';
 import { StatusBadge } from '@/components/snn/badge';
-import { Button, ButtonLink } from '@/components/snn/button';
+import { Button } from '@/components/snn/button';
 import {
     Card,
     CardContent,
@@ -9,66 +10,41 @@ import {
     CardTitle,
 } from '@/components/snn/card';
 import { Textarea } from '@/components/snn/input';
-import { useParams, useRouter } from '@/components/snn/navigation';
+import { ConfirmDialog, Modal } from '@/components/snn/modal';
 import { AdminPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import { formatDate, testimonialStatusLabel, generateId } from '@/lib/utils';
+import { formatDate, testimonialStatusLabel } from '@/lib/utils';
+import {
+    approve,
+    destroy,
+    hide,
+    index,
+    reject,
+} from '@/routes/admin/testimonials';
+
+type Props = {
+    testimonial: {
+        id: string;
+        content: string;
+        status: string;
+        feedback: string | null;
+        authorName: string;
+        publicName: string;
+        submittedAt: string | null;
+    };
+};
 
 export default function AdminTestimonialDetailPage() {
-    const params = useParams();
-    const router = useRouter();
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const t = data.testimonials.find((tt) => tt.id === params.id);
-    const [notes, setNotes] = useState(t?.adminNotes ?? '');
-
-    if (!t) {
-        return (
-            <AdminPage title="Not found">
-                <Card>
-                    <CardContent className="py-10 text-center">
-                        <ButtonLink
-                            href="/admin/testimonials"
-                            variant="outline"
-                        >
-                            Back
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </AdminPage>
-        );
-    }
-
-    const update = (status: any, msg: string) => {
-        const now = new Date().toISOString();
-        dispatch({
-            type: 'UPDATE_TESTIMONIAL',
-            testimonial: { ...t, status, adminNotes: notes || t.adminNotes },
-        });
-        dispatch({
-            type: 'ADD_ADMIN_ACTIVITY',
-            activity: {
-                id: generateId('aa'),
-                adminId: user!.id,
-                adminName: user!.name,
-                action: msg,
-                target: `Testimonial by ${t.authorName}`,
-                timestamp: now,
-            },
-        });
-        toast.success(msg);
-        router.push('/admin/testimonials');
-    };
+    const { testimonial: t } = usePage<Props>().props;
+    const [dialog, setDialog] = useState<'reject' | 'remove' | null>(null);
+    const rejection = useForm({ feedback: '' });
+    const id = Number(t.id);
 
     return (
         <AdminPage
             title="Review Testimonial"
             breadcrumbs={[
                 { label: 'Dashboard', href: '/admin/dashboard' },
-                { label: 'Testimonials', href: '/admin/testimonials' },
+                { label: 'Testimonials', href: index.url() },
                 { label: 'Review' },
             ]}
         >
@@ -91,81 +67,109 @@ export default function AdminTestimonialDetailPage() {
                                     {t.authorName}
                                 </p>
                                 <p className="text-xs text-ink/50">
-                                    Submitted {formatDate(t.submittedAt)}
+                                    Submitted {formatDate(t.submittedAt)} ·
+                                    Public name: {t.publicName}
                                 </p>
                             </div>
                         </div>
                         <div className="rounded-md bg-sage/40 p-4">
-                            <p className="text-sm leading-relaxed text-ink/80 italic">
+                            <p className="text-sm leading-relaxed whitespace-pre-line text-ink/80 italic">
                                 "{t.content}"
                             </p>
                         </div>
-                        <Textarea
-                            label="Admin Notes"
-                            value={notes}
-                            onChange={(e) => setNotes(e.target.value)}
-                            rows={3}
-                            placeholder="Internal notes or feedback for the member..."
-                        />
+                        {t.feedback && (
+                            <p className="text-sm text-ink/70">
+                                Note to member: {t.feedback}
+                            </p>
+                        )}
                         <div className="flex flex-wrap gap-2 border-t border-sage/70 pt-4">
                             {t.status !== 'approved' && (
                                 <Button
-                                    onClick={() =>
-                                        update(
-                                            'approved',
-                                            'Testimonial approved',
-                                        )
-                                    }
+                                    onClick={() => router.post(approve.url(id))}
                                     leftIcon={
                                         <CheckCircle2 className="h-4 w-4" />
                                     }
                                 >
-                                    Approve
+                                    {t.status === 'hidden'
+                                        ? 'Publish again'
+                                        : 'Approve'}
                                 </Button>
                             )}
-                            {t.status !== 'rejected' && (
+                            {t.status === 'pending_review' && (
                                 <Button
-                                    onClick={() =>
-                                        update(
-                                            'rejected',
-                                            'Testimonial rejected',
-                                        )
-                                    }
                                     variant="danger"
+                                    onClick={() => setDialog('reject')}
                                     leftIcon={<XCircle className="h-4 w-4" />}
                                 >
                                     Reject
                                 </Button>
                             )}
-                            {t.status !== 'hidden' && (
+                            {t.status === 'approved' && (
                                 <Button
-                                    onClick={() =>
-                                        update('hidden', 'Testimonial hidden')
-                                    }
                                     variant="outline"
+                                    onClick={() => router.post(hide.url(id))}
                                     leftIcon={<EyeOff className="h-4 w-4" />}
                                 >
                                     Hide
                                 </Button>
                             )}
-                            {t.status === 'hidden' && (
-                                <Button
-                                    onClick={() =>
-                                        update(
-                                            'approved',
-                                            'Testimonial published',
-                                        )
-                                    }
-                                    variant="outline"
-                                    leftIcon={<Eye className="h-4 w-4" />}
-                                >
-                                    Publish
-                                </Button>
-                            )}
+                            <Button
+                                variant="outline"
+                                onClick={() => setDialog('remove')}
+                                leftIcon={<Trash2 className="h-4 w-4" />}
+                            >
+                                Remove
+                            </Button>
                         </div>
                     </CardContent>
                 </Card>
             </div>
+            <Modal
+                open={dialog === 'reject'}
+                onClose={() => setDialog(null)}
+                title="Reject this testimonial?"
+                description="The member is emailed. The note below is shown to them in their portal."
+                size="sm"
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setDialog(null)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            disabled={rejection.processing}
+                            onClick={() =>
+                                rejection.post(reject.url(id), {
+                                    onSuccess: () => setDialog(null),
+                                })
+                            }
+                        >
+                            Reject
+                        </Button>
+                    </>
+                }
+            >
+                <Textarea
+                    label="Note to member (optional)"
+                    value={rejection.data.feedback}
+                    onChange={(e) =>
+                        rejection.setData('feedback', e.target.value)
+                    }
+                    error={rejection.errors.feedback}
+                />
+            </Modal>
+            <ConfirmDialog
+                open={dialog === 'remove'}
+                onClose={() => setDialog(null)}
+                onConfirm={() => router.delete(destroy.url(id))}
+                title="Remove this testimonial?"
+                description="It is deleted for good. Use Hide to only take it off the website."
+                confirmLabel="Remove"
+                danger
+            />
         </AdminPage>
     );
 }

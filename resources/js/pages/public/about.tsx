@@ -224,7 +224,7 @@ export default function AboutPage() {
                         ].map((step, i) => (
                             <div
                                 key={i}
-                                className="flex items-start gap-4 rounded-lg border border-sage/70 bg-white p-5"
+                                className="flex items-start gap-4 rounded-lg border border-sage/70 bg-card p-5"
                             >
                                 <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">
                                     {i + 1}

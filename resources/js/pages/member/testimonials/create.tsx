@@ -1,6 +1,7 @@
+import { useForm, usePage } from '@inertiajs/react';
 import { Send } from 'lucide-react';
-import React, { useState } from 'react';
-import { Button } from '@/components/snn/button';
+import React from 'react';
+import { Button, ButtonLink } from '@/components/snn/button';
 import {
     Card,
     CardContent,
@@ -8,68 +9,40 @@ import {
     CardTitle,
 } from '@/components/snn/card';
 import { Textarea } from '@/components/snn/input';
-import { useRouter } from '@/components/snn/navigation';
 import { MemberPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import type { Testimonial } from '@/lib/types';
-import { generateId } from '@/lib/utils';
+import { index, store, update } from '@/routes/member/testimonials';
 
+type Props = {
+    testimonial: { id: string; content: string } | null;
+};
+
+const MIN_LENGTH = 20;
+const MAX_LENGTH = 1000;
+
+/** Also used to edit a testimonial that is still waiting for review. */
 export default function CreateTestimonialPage() {
-    const router = useRouter();
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const actualMember = user?.memberId
-        ? (data.members.find((m) => m.id === user.memberId) ?? null)
-        : null;
-    const [content, setContent] = useState('');
-    const [submitting, setSubmitting] = useState(false);
-
-    if (!actualMember) {
-        return null;
-    }
+    const { testimonial } = usePage<Props>().props;
+    const form = useForm({ content: testimonial?.content ?? '' });
+    const title = testimonial ? 'Edit Testimonial' : 'Write a Testimonial';
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (content.trim().length < 20) {
-            toast.error('Testimonial must be at least 20 characters');
-
-            return;
+        if (testimonial) {
+            form.put(update.url(Number(testimonial.id)));
+        } else {
+            form.post(store.url());
         }
-
-        setSubmitting(true);
-        setTimeout(() => {
-            const now = new Date().toISOString();
-            const newT: Testimonial = {
-                id: generateId('t'),
-                memberId: actualMember.id,
-                authorName: actualMember.fullName,
-                content: content.trim(),
-                submittedAt: now,
-                status: 'pending_review',
-                adminNotes: '',
-            };
-            dispatch({ type: 'ADD_TESTIMONIAL', testimonial: newT });
-            toast.success(
-                'Testimonial submitted',
-                'Your testimonial is now pending administrative review.',
-            );
-            setSubmitting(false);
-            router.push('/member/testimonials');
-        }, 600);
     };
 
     return (
         <MemberPage
-            title="Write a Testimonial"
+            title={title}
             description="Share your experience with the SNN community"
             breadcrumbs={[
                 { label: 'Dashboard', href: '/member/dashboard' },
-                { label: 'Testimonials', href: '/member/testimonials' },
-                { label: 'New' },
+                { label: 'Testimonials', href: index.url() },
+                { label: testimonial ? 'Edit' : 'New' },
             ]}
         >
             <div className="max-w-2xl">
@@ -83,35 +56,41 @@ export default function CreateTestimonialPage() {
                                 label="Testimonial"
                                 required
                                 rows={6}
-                                value={content}
-                                onChange={(e) => setContent(e.target.value)}
-                                placeholder="Share your experience with Sisi Ni Ndugu... (minimum 20 characters)"
+                                maxLength={MAX_LENGTH}
+                                value={form.data.content}
+                                onChange={(e) =>
+                                    form.setData('content', e.target.value)
+                                }
+                                error={form.errors.content}
+                                hint={`${form.data.content.length}/${MAX_LENGTH} characters (at least ${MIN_LENGTH})`}
+                                placeholder="Share your experience with Sisi Ni Ndugu..."
                             />
                             <div className="rounded-md bg-sage/40 p-3">
                                 <p className="text-xs text-ink/70">
-                                    Your testimonial will be reviewed by an
-                                    administrator before being published on the
-                                    public website. Submitted testimonials
-                                    appear with your name as the author.
+                                    An administrator reviews your testimonial
+                                    before it is published on the public
+                                    website. It appears with your first name and
+                                    last initial, for example "Amina H.".
                                 </p>
                             </div>
                             <div className="flex justify-end gap-2 border-t border-sage/70 pt-4">
-                                <Button
-                                    type="button"
+                                <ButtonLink
+                                    href={index.url()}
                                     variant="outline"
-                                    onClick={() =>
-                                        router.push('/member/testimonials')
-                                    }
                                 >
                                     Cancel
-                                </Button>
+                                </ButtonLink>
                                 <Button
                                     type="submit"
-                                    disabled={submitting}
+                                    disabled={
+                                        form.processing ||
+                                        form.data.content.trim().length <
+                                            MIN_LENGTH
+                                    }
                                     leftIcon={<Send className="h-4 w-4" />}
                                 >
-                                    {submitting
-                                        ? 'Submitting...'
+                                    {testimonial
+                                        ? 'Save changes'
                                         : 'Submit Testimonial'}
                                 </Button>
                             </div>

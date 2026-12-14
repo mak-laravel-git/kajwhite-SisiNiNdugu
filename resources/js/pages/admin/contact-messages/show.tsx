@@ -1,4 +1,5 @@
-import { Send, ArrowLeft } from 'lucide-react';
+import { router, useForm, usePage } from '@inertiajs/react';
+import { Send, ArrowLeft, Trash2 } from 'lucide-react';
 import React, { useState } from 'react';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
@@ -8,45 +9,23 @@ import {
     CardTitle,
 } from '@/components/snn/card';
 import { Textarea } from '@/components/snn/input';
-import { useParams } from '@/components/snn/navigation';
+import { ConfirmDialog } from '@/components/snn/modal';
 import { AdminPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useStore } from '@/lib/store';
+import type { AdminContactMessage } from '@/lib/types';
 import { formatDateTime } from '@/lib/utils';
+import { destroy, index, reply } from '@/routes/admin/contact-messages';
 
 export default function ContactMessageDetailPage() {
-    const params = useParams();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const m = data.contactMessages.find((msg) => msg.id === params.id);
-    const [reply, setReply] = useState(m?.adminReply ?? '');
+    const { contactMessage: m } = usePage<{
+        contactMessage: AdminContactMessage;
+    }>().props;
+    const form = useForm({ reply: '' });
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const id = Number(m.id);
 
-    if (!m) {
-        return (
-            <AdminPage title="Not found">
-                <Card>
-                    <CardContent className="py-10 text-center">
-                        <ButtonLink
-                            href="/admin/contact-messages"
-                            variant="outline"
-                        >
-                            Back
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </AdminPage>
-        );
-    }
-
-    const handleReply = () => {
-        dispatch({
-            type: 'UPDATE_CONTACT_MESSAGE',
-            message: { ...m, read: true, adminReply: reply },
-        });
-        toast.success(
-            'Reply saved (simulated)',
-            'In production, this would email the contact.',
-        );
+    const handleReply = (e: React.FormEvent) => {
+        e.preventDefault();
+        form.post(reply.url(id), { preserveScroll: true });
     };
 
     return (
@@ -54,18 +33,28 @@ export default function ContactMessageDetailPage() {
             title="Contact Message"
             breadcrumbs={[
                 { label: 'Dashboard', href: '/admin/dashboard' },
-                { label: 'Contact Messages', href: '/admin/contact-messages' },
+                { label: 'Contact Messages', href: index.url() },
                 { label: 'Details' },
             ]}
             actions={
-                <ButtonLink
-                    href="/admin/contact-messages"
-                    variant="outline"
-                    size="sm"
-                    leftIcon={<ArrowLeft className="h-4 w-4" />}
-                >
-                    Back
-                </ButtonLink>
+                <>
+                    <ButtonLink
+                        href={index.url()}
+                        variant="outline"
+                        size="sm"
+                        leftIcon={<ArrowLeft className="h-4 w-4" />}
+                    >
+                        Back
+                    </ButtonLink>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setDeleteOpen(true)}
+                        leftIcon={<Trash2 className="h-4 w-4" />}
+                    >
+                        Delete
+                    </Button>
+                </>
             }
         >
             <div className="max-w-2xl space-y-4">
@@ -81,7 +70,9 @@ export default function ContactMessageDetailPage() {
                             </div>
                             <div>
                                 <p className="text-xs text-ink/50">Email</p>
-                                <p className="font-medium">{m.email}</p>
+                                <p className="font-medium break-all">
+                                    {m.email}
+                                </p>
                             </div>
                             <div>
                                 <p className="text-xs text-ink/50">Phone</p>
@@ -102,7 +93,7 @@ export default function ContactMessageDetailPage() {
                         </div>
                         <div>
                             <p className="mb-1 text-xs text-ink/50">Message</p>
-                            <p className="whitespace-pre-line text-ink/80">
+                            <p className="break-words whitespace-pre-line text-ink/80">
                                 {m.message}
                             </p>
                         </div>
@@ -112,25 +103,57 @@ export default function ContactMessageDetailPage() {
                     <CardHeader>
                         <CardTitle>Admin Reply</CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                        <Textarea
-                            label="Reply (simulated)"
-                            rows={4}
-                            value={reply}
-                            onChange={(e) => setReply(e.target.value)}
-                            placeholder="Type your reply..."
-                        />
-                        <div className="flex justify-end">
-                            <Button
-                                onClick={handleReply}
-                                leftIcon={<Send className="h-4 w-4" />}
-                            >
-                                Save Reply
-                            </Button>
-                        </div>
+                    <CardContent>
+                        {m.repliedAt ? (
+                            <div className="space-y-2 text-sm">
+                                <p className="text-xs text-ink/50">
+                                    Sent {formatDateTime(m.repliedAt)}
+                                    {m.repliedBy ? ` by ${m.repliedBy}` : ''}
+                                </p>
+                                <p className="break-words whitespace-pre-line text-ink/80">
+                                    {m.reply}
+                                </p>
+                            </div>
+                        ) : (
+                            <form onSubmit={handleReply} className="space-y-3">
+                                <Textarea
+                                    label="Reply"
+                                    rows={5}
+                                    maxLength={5000}
+                                    value={form.data.reply}
+                                    onChange={(e) =>
+                                        form.setData('reply', e.target.value)
+                                    }
+                                    error={form.errors.reply}
+                                    hint={`Emailed to ${m.email}. You can send one reply.`}
+                                    placeholder="Type your reply..."
+                                />
+                                <div className="flex justify-end">
+                                    <Button
+                                        type="submit"
+                                        disabled={
+                                            form.processing ||
+                                            !form.data.reply.trim()
+                                        }
+                                        leftIcon={<Send className="h-4 w-4" />}
+                                    >
+                                        Send Reply
+                                    </Button>
+                                </div>
+                            </form>
+                        )}
                     </CardContent>
                 </Card>
             </div>
+            <ConfirmDialog
+                open={deleteOpen}
+                onClose={() => setDeleteOpen(false)}
+                onConfirm={() => router.delete(destroy.url(id))}
+                title="Delete this message?"
+                description="It is removed for good and cannot be recovered."
+                confirmLabel="Delete"
+                danger
+            />
         </AdminPage>
     );
 }

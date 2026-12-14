@@ -148,7 +148,7 @@ export default function AdminClaimDetailPage() {
                             <Row label="Name">{claim.nextOfKinName}</Row>
                             <Row label="Contact">{claim.nextOfKinContact}</Row>
                             {claim.nextOfKinMatch === false && (
-                                <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
+                                <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
                                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                                     <p>
                                         Payee details differ from the member&apos;s

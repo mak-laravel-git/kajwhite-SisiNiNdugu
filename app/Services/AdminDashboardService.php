@@ -170,7 +170,11 @@ class AdminDashboardService
             'approved' => $membership(MembershipStatusEnum::APPROVED),
             'pending' => $membership(MembershipStatusEnum::PENDING_APPROVAL),
             'probationary' => $eligibility(EligibilityStatusEnum::PROBATIONARY),
-            'eligible' => $eligibility(EligibilityStatusEnum::ELIGIBLE),
+            // Eligible on record, minus those with money past its deadline.
+            'eligible' => $eligibility(EligibilityStatusEnum::ELIGIBLE) - MemberProfile::query()
+                ->where('eligibility_status', EligibilityStatusEnum::ELIGIBLE)
+                ->whereHas('campaignObligations', fn ($query) => $query->pastDue())
+                ->count(),
             'overdue' => $membership(MembershipStatusEnum::SUSPENDED),
             'removed' => $membership(MembershipStatusEnum::REMOVED),
         ];

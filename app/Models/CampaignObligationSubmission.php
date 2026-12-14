@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'campaign_obligation_id', 'amount_cents', 'paid_at', 'reference',
-    'proof_path', 'original_name', 'status', 'submitted_at',
+    'proof_path', 'original_name', 'status', 'submitted_at', 'note',
 ])]
 class CampaignObligationSubmission extends Model
 {

@@ -51,7 +51,9 @@ class CampaignContributionResource extends JsonResource
      *     campaign: array{id: string, title: string},
      *     member: array{id: string, fullName: string, membershipNumber: int|null, email: string|null},
      *     submission: array{id: string, paidAt: string|null, reference: string|null, originalName: string|null, submittedAt: string|null}|null,
-     *     receiptId: string|null
+     *     note: string|null,
+     *     receiptId: string|null,
+     *     canRecordPayment: bool
      * }
      */
     public function detail(): array
@@ -82,9 +84,11 @@ class CampaignContributionResource extends JsonResource
                 'email' => $obligation->memberProfile?->user?->email,
             ],
             'submission' => $this->mapSubmission($submission),
+            'note' => $submission?->note,
             'receiptId' => $obligation->receipt?->id !== null
                 ? (string) $obligation->receipt->id
                 : null,
+            'canRecordPayment' => in_array($obligation->status, CampaignObligation::owedStatuses(), true),
         ];
     }
 

@@ -4,11 +4,16 @@ namespace App\Services;
 
 use App\Enums\EligibilityStatusEnum;
 use App\Enums\FamilyRelationshipEnum;
+use App\Enums\JoiningFeeStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Enums\RoleEnum;
+use App\Models\AdminActivity;
 use App\Models\MemberProfile;
+use App\Models\MembershipEvent;
 use App\Models\User;
 use App\Notifications\MemberAccountCreatedNotification;
+use App\Notifications\MembershipStatusNotification;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -25,24 +30,38 @@ class MemberRegistrationService
      */
     public function register(array $data): User
     {
-        return DB::transaction(fn (): User => $this->createMemberAccount($data));
+        return DB::transaction(function () use ($data): User {
+            $user = $this->createMemberAccount($data);
+            $user->notify(new MembershipStatusNotification(MembershipStatusNotification::APPLICATION_RECEIVED));
+
+            return $user;
+        });
     }
 
     /**
-     * Admin-created applicant: system temporary password, pending approval,
-     * activation email with password-reset link. Password is never returned.
+     * Admin-created account: system temporary password and activation email
+     * with a password-reset link. Password is never returned. A new person is
+     * a pending applicant; an existing SNN member (from before this system) is
+     * added approved and eligible, with no joining fee or probation.
      *
      * @param  array<string, mixed>  $data  validated admin create input
      */
-    public function createByAdmin(array $data): User
+    public function createByAdmin(array $data, ?User $admin = null): User
     {
         $temporaryPassword = Str::password();
+        $existing = (bool) ($data['existing_member'] ?? false);
 
-        $user = DB::transaction(function () use ($data, $temporaryPassword): User {
-            return $this->createMemberAccount([
+        $user = DB::transaction(function () use ($data, $temporaryPassword, $existing, $admin): User {
+            $user = $this->createMemberAccount([
                 ...$data,
                 'password' => $temporaryPassword,
             ]);
+
+            if ($existing) {
+                $this->admitExistingMember($user, $data, $admin);
+            }
+
+            return $user;
         });
 
         $token = Password::broker()->createToken($user);
@@ -51,7 +70,7 @@ class MemberRegistrationService
             'email' => $user->getEmailForPasswordReset(),
         ], false));
 
-        $user->notify(new MemberAccountCreatedNotification($temporaryPassword, $activationUrl));
+        $user->notify(new MemberAccountCreatedNotification($temporaryPassword, $activationUrl, $existing));
 
         return $user;
     }
@@ -85,17 +104,68 @@ class MemberRegistrationService
             'accepted_terms_at' => now(),
         ]);
 
-        $profile->nextOfKin()->create([
+        $this->replaceHousehold($profile, $data);
+
+        app(JoiningFeeService::class)->createUnpaid($profile);
+
+        return $user;
+    }
+
+    /**
+     * Set the next of kin and covered family members from application input.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function replaceHousehold(MemberProfile $profile, array $data): void
+    {
+        $profile->nextOfKin()->updateOrCreate([], [
             'name' => $data['next_of_kin']['name'],
             'relationship' => $data['next_of_kin']['relationship'],
             'phone' => $data['next_of_kin']['phone'],
         ]);
 
+        $profile->familyMembers()->delete();
         $profile->familyMembers()->createMany($this->familyRows($data));
+    }
 
-        app(JoiningFeeService::class)->createUnpaid($profile);
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function admitExistingMember(User $user, array $data, ?User $admin): void
+    {
+        $profile = $user->memberProfile()->firstOrFail();
+        $joinedAt = Date::parse($data['joined_at'])->startOfDay();
 
-        return $user;
+        $profile->update([
+            'membership_number' => $data['membership_number'],
+            'membership_status' => MembershipStatusEnum::APPROVED,
+            'eligibility_status' => EligibilityStatusEnum::ELIGIBLE,
+            'applied_at' => $joinedAt,
+            'approved_at' => $joinedAt,
+            'reviewed_by' => $admin?->id,
+        ]);
+
+        $profile->joiningFeeObligation()->firstOrFail()->update([
+            'status' => JoiningFeeStatusEnum::EXEMPT,
+            'exemption_reason' => 'Existing member from before this system.',
+        ]);
+
+        MembershipEvent::create([
+            'member_profile_id' => $profile->id,
+            'type' => MembershipEvent::TYPE_EXISTING_MEMBER_ADDED,
+            'actor_id' => $admin?->id,
+            'reason' => 'existing_member',
+            'note' => null,
+            'reapply_after' => null,
+        ]);
+
+        if ($admin !== null) {
+            AdminActivity::create([
+                'admin_id' => $admin->id,
+                'action' => 'Added existing member',
+                'target' => "{$user->name} (#{$profile->membership_number})",
+            ]);
+        }
     }
 
     /**

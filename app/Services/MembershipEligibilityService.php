@@ -10,6 +10,7 @@ use App\Models\CampaignObligation;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
 use App\Models\User;
+use App\Notifications\MembershipStatusNotification;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -255,6 +256,56 @@ class MembershipEligibilityService
                 'Removed member',
                 $this->targetLabel($locked),
             );
+
+            $locked->user->notify(new MembershipStatusNotification(MembershipStatusNotification::REMOVED));
+
+            return true;
+        });
+    }
+
+    /**
+     * Permanent end of membership: unlike removal there is no reapplication.
+     *
+     * @throws ValidationException
+     */
+    public function terminate(MemberProfile $profile, User $admin, string $reason): bool
+    {
+        $reason = trim($reason);
+
+        if ($reason === '') {
+            throw ValidationException::withMessages([
+                'reason' => 'A termination reason is required.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($profile, $admin, $reason): bool {
+            $locked = MemberProfile::query()->whereKey($profile->getKey())->lockForUpdate()->first();
+
+            if ($locked === null || ! in_array($locked->membership_status, [
+                MembershipStatusEnum::APPROVED,
+                MembershipStatusEnum::SUSPENDED,
+            ], true)) {
+                return false;
+            }
+
+            $locked->update([
+                'membership_status' => MembershipStatusEnum::TERMINATED,
+                'eligibility_status' => EligibilityStatusEnum::NOT_ELIGIBLE,
+                'reviewed_by' => $admin->id,
+            ]);
+
+            MembershipEvent::create([
+                'member_profile_id' => $locked->id,
+                'type' => MembershipEvent::TYPE_TERMINATED,
+                'actor_id' => $admin->id,
+                'reason' => $reason,
+                'note' => null,
+                'reapply_after' => null,
+            ]);
+
+            $locked->loadMissing('user');
+            $this->recordActivity($admin, 'Terminated membership', $this->targetLabel($locked));
+            $locked->user->notify(new MembershipStatusNotification(MembershipStatusNotification::TERMINATED));
 
             return true;
         });

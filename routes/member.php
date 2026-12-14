@@ -11,6 +11,7 @@ use App\Http\Controllers\Member\JoiningFeeController;
 use App\Http\Controllers\Member\MembershipController;
 use App\Http\Controllers\Member\NextOfKinController;
 use App\Http\Controllers\Member\ProfileController;
+use App\Http\Controllers\Member\ReapplicationController;
 use App\Http\Controllers\Member\ReceiptController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
@@ -63,6 +64,8 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::post('profile/email-change/verify', [ProfileController::class, 'verifyEmailChange'])->name('profile.email-change.verify');
         Route::post('profile/email-change/resend', [ProfileController::class, 'resendEmailChangeCode'])->name('profile.email-change.resend');
         Route::delete('profile/email-change', [ProfileController::class, 'cancelEmailChange'])->name('profile.email-change.cancel');
+        Route::get('reapply', [ReapplicationController::class, 'create'])->name('reapply');
+        Route::post('reapply', [ReapplicationController::class, 'store'])->name('reapply.store');
         Route::get('receipts', [ReceiptController::class, 'index'])->name('receipts.index');
         Route::inertia('security', 'member/security')->name('security');
         Route::inertia('settings', 'member/settings')->name('settings');

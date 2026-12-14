@@ -31,6 +31,12 @@ class MembershipEvent extends Model
 
     public const TYPE_REINSTATED = 'reinstated';
 
+    public const TYPE_REAPPLIED = 'reapplied';
+
+    public const TYPE_TERMINATED = 'terminated';
+
+    public const TYPE_EXISTING_MEMBER_ADDED = 'existing_member_added';
+
     /**
      * @return BelongsTo<MemberProfile, $this>
      */

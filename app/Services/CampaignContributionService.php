@@ -12,6 +12,7 @@ use App\Models\CampaignObligationSubmission;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
 use App\Models\User;
+use App\Notifications\MembershipStatusNotification;
 use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -128,6 +129,54 @@ class CampaignContributionService
         });
     }
 
+    /**
+     * A payment the admin confirmed outside the portal. It is recorded as a
+     * submission and verified at once, so receipts, the late-payment rule and
+     * reinstatement behave as for a member's own submission.
+     *
+     * @return bool false when nothing is owed on this obligation any more
+     */
+    public function recordByAdmin(
+        CampaignObligation $obligation,
+        User $admin,
+        string $reference,
+        string $paidAt,
+        ?UploadedFile $proof = null,
+        ?string $note = null,
+    ): bool {
+        return (bool) DB::transaction(function () use ($obligation, $admin, $reference, $paidAt, $proof, $note): bool {
+            $locked = CampaignObligation::query()
+                ->whereKey($obligation->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($locked === null || ! in_array($locked->status, CampaignObligation::owedStatuses(), true)) {
+                return false;
+            }
+
+            $locked->submissions()->create([
+                'amount_cents' => $locked->amount_due_cents,
+                'paid_at' => $paidAt,
+                'reference' => $reference,
+                'proof_path' => $proof?->store(
+                    "campaign-obligations/{$locked->id}",
+                    CampaignObligationSubmission::DISK,
+                ),
+                'original_name' => $proof?->getClientOriginalName(),
+                'note' => $note,
+                'status' => CampaignObligationSubmission::STATUS_SUBMITTED,
+                'submitted_at' => now(),
+            ]);
+
+            $locked->update([
+                'status' => CampaignObligationStatusEnum::Submitted,
+                'rejection_reason' => null,
+            ]);
+
+            return $this->verify($locked, $admin);
+        });
+    }
+
     public function verify(CampaignObligation $obligation, User $admin): bool
     {
         return (bool) DB::transaction(function () use ($obligation, $admin): bool {
@@ -220,6 +269,7 @@ class CampaignContributionService
         ]);
 
         $this->recordEvent($profile, $admin, MembershipEvent::TYPE_PROBATION_RESTARTED, 'late_contribution_verified');
+        $profile->user->notify(new MembershipStatusNotification(MembershipStatusNotification::PROBATION_RESTARTED));
     }
 
     private function reinstate(MemberProfile $profile, User $admin): void
@@ -232,12 +282,16 @@ class CampaignContributionService
 
         $profile->update([
             'membership_status' => MembershipStatusEnum::APPROVED,
-            'eligibility_status' => EligibilityStatusEnum::PROBATIONARY,
+            // Members added from before this system never had a probation.
+            'eligibility_status' => $profile->probation_end_date === null
+                ? EligibilityStatusEnum::ELIGIBLE
+                : EligibilityStatusEnum::PROBATIONARY,
             'suspended_at' => null,
             'suspension_reason' => null,
         ]);
 
         $this->recordEvent($profile, $admin, MembershipEvent::TYPE_REINSTATED, 'on_time_contribution_verified');
+        $profile->user->notify(new MembershipStatusNotification(MembershipStatusNotification::REINSTATED));
     }
 
     private function recordEvent(MemberProfile $profile, User $admin, string $type, string $reason): void

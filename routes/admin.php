@@ -123,6 +123,8 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('distributions/{distribution}', [FundDistributionController::class, 'show'])->name('distributions.show');
         Route::get('joining-fees/{joining_fee}', [JoiningFeeController::class, 'show'])->name('joining-fees.show');
         Route::get('members/{member}', [MemberController::class, 'show'])->name('members.show');
+        Route::post('members/{member}/terminate', [MemberController::class, 'terminate'])->name('members.terminate');
+        Route::post('contributions/{obligation}/record-payment', [ContributionController::class, 'recordPayment'])->name('contributions.record-payment');
         Route::get('members/{id}/edit', PortalPageController::class)->defaults('component', 'admin/members/edit')->name('members.edit');
         Route::get('payment-verification/{obligation}', [PaymentVerificationController::class, 'show'])->name('payment-verification.show');
         Route::get('receipts/{receipt}', [ReceiptController::class, 'show'])->name('receipts.show');

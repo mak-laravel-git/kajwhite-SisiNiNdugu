@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\RecordContributionPaymentRequest;
 use App\Http\Resources\CampaignContributionResource;
 use App\Models\Campaign;
 use App\Models\CampaignObligation;
 use App\Services\CampaignContributionDirectoryService;
+use App\Services\CampaignContributionService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -40,6 +43,27 @@ class ContributionController extends Controller
         return Inertia::render('admin/contributions/show', [
             'contribution' => CampaignContributionResource::make($obligation)->detail(),
         ]);
+    }
+
+    public function recordPayment(
+        RecordContributionPaymentRequest $request,
+        CampaignObligation $obligation,
+        CampaignContributionService $contributions,
+    ): RedirectResponse {
+        $recorded = $contributions->recordByAdmin(
+            $obligation,
+            $request->user(),
+            $request->validated('reference'),
+            $request->validated('paidAt'),
+            $request->file('proof'),
+            $request->validated('note'),
+        );
+
+        Inertia::flash('toast', $recorded
+            ? ['type' => 'success', 'message' => 'Payment recorded and verified.']
+            : ['type' => 'error', 'message' => 'Nothing is owed on this contribution. Refresh and check its status.']);
+
+        return redirect()->route('admin.contributions.show', $obligation);
     }
 
     public function forCampaign(Campaign $campaign): Response

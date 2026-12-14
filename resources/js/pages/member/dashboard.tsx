@@ -46,6 +46,7 @@ type DashboardProps = {
         overdueCount: number;
         pendingCount: number;
     } | null;
+    canReapply: boolean;
     activeCampaigns: {
         id: string;
         title: string;
@@ -71,6 +72,7 @@ function DashboardContent() {
         application,
         contributionSummary,
         activeCampaigns,
+        canReapply,
     } = usePage<DashboardProps>().props;
     const isApplicant = !isApprovedMember;
     const fixtureMember = user?.memberId
@@ -148,7 +150,11 @@ function DashboardContent() {
                 </p>
             </div>
 
-            <StatusBanner member={member} bannerKey={bannerKey} />
+            <StatusBanner
+                member={member}
+                bannerKey={bannerKey}
+                canReapply={canReapply}
+            />
 
             {!isApplicant && (
                 <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -251,18 +257,24 @@ function DashboardContent() {
                         <CardHeader>
                             <CardTitle>Next steps</CardTitle>
                             <CardDescription>
-                                Complete your joining fee and wait for approval.
-                                Membership benefits unlock after administrators
-                                approve your application.
+                                {member.membershipStatus === 'removed'
+                                    ? 'Settle any outstanding contributions before you reapply.'
+                                    : 'Complete your joining fee and wait for approval. Membership benefits unlock after administrators approve your application.'}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-2">
                             <ButtonLink
-                                href="/member/joining-fee"
+                                href={
+                                    member.membershipStatus === 'removed'
+                                        ? '/member/outstanding'
+                                        : '/member/joining-fee'
+                                }
                                 className="w-full justify-start"
                                 leftIcon={<DollarSign className="h-4 w-4" />}
                             >
-                                Pay / confirm joining fee
+                                {member.membershipStatus === 'removed'
+                                    ? 'Outstanding contributions'
+                                    : 'Pay / confirm joining fee'}
                             </ButtonLink>
                             <ButtonLink
                                 href="/member/membership"
@@ -512,9 +524,11 @@ function DashboardContent() {
 function StatusBanner({
     member,
     bannerKey,
+    canReapply,
 }: {
     member: any;
     bannerKey: string;
+    canReapply: boolean;
 }) {
     const bannerMap: Record<
         string,
@@ -601,7 +615,7 @@ function StatusBanner({
                 <>
                     Your membership was removed on{' '}
                     <strong>{formatDate(member.removedAt)}</strong>. Reason:{' '}
-                    <em>{member.removalReason}</em>
+                    <em>{member.removalReason}</em>{' '}
                     {member.reapplicationEligibleAt && (
                         <>
                             You will be eligible to reapply on{' '}
@@ -610,6 +624,13 @@ function StatusBanner({
                             </strong>
                             .
                         </>
+                    )}
+                    {canReapply && (
+                        <div className="mt-3">
+                            <ButtonLink href="/member/reapply" size="sm">
+                                Reapply for membership
+                            </ButtonLink>
+                        </div>
                     )}
                 </>
             ),

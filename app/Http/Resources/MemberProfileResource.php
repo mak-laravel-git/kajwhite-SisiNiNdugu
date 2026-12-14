@@ -44,6 +44,11 @@ class MemberProfileResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        // Lists preload `has_past_due`; single records look it up.
+        $eligibility = $this->resource->effectiveEligibility(
+            isset($this->resource->has_past_due) ? (bool) $this->resource->has_past_due : null,
+        )->value;
+
         return [
             'id' => (string) $this->id,
             'userId' => (string) $this->user_id,
@@ -57,9 +62,9 @@ class MemberProfileResource extends JsonResource
             'city' => $this->city,
             'membershipNumber' => $this->membership_number,
             'membershipStatus' => $this->membership_status->value,
-            'eligibilityStatus' => $this->eligibility_status->value,
-            'status' => $this->eligibility_status->value !== 'none'
-                ? $this->eligibility_status->value
+            'eligibilityStatus' => $eligibility,
+            'status' => $eligibility !== 'none'
+                ? $eligibility
                 : $this->membership_status->value,
             'joiningFeeStatus' => $this->whenLoaded(
                 'joiningFeeObligation',

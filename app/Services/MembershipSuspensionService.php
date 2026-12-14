@@ -8,6 +8,7 @@ use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
+use App\Notifications\MembershipStatusNotification;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -102,6 +103,8 @@ class MembershipSuspensionService
                 'action' => 'Suspended member for overdue contributions',
                 'target' => $this->targetLabel($locked),
             ]);
+
+            $locked->user->notify(new MembershipStatusNotification(MembershipStatusNotification::SUSPENDED));
 
             return true;
         });

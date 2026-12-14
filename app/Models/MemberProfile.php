@@ -102,11 +102,33 @@ class MemberProfile extends Model
     }
 
     /**
+     * The current joining fee. A reapplying member has earlier ones too.
+     *
      * @return HasOne<JoiningFeeObligation, $this>
      */
     public function joiningFeeObligation(): HasOne
     {
-        return $this->hasOne(JoiningFeeObligation::class);
+        return $this->hasOne(JoiningFeeObligation::class)->latestOfMany();
+    }
+
+    /**
+     * A member with money owed past its deadline is not eligible (the stored
+     * status is left alone, so settling it restores eligibility by itself).
+     */
+    public function hasPastDueContributions(): bool
+    {
+        return $this->campaignObligations()->pastDue()->exists();
+    }
+
+    public function effectiveEligibility(?bool $hasPastDue = null): EligibilityStatusEnum
+    {
+        if ($this->eligibility_status !== EligibilityStatusEnum::ELIGIBLE) {
+            return $this->eligibility_status;
+        }
+
+        return ($hasPastDue ?? $this->hasPastDueContributions())
+            ? EligibilityStatusEnum::NOT_ELIGIBLE
+            : EligibilityStatusEnum::ELIGIBLE;
     }
 
     /**

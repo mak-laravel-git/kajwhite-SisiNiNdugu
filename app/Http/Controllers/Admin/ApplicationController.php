@@ -50,7 +50,7 @@ class ApplicationController extends Controller
 
         return Inertia::render('admin/applications/show', [
             'member' => MemberProfileResource::make($application)->resolve(),
-            'nextMembershipNumber' => $this->approvals->nextMembershipNumber(),
+            'nextMembershipNumber' => $application->membership_number ?? $this->approvals->nextMembershipNumber(),
             'joiningFee' => $fee === null ? null : [
                 'id' => (string) $fee->id,
                 'status' => $fee->status->value,

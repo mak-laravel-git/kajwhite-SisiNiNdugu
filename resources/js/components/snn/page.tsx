@@ -11,7 +11,7 @@ interface PortalPageProps {
     children: ReactNode;
 }
 
-function makePage(portal: 'member' | 'admin') {
+function makePage(portal?: 'member' | 'admin') {
     return function PortalPage({
         title,
         description,
@@ -29,7 +29,9 @@ function makePage(portal: 'member' | 'admin') {
                         breadcrumbs ?? [
                             {
                                 label: 'Dashboard',
-                                href: `/${portal}/dashboard`,
+                                href: portal
+                                    ? `/${portal}/dashboard`
+                                    : '/dashboard',
                             },
                             { label: title },
                         ]
@@ -45,3 +47,5 @@ function makePage(portal: 'member' | 'admin') {
 
 export const MemberPage = makePage('member');
 export const AdminPage = makePage('admin');
+/** Pages shared by both portals; `/dashboard` forwards to the right one. */
+export const AccountPage = makePage();

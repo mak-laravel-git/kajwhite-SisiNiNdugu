@@ -54,13 +54,20 @@ export function isPathActive(
     return current === target || current.startsWith(`${target}/`);
 }
 
+/** Whether a leaf's own `href`, or one of its `activePaths`, matches. */
+export function isLeafActive(node: NavNode, currentPath: string): boolean {
+    return [node.href, ...(node.activePaths ?? [])].some((href) =>
+        isPathActive(href, currentPath),
+    );
+}
+
 /** A node is active when it (a leaf) matches, or any descendant leaf matches. */
 export function isNodeActive(node: NavNode, currentPath: string): boolean {
     if (node.items?.length) {
         return node.items.some((child) => isNodeActive(child, currentPath));
     }
 
-    return isPathActive(node.href, currentPath);
+    return isLeafActive(node, currentPath);
 }
 
 /**

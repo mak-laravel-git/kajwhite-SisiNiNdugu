@@ -3,8 +3,11 @@ import {
     BookOpen,
     FolderGit2,
     LayoutGrid,
+    Palette,
+    Shield,
     ShieldCheck,
     Upload,
+    User,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
@@ -58,6 +61,13 @@ const mainNav: NavNode[] = [
         permissions: [PERMISSIONS.FILE_UPLOAD.INDEX],
     },
     ...administrationNav,
+];
+
+// Accounts without a portal still need their own account pages.
+const accountNav: NavNode[] = [
+    { title: 'Profile', href: '/settings/profile', icon: User },
+    { title: 'Security', href: '/settings/security', icon: Shield },
+    { title: 'Appearance', href: '/settings/appearance', icon: Palette },
 ];
 
 const footerNavItems: NavItem[] = [
@@ -124,11 +134,18 @@ export function AppSidebar() {
                         )}
                     </>
                 ) : (
-                    <SidebarNav
-                        items={mainNav}
-                        label="Platform"
-                        classNames={navClassNames}
-                    />
+                    <>
+                        <SidebarNav
+                            items={mainNav}
+                            label="Platform"
+                            classNames={navClassNames}
+                        />
+                        <SidebarNav
+                            items={accountNav}
+                            label="Account"
+                            classNames={navClassNames}
+                        />
+                    </>
                 )}
             </SidebarContent>
 

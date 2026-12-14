@@ -88,7 +88,6 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('payment-verification/{obligation}/verify', [PaymentVerificationController::class, 'verify'])->name('payment-verification.verify');
         Route::post('payment-verification/{obligation}/reject', [PaymentVerificationController::class, 'reject'])->name('payment-verification.reject');
         Route::get('payment-verification/{obligation}/proof/{submission}', [PaymentVerificationController::class, 'proof'])->name('payment-verification.proof');
-        Route::inertia('profile', 'admin/profile')->name('profile');
         Route::get('receipts', [ReceiptController::class, 'index'])->name('receipts.index');
         Route::inertia('reports', 'admin/reports/index')->name('reports.index');
         Route::inertia('reports/campaigns', 'admin/reports/campaigns')->name('reports.campaigns');

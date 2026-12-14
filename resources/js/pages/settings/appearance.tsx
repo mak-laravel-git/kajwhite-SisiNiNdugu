@@ -1,32 +1,35 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
+import AccountTabs from '@/components/account-tabs';
 import AppearanceTabs from '@/components/appearance-tabs';
-import Heading from '@/components/heading';
-import { edit as editAppearance } from '@/routes/appearance';
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+} from '@/components/snn/card';
+import { AccountPage } from '@/components/snn/page';
 
 export default function Appearance() {
+    const isAdmin =
+        usePage<{ portal?: string | null }>().props.portal === 'admin';
+
     return (
-        <>
+        <AccountPage
+            title={isAdmin ? 'My Profile' : 'Appearance'}
+            description="Choose how the site looks on this device"
+        >
             <Head title="Appearance settings" />
 
-            <h1 className="sr-only">Appearance settings</h1>
+            <AccountTabs />
 
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Appearance settings"
-                    description="Update your account's appearance settings"
-                />
-                <AppearanceTabs />
-            </div>
-        </>
+            <Card className="max-w-2xl">
+                <CardHeader>
+                    <CardTitle>Theme</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <AppearanceTabs />
+                </CardContent>
+            </Card>
+        </AccountPage>
     );
 }
-
-Appearance.layout = {
-    breadcrumbs: [
-        {
-            title: 'Appearance settings',
-            href: editAppearance(),
-        },
-    ],
-};

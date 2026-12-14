@@ -141,7 +141,12 @@ export const adminNav: NavGroup[] = [
         label: 'System',
         items: [
             { title: 'Settings', href: '/admin/settings', icon: Settings },
-            { title: 'My Profile', href: '/admin/profile', icon: Building2 },
+            {
+                title: 'My Profile',
+                href: '/settings/profile',
+                icon: Building2,
+                activePaths: ['/settings/security', '/settings/appearance'],
+            },
         ],
     },
 ];

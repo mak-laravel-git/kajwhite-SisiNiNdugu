@@ -215,7 +215,7 @@ export default function MembershipPage() {
                         {covered.map((rel, i) => (
                             <div
                                 key={i}
-                                className="flex items-center gap-3 rounded-lg border border-sage/70 bg-white p-4"
+                                className="flex items-center gap-3 rounded-lg border border-sage/70 bg-card p-4"
                             >
                                 <CheckCircle2 className="h-5 w-5 flex-shrink-0 text-success" />
                                 <span className="text-sm font-medium text-ink">

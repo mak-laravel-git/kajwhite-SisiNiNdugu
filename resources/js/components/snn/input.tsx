@@ -90,7 +90,7 @@ export function Input({
                     required={required}
                     aria-invalid={error ? true : undefined}
                     className={cn(
-                        'h-10 bg-white px-3.5 text-ink placeholder:text-ink/40',
+                        'h-10 bg-card px-3.5 text-ink placeholder:text-ink/40',
                         'disabled:opacity-100 disabled:text-ink',
                         'read-only:bg-sage/30 read-only:text-ink read-only:opacity-100',
                         leftIcon && 'pl-10',
@@ -155,7 +155,7 @@ export function Textarea({
                 required={required}
                 aria-invalid={error ? true : undefined}
                 className={cn(
-                    'min-h-[100px] bg-white px-3.5 py-2.5 text-ink placeholder:text-ink/40',
+                    'min-h-[100px] bg-card px-3.5 py-2.5 text-ink placeholder:text-ink/40',
                     'disabled:opacity-100 disabled:text-ink',
                     'read-only:bg-sage/30 read-only:text-ink read-only:opacity-100',
                     className,
@@ -269,7 +269,7 @@ export function Select({
                     id={sid}
                     aria-invalid={error ? true : undefined}
                     className={cn(
-                        'h-10 w-full bg-white px-3.5 text-ink',
+                        'h-10 w-full bg-card px-3.5 text-ink',
                         'disabled:opacity-100 disabled:text-ink',
                         className,
                     )}

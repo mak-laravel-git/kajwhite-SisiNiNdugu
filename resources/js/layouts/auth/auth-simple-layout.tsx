@@ -13,7 +13,7 @@ export default function AuthSimpleLayout({
 }: AuthLayoutProps) {
     return (
         <div className="min-h-screen bg-ivory">
-            <header className="border-b border-sage/70 bg-white">
+            <header className="border-b border-sage/70 bg-card">
                 <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6 lg:px-8">
                     <Link href={home()} className="flex items-center">
                         <img
@@ -21,7 +21,7 @@ export default function AuthSimpleLayout({
                             alt="Sisi Ni Ndugu logo"
                             width={84}
                             height={56}
-                            className="h-14 w-auto"
+                            className="h-14 w-auto dark:rounded-lg dark:bg-white dark:p-1"
                         />
                     </Link>
                     <Button asChild variant="outline" size="sm">

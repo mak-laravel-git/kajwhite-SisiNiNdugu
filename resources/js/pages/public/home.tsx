@@ -127,7 +127,7 @@ export default function HomePage() {
                                         className="h-auto w-full"
                                     />
                                 </div>
-                                <div className="absolute -right-4 -bottom-4 max-w-[200px] rounded-lg bg-white p-4 text-brand shadow-xl">
+                                <div className="absolute -right-4 -bottom-4 max-w-[200px] rounded-lg bg-card p-4 text-brand shadow-xl">
                                     <p className="text-xs font-semibold">
                                         Umoja Wetu ndio Udugu Wetu
                                     </p>
@@ -385,7 +385,7 @@ export default function HomePage() {
                                     alt="Sisi Ni Ndugu logo"
                                     width={144}
                                     height={96}
-                                    className="mb-4 h-24 w-auto"
+                                    className="mb-4 h-24 w-auto dark:rounded-lg dark:bg-white dark:p-1"
                                 />
                                 <h3 className="mb-2 text-xl font-semibold text-brand">
                                     Sisi Ni Ndugu

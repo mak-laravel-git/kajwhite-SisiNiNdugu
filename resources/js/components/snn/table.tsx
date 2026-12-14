@@ -21,7 +21,7 @@ export function Table({
     return (
         <div
             className={cn(
-                'overflow-x-auto rounded-lg border border-sage/70 bg-white',
+                'overflow-x-auto rounded-lg border border-sage/70 bg-card',
                 className,
             )}
         >

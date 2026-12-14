@@ -42,7 +42,7 @@ export default function ActivateAccountPage() {
                             alt="SNN"
                             width={84}
                             height={56}
-                            className="mx-auto mb-3 h-16 w-auto"
+                            className="mx-auto mb-3 h-16 w-auto dark:rounded-lg dark:bg-white dark:p-1"
                         />
                         <UserCheck className="mx-auto mb-2 h-10 w-10 text-gold" />
                         <h1 className="text-xl font-bold text-brand">

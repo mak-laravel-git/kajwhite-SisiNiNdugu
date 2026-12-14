@@ -24,7 +24,7 @@ export default function ApplicationStatusPage() {
 
     return (
         <div className="min-h-screen bg-ivory">
-            <header className="border-b border-sage/70 bg-white">
+            <header className="border-b border-sage/70 bg-card">
                 <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4">
                     <Link href="/" className="flex items-center gap-2">
                         <Image
@@ -32,7 +32,7 @@ export default function ApplicationStatusPage() {
                             alt="Sisi Ni Ndugu"
                             width={84}
                             height={56}
-                            className="h-14 w-auto"
+                            className="h-14 w-auto dark:rounded-lg dark:bg-white dark:p-1"
                         />
                     </Link>
                     <Link

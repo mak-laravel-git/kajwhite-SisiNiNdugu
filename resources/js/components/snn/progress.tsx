@@ -2,11 +2,11 @@ import { Progress as ShadcnProgress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 
 const bars: Record<string, string> = {
-    brand: '[&>div]:bg-brand',
+    brand: '[&>div]:bg-primary',
     gold: '[&>div]:bg-gold',
-    success: '[&>div]:bg-success',
-    warning: '[&>div]:bg-warning',
-    error: '[&>div]:bg-error',
+    success: '[&>div]:bg-success dark:[&>div]:bg-(--tone-success)',
+    warning: '[&>div]:bg-warning dark:[&>div]:bg-(--tone-warning)',
+    error: '[&>div]:bg-error dark:[&>div]:bg-(--tone-error)',
 };
 
 export function Progress({

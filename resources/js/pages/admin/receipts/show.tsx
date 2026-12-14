@@ -77,7 +77,7 @@ export default function AdminReceiptDetailPage() {
                                     alt="Sisi Ni Ndugu"
                                     width={96}
                                     height={64}
-                                    className="h-16 w-auto"
+                                    className="h-16 w-auto dark:rounded-lg dark:bg-white dark:p-1"
                                 />
                                 <div>
                                     <p className="text-lg font-bold text-brand">

@@ -116,7 +116,7 @@ export function PublicHeader() {
     const homeHref = dashboardHref(portal);
 
     return (
-        <header className="sticky top-0 z-40 border-b border-sage/70 bg-white">
+        <header className="sticky top-0 z-40 border-b border-sage/70 bg-card">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="flex h-16 items-center justify-between">
                     <Link
@@ -128,7 +128,7 @@ export function PublicHeader() {
                             alt="Sisi Ni Ndugu logo"
                             width={84}
                             height={56}
-                            className="h-14 w-auto"
+                            className="h-14 w-auto dark:rounded-lg dark:bg-white dark:p-1"
                         />
                     </Link>
 
@@ -182,7 +182,7 @@ export function PublicHeader() {
             </div>
 
             {open && (
-                <div className="border-t border-sage/70 bg-white lg:hidden">
+                <div className="border-t border-sage/70 bg-card lg:hidden">
                     <nav
                         className="space-y-1 px-4 py-3"
                         aria-label="Mobile navigation"

@@ -41,7 +41,7 @@ export default function MembershipPage() {
     ];
 
     return (
-        <PublicLayout>
+        <PublicLayout flushFooter>
             <section className="bg-brand py-16 text-white md:py-20">
                 <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
                     <p className="text-sm font-semibold tracking-wider text-gold uppercase">
@@ -266,7 +266,7 @@ export default function MembershipPage() {
             </section>
 
             {/* CTA */}
-            <section className="bg-brand py-16 text-white">
+            <section className="bg-sage/30 py-16 text-white">
                 <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
                     <h2 className="text-3xl font-bold md:text-4xl">
                         Ready to join?

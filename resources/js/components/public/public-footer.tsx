@@ -3,13 +3,13 @@ import React from 'react';
 import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
 import { useOrganization, whatsAppUrl } from '@/hooks/use-organization';
-import { LOGO_SRC } from '@/lib/utils';
+import { cn, LOGO_SRC } from '@/lib/utils';
 
-export function PublicFooter() {
+export function PublicFooter({ flush = false }: { flush?: boolean }) {
     const organization = useOrganization();
 
     return (
-        <footer className="mt-16 bg-brand text-ivory">
+        <footer className={cn('bg-brand text-ivory', !flush && 'mt-16')}>
             <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
                 <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
                     {/* Logo + description */}

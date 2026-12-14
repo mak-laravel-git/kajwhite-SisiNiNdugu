@@ -72,7 +72,7 @@ export default function HomePage() {
     ];
 
     return (
-        <PublicLayout>
+        <PublicLayout flushFooter>
             {/* Hero */}
             <section className="relative overflow-hidden bg-gradient-to-br from-brand via-brand-700 to-brand-800 text-white">
                 <div className="absolute inset-0 opacity-10" aria-hidden="true">
@@ -541,7 +541,7 @@ export default function HomePage() {
             </section>
 
             {/* Contact CTA */}
-            <section className="bg-brand py-16 text-white">
+            <section className="bg-sage/30 py-16 text-white">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="grid items-center gap-8 lg:grid-cols-2">
                         <div>

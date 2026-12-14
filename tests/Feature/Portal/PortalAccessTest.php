@@ -3,6 +3,7 @@
 use App\Enums\PortalEnum;
 use App\Enums\RoleEnum;
 use App\Models\MemberProfile;
+use App\Models\Testimonial;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
@@ -33,9 +34,11 @@ function portalUrl(string $name): string
     $parameters = [];
 
     foreach (Route::getRoutes()->getByName($name)->parameterNames() as $parameter) {
-        $parameters[$parameter] = in_array($parameter, ['application', 'member'], true)
-            ? MemberProfile::factory()->create()->id
-            : 'm-001';
+        $parameters[$parameter] = match ($parameter) {
+            'application', 'member' => MemberProfile::factory()->create()->id,
+            'testimonial' => Testimonial::factory()->create()->id,
+            default => 'm-001',
+        };
     }
 
     return route($name, $parameters);
@@ -52,7 +55,7 @@ function portalRouteNames(string $portal): array
     preg_match_all("/->name\\('([^']+)'\\)/", file_get_contents(dirname(__DIR__, 3)."/routes/{$portal}.php"), $matches);
 
     return collect($matches[1])
-        ->reject(fn (string $name) => str_ends_with($name, '.') || preg_match('/\.(approve|reject|request-info|store|update|destroy|information|mark-eligible|remove|submit|remind|verify-fee|reject-fee|joining-fee-proof|email-change\.(verify|resend|cancel)|apply|decline|terminate|record-payment)$/', $name) || in_array($name, ['claims.show', 'claims.documents.show', 'reapply'], true))
+        ->reject(fn (string $name) => str_ends_with($name, '.') || preg_match('/\.(approve|reject|request-info|store|update|destroy|information|mark-eligible|remove|submit|remind|verify-fee|reject-fee|joining-fee-proof|email-change\.(verify|resend|cancel)|apply|decline|terminate|record-payment|hide)$/', $name) || in_array($name, ['claims.show', 'claims.documents.show', 'reapply', 'testimonials.edit'], true))
         ->mapWithKeys(fn (string $name) => ["{$portal}.{$name}" => ["{$portal}.{$name}"]])
         ->all();
 }

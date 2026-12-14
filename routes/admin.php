@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\OutstandingContributionController;
 use App\Http\Controllers\Admin\OutstandingReportController;
 use App\Http\Controllers\Admin\PaymentVerificationController;
 use App\Http\Controllers\Admin\ReceiptController;
+use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -101,7 +102,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::inertia('settings/membership', 'admin/settings/membership')->name('settings.membership');
         Route::inertia('settings/payment', 'admin/settings/payment')->name('settings.payment');
         Route::inertia('settings/privacy', 'admin/settings/privacy')->name('settings.privacy');
-        Route::inertia('testimonials', 'admin/testimonials/index')->name('testimonials.index');
+        Route::get('testimonials', [TestimonialController::class, 'index'])->name('testimonials.index');
         Route::inertia('website-content', 'admin/website-content/index')->name('website-content.index');
         Route::inertia('website-content/about', 'admin/website-content/about')->name('website-content.about');
         Route::inertia('website-content/home', 'admin/website-content/home')->name('website-content.home');
@@ -128,5 +129,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('members/{id}/edit', PortalPageController::class)->defaults('component', 'admin/members/edit')->name('members.edit');
         Route::get('payment-verification/{obligation}', [PaymentVerificationController::class, 'show'])->name('payment-verification.show');
         Route::get('receipts/{receipt}', [ReceiptController::class, 'show'])->name('receipts.show');
-        Route::get('testimonials/{id}', PortalPageController::class)->defaults('component', 'admin/testimonials/show')->name('testimonials.show');
+        Route::get('testimonials/{testimonial}', [TestimonialController::class, 'show'])->name('testimonials.show');
+        Route::post('testimonials/{testimonial}/approve', [TestimonialController::class, 'approve'])->name('testimonials.approve');
+        Route::post('testimonials/{testimonial}/reject', [TestimonialController::class, 'reject'])->name('testimonials.reject');
+        Route::post('testimonials/{testimonial}/hide', [TestimonialController::class, 'hide'])->name('testimonials.hide');
+        Route::delete('testimonials/{testimonial}', [TestimonialController::class, 'destroy'])->name('testimonials.destroy');
     });

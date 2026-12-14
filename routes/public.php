@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PortalPageController;
 use App\Http\Controllers\PublicCampaignController;
+use App\Http\Controllers\PublicTestimonialController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -12,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 | password reset keep their existing Fortify routes.
 */
 
-Route::inertia('/', 'public/home')->name('home');
+Route::get('/', HomeController::class)->name('home');
 
 Route::inertia('about', 'public/about')->name('public.about');
 Route::inertia('activate-account', 'public/activate-account')->name('public.activate-account');
@@ -25,7 +27,7 @@ Route::inertia('membership', 'public/membership')->name('public.membership');
 Route::inertia('privacy-policy', 'public/privacy-policy')->name('public.privacy-policy');
 Route::inertia('registration-success', 'public/registration-success')->name('public.registration-success');
 Route::inertia('terms-and-conditions', 'public/terms-and-conditions')->name('public.terms-and-conditions');
-Route::inertia('testimonials', 'public/testimonials')->name('public.testimonials');
+Route::get('testimonials', [PublicTestimonialController::class, 'index'])->name('public.testimonials');
 Route::inertia('verify-email', 'public/verify-email')->name('public.verify-email');
 Route::get('about/founders/{id}', PortalPageController::class)->defaults('component', 'public/founders/show')->name('public.founders.show');
 Route::get('announcements/{id}', PortalPageController::class)->defaults('component', 'public/announcements/show')->name('public.announcements.show');

@@ -281,6 +281,13 @@ export interface Announcement {
     status: AnnouncementStatus;
 }
 
+export interface PublicTestimonial {
+    id: string;
+    content: string;
+    authorName: string;
+    publishedAt: string | null;
+}
+
 export interface Testimonial {
     id: string;
     memberId: string;

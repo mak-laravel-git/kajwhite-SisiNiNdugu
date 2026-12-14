@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import {
     HeartHandshake,
     Users,
@@ -17,18 +18,18 @@ import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
 import { useStore } from '@/lib/store';
+import type { PublicTestimonial } from '@/lib/types';
 import { formatCurrency, LOGO_SRC } from '@/lib/utils';
 
 export default function HomePage() {
+    const { testimonials } = usePage<{ testimonials: PublicTestimonial[] }>()
+        .props;
     const { data } = useStore();
     const activeCampaigns = data.campaigns
         .filter((c) => c.status === 'active')
         .slice(0, 3);
     const publishedAnnouncements = data.announcements
         .filter((a) => a.status === 'published')
-        .slice(0, 3);
-    const approvedTestimonials = data.testimonials
-        .filter((t) => t.status === 'approved')
         .slice(0, 3);
 
     const totalMembers = data.members.filter((m) =>
@@ -479,7 +480,10 @@ export default function HomePage() {
             </section>
 
             {/* Testimonials */}
-            <section className="bg-ivory py-16 md:py-20">
+            <section
+                className="bg-ivory py-16 md:py-20"
+                hidden={testimonials.length === 0}
+            >
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="mx-auto mb-12 max-w-2xl text-center">
                         <p className="text-sm font-semibold tracking-wider text-gold-dark uppercase">
@@ -490,7 +494,7 @@ export default function HomePage() {
                         </h2>
                     </div>
                     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {approvedTestimonials.map((t) => (
+                        {testimonials.map((t) => (
                             <Card key={t.id}>
                                 <CardContent>
                                     <div

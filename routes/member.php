@@ -13,6 +13,7 @@ use App\Http\Controllers\Member\NextOfKinController;
 use App\Http\Controllers\Member\ProfileController;
 use App\Http\Controllers\Member\ReapplicationController;
 use App\Http\Controllers\Member\ReceiptController;
+use App\Http\Controllers\Member\TestimonialController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -69,8 +70,12 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::get('receipts', [ReceiptController::class, 'index'])->name('receipts.index');
         Route::inertia('security', 'member/security')->name('security');
         Route::inertia('settings', 'member/settings')->name('settings');
-        Route::inertia('testimonials', 'member/testimonials/index')->name('testimonials.index');
-        Route::inertia('testimonials/create', 'member/testimonials/create')->name('testimonials.create');
+        Route::get('testimonials', [TestimonialController::class, 'index'])->name('testimonials.index');
+        Route::get('testimonials/create', [TestimonialController::class, 'create'])->name('testimonials.create');
+        Route::post('testimonials', [TestimonialController::class, 'store'])->name('testimonials.store');
+        Route::get('testimonials/{testimonial}/edit', [TestimonialController::class, 'edit'])->name('testimonials.edit');
+        Route::put('testimonials/{testimonial}', [TestimonialController::class, 'update'])->name('testimonials.update');
+        Route::delete('testimonials/{testimonial}', [TestimonialController::class, 'destroy'])->name('testimonials.destroy');
         Route::get('announcements/{id}', PortalPageController::class)->defaults('component', 'member/announcements/show')->name('announcements.show');
         Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
         Route::get('distributions/{distribution}', [FundDistributionController::class, 'show'])->name('distributions.show');

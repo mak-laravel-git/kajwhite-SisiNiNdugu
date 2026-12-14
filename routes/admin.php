@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\ChangeRequestController;
 use App\Http\Controllers\Admin\ClaimController;
+use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContributionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FundDistributionController;
@@ -55,7 +56,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('claims/{claim}/reject', [ClaimController::class, 'reject'])->name('claims.reject');
         Route::post('claims/{claim}/request-info', [ClaimController::class, 'requestInfo'])->name('claims.request-info');
         Route::get('claims/{claim}/documents/{document}', [ClaimController::class, 'document'])->name('claims.documents.show');
-        Route::inertia('contact-messages', 'admin/contact-messages/index')->name('contact-messages.index');
+        Route::get('contact-messages', [ContactMessageController::class, 'index'])->name('contact-messages.index');
         Route::get('contributions', [ContributionController::class, 'index'])->name('contributions.index');
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::inertia('data-import', 'admin/data-import/index')->name('data-import.index');
@@ -126,7 +127,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('change-requests/{changeRequest}', [ChangeRequestController::class, 'show'])->name('change-requests.show');
         Route::post('change-requests/{changeRequest}/apply', [ChangeRequestController::class, 'apply'])->name('change-requests.apply');
         Route::post('change-requests/{changeRequest}/decline', [ChangeRequestController::class, 'decline'])->name('change-requests.decline');
-        Route::get('contact-messages/{id}', PortalPageController::class)->defaults('component', 'admin/contact-messages/show')->name('contact-messages.show');
+        Route::get('contact-messages/{contactMessage}', [ContactMessageController::class, 'show'])->name('contact-messages.show');
+        Route::post('contact-messages/{contactMessage}/reply', [ContactMessageController::class, 'reply'])->name('contact-messages.reply');
+        Route::delete('contact-messages/{contactMessage}', [ContactMessageController::class, 'destroy'])->name('contact-messages.destroy');
         Route::get('contributions/{obligation}', [ContributionController::class, 'show'])->name('contributions.show');
         Route::get('distributions/{distribution}', [FundDistributionController::class, 'show'])->name('distributions.show');
         Route::get('joining-fees/{joining_fee}', [JoiningFeeController::class, 'show'])->name('joining-fees.show');

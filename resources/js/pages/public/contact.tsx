@@ -1,85 +1,33 @@
-import { Mail, MessageCircle, Phone, Send, MapPin } from 'lucide-react';
+import { useForm } from '@inertiajs/react';
+import { CheckCircle2, Mail, MessageCircle, Send, MapPin } from 'lucide-react';
 import React, { useState } from 'react';
 import { PublicLayout } from '@/components/public/public-layout';
 import { Button } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import { Input, Textarea } from '@/components/snn/input';
-import { useToast } from '@/components/snn/toast';
-import { useStore } from '@/lib/store';
-import { generateId } from '@/lib/utils';
+import { store } from '@/routes/public/contact';
 
 export default function ContactPage() {
-    const { dispatch } = useStore();
-    const toast = useToast();
-    const [submitting, setSubmitting] = useState(false);
-    const [form, setForm] = useState({
+    const form = useForm({
         name: '',
         email: '',
         phone: '',
         subject: '',
         message: '',
+        website: '',
     });
-    const [errors, setErrors] = useState<Record<string, string>>({});
-
-    const validate = () => {
-        const e: Record<string, string> = {};
-
-        if (!form.name.trim()) {
-            e.name = 'Name is required';
-        }
-
-        if (!form.email.trim()) {
-            e.email = 'Email is required';
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-            e.email = 'Please enter a valid email';
-        }
-
-        if (!form.subject.trim()) {
-            e.subject = 'Subject is required';
-        }
-
-        if (!form.message.trim()) {
-            e.message = 'Message is required';
-        }
-
-        setErrors(e);
-
-        return Object.keys(e).length === 0;
-    };
+    const [sent, setSent] = useState(false);
+    const { errors } = form;
 
     const handleSubmit = (ev: React.FormEvent) => {
         ev.preventDefault();
-
-        if (!validate()) {
-            return;
-        }
-
-        setSubmitting(true);
-        // Simulate submission
-        setTimeout(() => {
-            dispatch({
-                type: 'ADD_CONTACT_MESSAGE',
-                message: {
-                    id: generateId('cm'),
-                    ...form,
-                    submittedAt: new Date().toISOString(),
-                    read: false,
-                    adminReply: null,
-                },
-            });
-            toast.success(
-                'Message sent',
-                'Thank you for contacting us. We will respond within 48 hours.',
-            );
-            setForm({
-                name: '',
-                email: '',
-                phone: '',
-                subject: '',
-                message: '',
-            });
-            setSubmitting(false);
-        }, 600);
+        form.post(store.url(), {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset();
+                setSent(true);
+            },
+        });
     };
 
     return (
@@ -149,16 +97,6 @@ export default function ContactPage() {
                                     </p>
                                 </CardContent>
                             </Card>
-                            <Card className="bg-sage/40">
-                                <CardContent>
-                                    <Phone className="mb-2 h-5 w-5 text-gold" />
-                                    <p className="text-xs text-ink/70">
-                                        This is a prototype contact form.
-                                        Submissions are simulated and not
-                                        delivered to a real inbox.
-                                    </p>
-                                </CardContent>
-                            </Card>
                         </div>
 
                         {/* Form */}
@@ -168,6 +106,19 @@ export default function ContactPage() {
                                     <h2 className="mb-4 text-lg font-semibold text-brand">
                                         Send us a message
                                     </h2>
+                                    {sent && (
+                                        <div
+                                            role="status"
+                                            className="mb-4 flex items-start gap-2 rounded-md bg-success-soft p-3 text-sm text-success"
+                                        >
+                                            <CheckCircle2 className="h-5 w-5 flex-shrink-0" />
+                                            <p>
+                                                Thank you. Your message has been
+                                                received and our team will get
+                                                back to you by email.
+                                            </p>
+                                        </div>
+                                    )}
                                     <form
                                         onSubmit={handleSubmit}
                                         className="space-y-4"
@@ -176,12 +127,13 @@ export default function ContactPage() {
                                             <Input
                                                 label="Name"
                                                 required
-                                                value={form.name}
+                                                maxLength={100}
+                                                value={form.data.name}
                                                 onChange={(e) =>
-                                                    setForm({
-                                                        ...form,
-                                                        name: e.target.value,
-                                                    })
+                                                    form.setData(
+                                                        'name',
+                                                        e.target.value,
+                                                    )
                                                 }
                                                 error={errors.name}
                                             />
@@ -189,12 +141,13 @@ export default function ContactPage() {
                                                 label="Email"
                                                 type="email"
                                                 required
-                                                value={form.email}
+                                                maxLength={150}
+                                                value={form.data.email}
                                                 onChange={(e) =>
-                                                    setForm({
-                                                        ...form,
-                                                        email: e.target.value,
-                                                    })
+                                                    form.setData(
+                                                        'email',
+                                                        e.target.value,
+                                                    )
                                                 }
                                                 error={errors.email}
                                             />
@@ -202,23 +155,26 @@ export default function ContactPage() {
                                         <div className="grid gap-4 sm:grid-cols-2">
                                             <Input
                                                 label="Phone (optional)"
-                                                value={form.phone}
+                                                maxLength={30}
+                                                value={form.data.phone}
                                                 onChange={(e) =>
-                                                    setForm({
-                                                        ...form,
-                                                        phone: e.target.value,
-                                                    })
+                                                    form.setData(
+                                                        'phone',
+                                                        e.target.value,
+                                                    )
                                                 }
+                                                error={errors.phone}
                                             />
                                             <Input
                                                 label="Subject"
                                                 required
-                                                value={form.subject}
+                                                maxLength={150}
+                                                value={form.data.subject}
                                                 onChange={(e) =>
-                                                    setForm({
-                                                        ...form,
-                                                        subject: e.target.value,
-                                                    })
+                                                    form.setData(
+                                                        'subject',
+                                                        e.target.value,
+                                                    )
                                                 }
                                                 error={errors.subject}
                                             />
@@ -227,24 +183,41 @@ export default function ContactPage() {
                                             label="Message"
                                             required
                                             rows={5}
-                                            value={form.message}
+                                            maxLength={5000}
+                                            value={form.data.message}
                                             onChange={(e) =>
-                                                setForm({
-                                                    ...form,
-                                                    message: e.target.value,
-                                                })
+                                                form.setData(
+                                                    'message',
+                                                    e.target.value,
+                                                )
                                             }
                                             error={errors.message}
+                                        />
+                                        {/* Left empty by people; only bots fill it in. */}
+                                        <input
+                                            type="text"
+                                            name="website"
+                                            value={form.data.website}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'website',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            tabIndex={-1}
+                                            autoComplete="off"
+                                            aria-hidden="true"
+                                            className="hidden"
                                         />
                                         <div className="flex justify-end">
                                             <Button
                                                 type="submit"
-                                                disabled={submitting}
+                                                disabled={form.processing}
                                                 leftIcon={
                                                     <Send className="h-4 w-4" />
                                                 }
                                             >
-                                                {submitting
+                                                {form.processing
                                                     ? 'Sending...'
                                                     : 'Send Message'}
                                             </Button>

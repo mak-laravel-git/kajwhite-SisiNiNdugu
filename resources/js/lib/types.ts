@@ -434,3 +434,17 @@ export interface AdminAnnouncement extends PublishedAnnouncement {
     status: AnnouncementStatus;
     campaignId: string | null;
 }
+
+export interface AdminContactMessage {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    subject: string;
+    message: string;
+    status: 'unread' | 'read' | 'replied';
+    submittedAt: string | null;
+    reply: string | null;
+    repliedAt: string | null;
+    repliedBy?: string | null;
+}

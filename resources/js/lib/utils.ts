@@ -218,3 +218,16 @@ export function statusBadgeClass(status: string): string {
 export function generateId(prefix: string = 'id'): string {
     return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
+
+export const contactMessageStatusLabel: Record<string, string> = {
+    unread: 'Unread',
+    read: 'Read',
+    replied: 'Replied',
+};
+
+/** The existing badge colour each contact message status borrows. */
+export const contactMessageStatusStyle: Record<string, string> = {
+    unread: 'pending_approval',
+    read: 'archived',
+    replied: 'approved',
+};

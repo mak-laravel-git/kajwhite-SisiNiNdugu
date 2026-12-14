@@ -22,6 +22,14 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Official contact address: replies to website inquiries come back here
+    |--------------------------------------------------------------------------
+    */
+
+    'contact_email' => env('SNN_CONTACT_EMAIL', 'ssnindugu@gmail.com'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Days after campaign due_at before suspending unpaid members
     |--------------------------------------------------------------------------
     */

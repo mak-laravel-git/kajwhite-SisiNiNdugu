@@ -3,6 +3,7 @@
 use App\Enums\PortalEnum;
 use App\Enums\RoleEnum;
 use App\Models\Announcement;
+use App\Models\ContactMessage;
 use App\Models\MemberProfile;
 use App\Models\Testimonial;
 use App\Models\User;
@@ -38,6 +39,7 @@ function portalUrl(string $name): string
         $parameters[$parameter] = match ($parameter) {
             'application', 'member' => MemberProfile::factory()->create()->id,
             'announcement' => Announcement::factory()->published()->create()->id,
+            'contactMessage' => ContactMessage::factory()->create()->id,
             'testimonial' => Testimonial::factory()->create()->id,
             default => 'm-001',
         };
@@ -57,7 +59,7 @@ function portalRouteNames(string $portal): array
     preg_match_all("/->name\\('([^']+)'\\)/", file_get_contents(dirname(__DIR__, 3)."/routes/{$portal}.php"), $matches);
 
     return collect($matches[1])
-        ->reject(fn (string $name) => str_ends_with($name, '.') || preg_match('/\.(approve|reject|request-info|store|update|destroy|information|mark-eligible|remove|submit|remind|verify-fee|reject-fee|joining-fee-proof|email-change\.(verify|resend|cancel)|apply|decline|terminate|record-payment|hide|unpublish|archive)$/', $name) || in_array($name, ['claims.show', 'claims.documents.show', 'reapply', 'testimonials.edit', 'announcements.publish'], true))
+        ->reject(fn (string $name) => str_ends_with($name, '.') || preg_match('/\.(approve|reject|request-info|store|update|destroy|information|mark-eligible|remove|submit|remind|verify-fee|reject-fee|joining-fee-proof|email-change\.(verify|resend|cancel)|apply|decline|terminate|record-payment|hide|unpublish|archive)$/', $name) || in_array($name, ['claims.show', 'claims.documents.show', 'reapply', 'testimonials.edit', 'announcements.publish', 'contact-messages.reply'], true))
         ->mapWithKeys(fn (string $name) => ["{$portal}.{$name}" => ["{$portal}.{$name}"]])
         ->all();
 }

@@ -4,6 +4,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PortalPageController;
 use App\Http\Controllers\PublicAnnouncementController;
 use App\Http\Controllers\PublicCampaignController;
+use App\Http\Controllers\PublicContactController;
 use App\Http\Controllers\PublicTestimonialController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,7 +23,8 @@ Route::inertia('activate-account', 'public/activate-account')->name('public.acti
 Route::get('announcements', [PublicAnnouncementController::class, 'index'])->name('public.announcements.index');
 Route::inertia('application-status', 'public/application-status')->name('public.application-status');
 Route::get('campaigns', [PublicCampaignController::class, 'index'])->name('public.campaigns.index');
-Route::inertia('contact', 'public/contact')->name('public.contact');
+Route::get('contact', [PublicContactController::class, 'create'])->name('public.contact');
+Route::post('contact', [PublicContactController::class, 'store'])->name('public.contact.store');
 Route::inertia('faq', 'public/faq')->name('public.faq');
 Route::inertia('membership', 'public/membership')->name('public.membership');
 Route::inertia('privacy-policy', 'public/privacy-policy')->name('public.privacy-policy');

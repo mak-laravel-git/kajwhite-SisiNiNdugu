@@ -1,47 +1,35 @@
+import { usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import { StatusBadge } from '@/components/snn/badge';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import { Input, Select } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
+import { Pagination } from '@/components/snn/pagination';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
-import { useStore } from '@/lib/store';
-import { formatDate } from '@/lib/utils';
+import { useListFilters } from '@/hooks/use-list-filters';
+import type { AdminContactMessage, PageMeta } from '@/lib/types';
+import {
+    contactMessageStatusLabel,
+    contactMessageStatusStyle,
+    formatDate,
+} from '@/lib/utils';
+import { show } from '@/routes/admin/contact-messages';
 
 export default function ContactMessagesPage() {
-    const { data } = useStore();
-    const [search, setSearch] = useState('');
-    const [filter, setFilter] = useState('all');
-
-    const messages = useMemo(() => {
-        return data.contactMessages
-            .filter((m) => {
-                if (filter === 'unread' && m.read) {
-                    return false;
-                }
-
-                if (filter === 'read' && !m.read) {
-                    return false;
-                }
-
-                if (
-                    search &&
-                    !m.name.toLowerCase().includes(search.toLowerCase()) &&
-                    !m.subject.toLowerCase().includes(search.toLowerCase())
-                ) {
-                    return false;
-                }
-
-                return true;
-            })
-            .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
-    }, [data.contactMessages, search, filter]);
+    const { items, pagination, filters, unreadCount } = usePage<{
+        items: AdminContactMessage[];
+        pagination: PageMeta;
+        filters: { search: string; status: string };
+        unreadCount: number;
+    }>().props;
+    const list = useListFilters('/admin/contact-messages', filters);
 
     return (
         <AdminPage
             title="Contact Messages"
-            description={`${data.contactMessages.filter((m) => !m.read).length} unread`}
+            description={`${unreadCount} unread`}
         >
             <Card className="mb-6">
                 <CardContent className="flex flex-col gap-3 sm:flex-row">
@@ -49,19 +37,26 @@ export default function ContactMessagesPage() {
                         <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink/40" />
                         <Input
                             placeholder="Search messages..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            value={list.values.search}
+                            onChange={(e) =>
+                                list.update('search', e.target.value, true)
+                            }
                             className="pl-10"
                         />
                     </div>
                     <Select
-                        value={filter}
-                        onChange={(e) => setFilter(e.target.value)}
+                        value={list.values.status}
+                        onChange={(e) => list.update('status', e.target.value)}
                         className="sm:w-40"
                     >
                         <option value="all">All</option>
-                        <option value="unread">Unread</option>
-                        <option value="read">Read</option>
+                        {Object.entries(contactMessageStatusLabel).map(
+                            ([value, label]) => (
+                                <option key={value} value={value}>
+                                    {label}
+                                </option>
+                            ),
+                        )}
                     </Select>
                 </CardContent>
             </Card>
@@ -70,7 +65,7 @@ export default function ContactMessagesPage() {
                     <Table
                         headers={['From', 'Subject', 'Received', 'Status', '']}
                     >
-                        {messages.map((m) => (
+                        {items.map((m) => (
                             <TableRow key={m.id}>
                                 <TableCell>
                                     <div>
@@ -89,23 +84,23 @@ export default function ContactMessagesPage() {
                                     {formatDate(m.submittedAt)}
                                 </TableCell>
                                 <TableCell>
-                                    {m.read ? (
-                                        <StatusBadge
-                                            status="approved"
-                                            labelMap={{ approved: 'Read' }}
-                                        />
-                                    ) : (
-                                        <StatusBadge
-                                            status="pending_approval"
-                                            labelMap={{
-                                                pending_approval: 'Unread',
-                                            }}
-                                        />
-                                    )}
+                                    <StatusBadge
+                                        status={
+                                            contactMessageStatusStyle[m.status]
+                                        }
+                                        labelMap={{
+                                            [contactMessageStatusStyle[
+                                                m.status
+                                            ]]:
+                                                contactMessageStatusLabel[
+                                                    m.status
+                                                ],
+                                        }}
+                                    />
                                 </TableCell>
                                 <TableCell>
                                     <ButtonLink
-                                        href={`/admin/contact-messages/${m.id}`}
+                                        href={show.url(Number(m.id))}
                                         size="sm"
                                         variant="outline"
                                     >
@@ -115,8 +110,20 @@ export default function ContactMessagesPage() {
                             </TableRow>
                         ))}
                     </Table>
+                    {items.length === 0 && (
+                        <p className="py-8 text-center text-sm text-ink/60">
+                            No messages found.
+                        </p>
+                    )}
                 </CardContent>
             </Card>
+            <Pagination
+                currentPage={pagination.currentPage}
+                totalPages={pagination.lastPage}
+                onPageChange={list.goToPage}
+                totalItems={pagination.total}
+                pageSize={pagination.perPage}
+            />
         </AdminPage>
     );
 }

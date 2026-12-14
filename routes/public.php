@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PortalPageController;
+use App\Http\Controllers\PublicAnnouncementController;
 use App\Http\Controllers\PublicCampaignController;
 use App\Http\Controllers\PublicTestimonialController;
 use Illuminate\Support\Facades\Route;
@@ -18,7 +19,7 @@ Route::get('/', HomeController::class)->name('home');
 
 Route::inertia('about', 'public/about')->name('public.about');
 Route::inertia('activate-account', 'public/activate-account')->name('public.activate-account');
-Route::inertia('announcements', 'public/announcements/index')->name('public.announcements.index');
+Route::get('announcements', [PublicAnnouncementController::class, 'index'])->name('public.announcements.index');
 Route::inertia('application-status', 'public/application-status')->name('public.application-status');
 Route::get('campaigns', [PublicCampaignController::class, 'index'])->name('public.campaigns.index');
 Route::inertia('contact', 'public/contact')->name('public.contact');
@@ -30,5 +31,6 @@ Route::inertia('terms-and-conditions', 'public/terms-and-conditions')->name('pub
 Route::get('testimonials', [PublicTestimonialController::class, 'index'])->name('public.testimonials');
 Route::inertia('verify-email', 'public/verify-email')->name('public.verify-email');
 Route::get('about/founders/{id}', PortalPageController::class)->defaults('component', 'public/founders/show')->name('public.founders.show');
-Route::get('announcements/{id}', PortalPageController::class)->defaults('component', 'public/announcements/show')->name('public.announcements.show');
+Route::get('announcements/{announcement}', [PublicAnnouncementController::class, 'show'])->name('public.announcements.show');
+Route::get('announcements/{announcement}/photo', [PublicAnnouncementController::class, 'photo'])->name('public.announcements.photo');
 Route::get('campaigns/{campaign}', [PublicCampaignController::class, 'show'])->name('public.campaigns.show');

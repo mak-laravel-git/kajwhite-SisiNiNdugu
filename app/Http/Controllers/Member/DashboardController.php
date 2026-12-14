@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Member;
 
 use App\Enums\MembershipStatusEnum;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\AnnouncementResource;
 use App\Http\Resources\MemberProfileResource;
+use App\Models\Announcement;
+use App\Services\AnnouncementService;
 use App\Services\CampaignContributionDirectoryService;
 use App\Services\MembershipReapplicationService;
 use Illuminate\Http\Request;
@@ -16,6 +19,7 @@ class DashboardController extends Controller
     public function __construct(
         private CampaignContributionDirectoryService $contributions,
         private MembershipReapplicationService $reapplications,
+        private AnnouncementService $announcements,
     ) {}
 
     public function __invoke(Request $request): Response
@@ -36,6 +40,12 @@ class DashboardController extends Controller
             'canReapply' => $profile !== null && $this->reapplications->blockedReason($profile) === null,
             'contributionSummary' => $profile ? $this->contributions->memberSummary($profile) : null,
             'activeCampaigns' => $profile ? $this->contributions->activeCampaignsFor($profile) : [],
+            // Applicants cannot open announcements in the portal yet.
+            'recentAnnouncements' => in_array($profile?->membership_status, [null, MembershipStatusEnum::PENDING_APPROVAL, MembershipStatusEnum::REJECTED], true)
+                ? []
+                : $this->announcements->latestPublished()
+                    ->map(fn (Announcement $item): array => AnnouncementResource::published($item, forMember: true))
+                    ->all(),
         ]);
     }
 }

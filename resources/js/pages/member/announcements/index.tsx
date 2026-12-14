@@ -1,23 +1,20 @@
+import { router, usePage } from '@inertiajs/react';
 import { Megaphone, ArrowRight } from 'lucide-react';
-import React, { useMemo } from 'react';
+import React from 'react';
+import { AnnouncementPhoto } from '@/components/public/announcement-photo';
 import { Card, CardContent } from '@/components/snn/card';
 import { EmptyState } from '@/components/snn/empty-state';
 import Link from '@/components/snn/link';
 import { MemberPage } from '@/components/snn/page';
-import { useStore } from '@/lib/store';
+import { Pagination } from '@/components/snn/pagination';
+import type { PageMeta, PublishedAnnouncement } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
 
 export default function MemberAnnouncementsPage() {
-    const { data } = useStore();
-    const announcements = useMemo(
-        () =>
-            data.announcements
-                .filter((a) => a.status === 'published')
-                .sort((a, b) =>
-                    b.publicationDate.localeCompare(a.publicationDate),
-                ),
-        [data.announcements],
-    );
+    const { announcements, pagination } = usePage<{
+        announcements: PublishedAnnouncement[];
+        pagination: PageMeta;
+    }>().props;
 
     return (
         <MemberPage
@@ -33,12 +30,14 @@ export default function MemberAnnouncementsPage() {
                         >
                             <CardContent>
                                 <div className="flex items-start gap-4">
-                                    <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-sage text-xl font-semibold text-brand">
-                                        {a.deceasedName.charAt(0)}
-                                    </div>
+                                    <AnnouncementPhoto
+                                        name={a.deceasedName}
+                                        photoUrl={a.photoUrl}
+                                        className="h-14 w-14"
+                                    />
                                     <div className="min-w-0 flex-1">
                                         <p className="mb-1 text-xs text-ink/60">
-                                            {formatDate(a.publicationDate)}
+                                            {formatDate(a.publishedAt)}
                                         </p>
                                         <Link
                                             href={`/member/announcements/${a.id}`}
@@ -72,6 +71,15 @@ export default function MemberAnnouncementsPage() {
                     />
                 </Card>
             )}
+            <Pagination
+                currentPage={pagination.currentPage}
+                totalPages={pagination.lastPage}
+                onPageChange={(page) =>
+                    router.get('/member/announcements', { page })
+                }
+                totalItems={pagination.total}
+                pageSize={pagination.perPage}
+            />
         </MemberPage>
     );
 }

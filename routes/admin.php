@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\ChangeRequestController;
@@ -33,8 +34,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
     ->name('admin.')
     ->group(function () {
         Route::get('administrative-fees', [FundDistributionController::class, 'administrativeFees'])->name('administrative-fees');
-        Route::inertia('announcements', 'admin/announcements/index')->name('announcements.index');
-        Route::inertia('announcements/create', 'admin/announcements/create')->name('announcements.create');
+        Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+        Route::get('announcements/create', [AnnouncementController::class, 'create'])->name('announcements.create');
+        Route::post('announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
         Route::get('applications', [ApplicationController::class, 'index'])->name('applications.index');
         Route::post('applications/{application}/verify-fee', [ApplicationController::class, 'verifyJoiningFee'])->name('applications.verify-fee');
         Route::post('applications/{application}/reject-fee', [ApplicationController::class, 'rejectJoiningFee'])->name('applications.reject-fee');
@@ -108,7 +110,12 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::inertia('website-content/home', 'admin/website-content/home')->name('website-content.home');
         Route::inertia('website-content/legal', 'admin/website-content/legal')->name('website-content.legal');
         Route::inertia('website-content/membership', 'admin/website-content/membership')->name('website-content.membership');
-        Route::get('announcements/{id}/edit', PortalPageController::class)->defaults('component', 'admin/announcements/edit')->name('announcements.edit');
+        Route::get('announcements/{announcement}/edit', [AnnouncementController::class, 'edit'])->name('announcements.edit');
+        Route::put('announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
+        Route::get('announcements/{announcement}/preview', [AnnouncementController::class, 'preview'])->name('announcements.preview');
+        Route::post('announcements/{announcement}/publish', [AnnouncementController::class, 'publish'])->name('announcements.publish');
+        Route::post('announcements/{announcement}/unpublish', [AnnouncementController::class, 'unpublish'])->name('announcements.unpublish');
+        Route::post('announcements/{announcement}/archive', [AnnouncementController::class, 'archive'])->name('announcements.archive');
         Route::get('applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
         Route::post('applications/{application}/approve', [ApplicationController::class, 'approve'])->name('applications.approve');
         Route::post('applications/{application}/reject', [ApplicationController::class, 'reject'])->name('applications.reject');

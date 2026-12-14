@@ -18,18 +18,17 @@ import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
 import { useStore } from '@/lib/store';
-import type { PublicTestimonial } from '@/lib/types';
+import type { PublicTestimonial, PublishedAnnouncement } from '@/lib/types';
 import { formatCurrency, LOGO_SRC } from '@/lib/utils';
 
 export default function HomePage() {
-    const { testimonials } = usePage<{ testimonials: PublicTestimonial[] }>()
-        .props;
+    const { announcements, testimonials } = usePage<{
+        announcements: PublishedAnnouncement[];
+        testimonials: PublicTestimonial[];
+    }>().props;
     const { data } = useStore();
     const activeCampaigns = data.campaigns
         .filter((c) => c.status === 'active')
-        .slice(0, 3);
-    const publishedAnnouncements = data.announcements
-        .filter((a) => a.status === 'published')
         .slice(0, 3);
 
     const totalMembers = data.members.filter((m) =>
@@ -452,7 +451,10 @@ export default function HomePage() {
             </section>
 
             {/* Recent Announcements */}
-            <section className="bg-sage/30 py-16 md:py-20">
+            <section
+                className="bg-sage/30 py-16 md:py-20"
+                hidden={announcements.length === 0}
+            >
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
@@ -472,7 +474,7 @@ export default function HomePage() {
                         </ButtonLink>
                     </div>
                     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {publishedAnnouncements.map((a) => (
+                        {announcements.map((a) => (
                             <AnnouncementCard key={a.id} announcement={a} />
                         ))}
                     </div>

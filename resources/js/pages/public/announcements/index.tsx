@@ -1,41 +1,22 @@
+import { usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
-import React, { useState, useMemo } from 'react';
+import React from 'react';
 import { AnnouncementCard } from '@/components/public/announcement-card';
 import { PublicLayout } from '@/components/public/public-layout';
 import { Card, CardContent } from '@/components/snn/card';
 import { EmptyState } from '@/components/snn/empty-state';
 import { Input } from '@/components/snn/input';
 import { Pagination } from '@/components/snn/pagination';
-import { useStore } from '@/lib/store';
-
-const PAGE_SIZE = 9;
+import { useListFilters } from '@/hooks/use-list-filters';
+import type { PageMeta, PublishedAnnouncement } from '@/lib/types';
 
 export default function AnnouncementsPage() {
-    const { data } = useStore();
-    const [search, setSearch] = useState('');
-    const [page, setPage] = useState(1);
-
-    const published = useMemo(
-        () => data.announcements.filter((a) => a.status === 'published'),
-        [data.announcements],
-    );
-
-    const filtered = useMemo(() => {
-        return published.filter((a) => {
-            if (
-                search &&
-                !a.title.toLowerCase().includes(search.toLowerCase()) &&
-                !a.deceasedName.toLowerCase().includes(search.toLowerCase())
-            ) {
-                return false;
-            }
-
-            return true;
-        });
-    }, [published, search]);
-
-    const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
-    const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const { announcements, pagination, filters } = usePage<{
+        announcements: PublishedAnnouncement[];
+        pagination: PageMeta;
+        filters: { search: string };
+    }>().props;
+    const list = useListFilters('/announcements', filters);
 
     return (
         <PublicLayout>
@@ -62,21 +43,24 @@ export default function AnnouncementsPage() {
                                 <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink/40" />
                                 <Input
                                     placeholder="Search announcements..."
-                                    value={search}
-                                    onChange={(e) => {
-                                        setSearch(e.target.value);
-                                        setPage(1);
-                                    }}
+                                    value={list.values.search}
+                                    onChange={(e) =>
+                                        list.update(
+                                            'search',
+                                            e.target.value,
+                                            true,
+                                        )
+                                    }
                                     className="pl-10"
                                 />
                             </div>
                         </CardContent>
                     </Card>
 
-                    {paged.length > 0 ? (
+                    {announcements.length > 0 ? (
                         <>
                             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                                {paged.map((a) => (
+                                {announcements.map((a) => (
                                     <AnnouncementCard
                                         key={a.id}
                                         announcement={a}
@@ -84,18 +68,22 @@ export default function AnnouncementsPage() {
                                 ))}
                             </div>
                             <Pagination
-                                currentPage={page}
-                                totalPages={totalPages}
-                                onPageChange={setPage}
-                                totalItems={filtered.length}
-                                pageSize={PAGE_SIZE}
+                                currentPage={pagination.currentPage}
+                                totalPages={pagination.lastPage}
+                                onPageChange={list.goToPage}
+                                totalItems={pagination.total}
+                                pageSize={pagination.perPage}
                             />
                         </>
                     ) : (
                         <Card>
                             <EmptyState
                                 title="No announcements found"
-                                description="Try adjusting your search to see more announcements."
+                                description={
+                                    filters.search
+                                        ? 'Try adjusting your search to see more announcements.'
+                                        : 'Announcements will appear here when published.'
+                                }
                             />
                         </Card>
                     )}

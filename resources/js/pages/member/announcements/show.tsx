@@ -1,38 +1,19 @@
+import { usePage } from '@inertiajs/react';
 import { Calendar, Clock, FileText } from 'lucide-react';
 import React from 'react';
-import { ButtonLink } from '@/components/snn/button';
+import { AnnouncementPhoto } from '@/components/public/announcement-photo';
 import { Card, CardContent } from '@/components/snn/card';
 import Link from '@/components/snn/link';
-import { useParams } from '@/components/snn/navigation';
 import { MemberPage } from '@/components/snn/page';
-import { useStore } from '@/lib/store';
+import type { PublishedAnnouncement } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
+import { index } from '@/routes/member/announcements';
 
 export default function MemberAnnouncementDetailPage() {
-    const params = useParams();
-    const { data } = useStore();
-    const announcement = data.announcements.find((a) => a.id === params.id);
-
-    if (!announcement) {
-        return (
-            <MemberPage title="Announcement not found">
-                <Card>
-                    <CardContent className="py-10 text-center">
-                        <ButtonLink
-                            href="/member/announcements"
-                            variant="outline"
-                        >
-                            Back to Announcements
-                        </ButtonLink>
-                    </CardContent>
-                </Card>
-            </MemberPage>
-        );
-    }
-
-    const campaign = announcement.relatedCampaignId
-        ? data.campaigns.find((c) => c.id === announcement.relatedCampaignId)
-        : null;
+    const { announcement } = usePage<{
+        announcement: PublishedAnnouncement;
+    }>().props;
+    const { campaign } = announcement;
 
     return (
         <MemberPage
@@ -40,7 +21,7 @@ export default function MemberAnnouncementDetailPage() {
             description={`In memory of ${announcement.deceasedName}`}
             breadcrumbs={[
                 { label: 'Dashboard', href: '/member/dashboard' },
-                { label: 'Announcements', href: '/member/announcements' },
+                { label: 'Announcements', href: index.url() },
                 { label: 'Details' },
             ]}
         >
@@ -48,9 +29,15 @@ export default function MemberAnnouncementDetailPage() {
                 <Card>
                     <CardContent>
                         <div className="mb-6 flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-                            <div className="flex h-24 w-24 flex-shrink-0 items-center justify-center rounded-full bg-sage text-3xl font-bold text-brand">
-                                {announcement.deceasedName.charAt(0)}
-                            </div>
+                            <AnnouncementPhoto
+                                name={announcement.deceasedName}
+                                photoUrl={announcement.photoUrl}
+                                className={
+                                    announcement.photoUrl
+                                        ? 'h-48 w-48 rounded-lg'
+                                        : 'h-24 w-24 text-3xl'
+                                }
+                            />
                             <div className="text-center sm:text-left">
                                 <h2 className="text-xl font-semibold text-brand">
                                     {announcement.deceasedName}
@@ -68,9 +55,7 @@ export default function MemberAnnouncementDetailPage() {
                                     <p className="flex items-center justify-center gap-1.5 sm:justify-start">
                                         <Calendar className="h-3.5 w-3.5" />{' '}
                                         Published:{' '}
-                                        {formatDate(
-                                            announcement.publicationDate,
-                                        )}
+                                        {formatDate(announcement.publishedAt)}
                                     </p>
                                 </div>
                             </div>

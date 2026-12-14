@@ -2,6 +2,7 @@
 
 use App\Enums\PortalEnum;
 use App\Enums\RoleEnum;
+use App\Models\Announcement;
 use App\Models\MemberProfile;
 use App\Models\Testimonial;
 use App\Models\User;
@@ -36,6 +37,7 @@ function portalUrl(string $name): string
     foreach (Route::getRoutes()->getByName($name)->parameterNames() as $parameter) {
         $parameters[$parameter] = match ($parameter) {
             'application', 'member' => MemberProfile::factory()->create()->id,
+            'announcement' => Announcement::factory()->published()->create()->id,
             'testimonial' => Testimonial::factory()->create()->id,
             default => 'm-001',
         };
@@ -55,7 +57,7 @@ function portalRouteNames(string $portal): array
     preg_match_all("/->name\\('([^']+)'\\)/", file_get_contents(dirname(__DIR__, 3)."/routes/{$portal}.php"), $matches);
 
     return collect($matches[1])
-        ->reject(fn (string $name) => str_ends_with($name, '.') || preg_match('/\.(approve|reject|request-info|store|update|destroy|information|mark-eligible|remove|submit|remind|verify-fee|reject-fee|joining-fee-proof|email-change\.(verify|resend|cancel)|apply|decline|terminate|record-payment|hide)$/', $name) || in_array($name, ['claims.show', 'claims.documents.show', 'reapply', 'testimonials.edit'], true))
+        ->reject(fn (string $name) => str_ends_with($name, '.') || preg_match('/\.(approve|reject|request-info|store|update|destroy|information|mark-eligible|remove|submit|remind|verify-fee|reject-fee|joining-fee-proof|email-change\.(verify|resend|cancel)|apply|decline|terminate|record-payment|hide|unpublish|archive)$/', $name) || in_array($name, ['claims.show', 'claims.documents.show', 'reapply', 'testimonials.edit', 'announcements.publish'], true))
         ->mapWithKeys(fn (string $name) => ["{$portal}.{$name}" => ["{$portal}.{$name}"]])
         ->all();
 }
@@ -159,7 +161,7 @@ test('every portal and public route points at an existing page component', funct
 
 test('public pages are reachable by guests', function (string $uri) {
     $this->get($uri)->assertOk();
-})->with(['/', '/about', '/membership', '/campaigns', '/campaigns/c-001', '/about/founders/khadija-gibson-white', '/about/founders/omby-nyongole', '/announcements', '/announcements/a-001', '/testimonials', '/faq', '/contact', '/privacy-policy', '/terms-and-conditions', '/application-status', '/registration-success', '/verify-email', '/activate-account']);
+})->with(['/', '/about', '/membership', '/campaigns', '/campaigns/c-001', '/about/founders/khadija-gibson-white', '/about/founders/omby-nyongole', '/announcements', '/testimonials', '/faq', '/contact', '/privacy-policy', '/terms-and-conditions', '/application-status', '/registration-success', '/verify-email', '/activate-account']);
 
 test('forbidden and missing pages render the Inertia error page', function () {
     $this->actingAs(userWithRoles(RoleEnum::USER))

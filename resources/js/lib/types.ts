@@ -418,3 +418,19 @@ export interface AppData {
     settings: Settings;
     mockToday: string;
 }
+
+export interface PublishedAnnouncement {
+    id: string;
+    title: string;
+    deceasedName: string;
+    dateOfDeath: string | null;
+    description: string;
+    photoUrl: string | null;
+    publishedAt: string | null;
+    campaign?: { id: string; title: string } | null;
+}
+
+export interface AdminAnnouncement extends PublishedAnnouncement {
+    status: AnnouncementStatus;
+    campaignId: string | null;
+}

@@ -10,8 +10,8 @@ import {
     LayoutDashboard,
     Megaphone,
     MessageSquare,
+    Palette,
     Receipt,
-    Settings,
     Shield,
     User,
     Users,
@@ -127,12 +127,12 @@ export const memberNav: NavGroup[] = [
     {
         label: 'Account',
         items: [
+            { title: 'Security', href: '/settings/security', icon: Shield },
             {
-                title: 'Account Settings',
-                href: '/member/settings',
-                icon: Settings,
+                title: 'Appearance',
+                href: '/settings/appearance',
+                icon: Palette,
             },
-            { title: 'Security', href: '/member/security', icon: Shield },
         ],
     },
 ];
@@ -146,8 +146,8 @@ const APPLICANT_PATH_PREFIXES = [
     '/member/membership',
     '/member/joining-fee',
     '/member/change-requests',
-    '/member/settings',
-    '/member/security',
+    '/settings/security',
+    '/settings/appearance',
     '/member/notifications',
 ];
 

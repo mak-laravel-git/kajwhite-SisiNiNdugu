@@ -14,7 +14,7 @@ import {
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { cn, toUrl } from '@/lib/utils';
 import { NavBadge } from './nav-badge';
-import { isNodeActive, isPathActive } from './nav-utils';
+import { isLeafActive, isNodeActive } from './nav-utils';
 import type { NavNode, NavNodeClassNames } from './types';
 
 /** Merge a slot's default + per-node override onto an optional base. */
@@ -160,7 +160,7 @@ function FlyoutNode({ node, currentPath, defaults }: NavFlyoutProps) {
         return <DropdownMenuItem disabled>{label}</DropdownMenuItem>;
     }
 
-    const active = isPathActive(node.href, currentPath);
+    const active = isLeafActive(node, currentPath);
 
     return (
         <DropdownMenuItem

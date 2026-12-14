@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'campaign_id', 'member_profile_id', 'amount_due_cents', 'status',
     'verified_by', 'verified_at', 'rejection_reason', 'last_reminded_at',
+    'due_soon_reminded_at', 'overdue_reminded_at',
 ])]
 class CampaignObligation extends Model
 {
@@ -149,6 +150,8 @@ class CampaignObligation extends Model
             'status' => CampaignObligationStatusEnum::class,
             'verified_at' => 'datetime',
             'last_reminded_at' => 'datetime',
+            'due_soon_reminded_at' => 'datetime',
+            'overdue_reminded_at' => 'datetime',
         ];
     }
 }

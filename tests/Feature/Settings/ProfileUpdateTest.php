@@ -1,6 +1,9 @@
 <?php
 
+use App\Enums\RoleEnum;
 use App\Models\User;
+use Database\Seeders\PermissionSeeder;
+use Database\Seeders\RoleSeeder;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -50,36 +53,41 @@ test('email verification status is unchanged when the email address is unchanged
     expect($user->refresh()->email_verified_at)->not->toBeNull();
 });
 
-test('user can delete their account', function () {
+test('accounts cannot be deleted from settings', function () {
     $user = User::factory()->create();
 
-    $response = $this
-        ->actingAs($user)
-        ->delete(route('profile.destroy'), [
-            'password' => 'password',
-        ]);
-
-    $response
-        ->assertSessionHasNoErrors()
-        ->assertRedirect(route('home'));
-
-    $this->assertGuest();
-    expect($user->fresh())->toBeNull();
-});
-
-test('correct password must be provided to delete account', function () {
-    $user = User::factory()->create();
-
-    $response = $this
-        ->actingAs($user)
-        ->from(route('profile.edit'))
-        ->delete(route('profile.destroy'), [
-            'password' => 'wrong-password',
-        ]);
-
-    $response
-        ->assertSessionHasErrors('password')
-        ->assertRedirect(route('profile.edit'));
+    $this->actingAs($user)
+        ->delete('/settings/profile', ['password' => 'password'])
+        ->assertMethodNotAllowed();
 
     expect($user->fresh())->not->toBeNull();
+});
+
+test('members cannot change their name or email outside the member profile', function () {
+    $this->seed([PermissionSeeder::class, RoleSeeder::class]);
+    $member = User::factory()->create()->assignRole(RoleEnum::USER->value);
+
+    $this->actingAs($member)
+        ->get(route('profile.edit'))
+        ->assertRedirect(route('member.profile'));
+
+    $this->actingAs($member)
+        ->patch(route('profile.update'), ['name' => 'Changed', 'email' => 'changed@example.com'])
+        ->assertForbidden();
+
+    expect($member->refresh()->name)->not->toBe('Changed')
+        ->and($member->email)->not->toBe('changed@example.com');
+});
+
+test('portal admins edit their profile here', function () {
+    $this->seed([PermissionSeeder::class, RoleSeeder::class]);
+    $admin = User::factory()->create()->assignRole(RoleEnum::ADMIN->value);
+
+    $this->actingAs($admin)->get(route('profile.edit'))->assertOk();
+
+    $this->actingAs($admin)
+        ->patch(route('profile.update'), ['name' => 'New Admin Name', 'email' => $admin->email])
+        ->assertSessionHasNoErrors();
+
+    expect($admin->refresh()->name)->toBe('New Admin Name');
 });

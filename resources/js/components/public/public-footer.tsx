@@ -2,9 +2,12 @@ import { Mail, Phone, MessageCircle } from 'lucide-react';
 import React from 'react';
 import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
+import { useOrganization, whatsAppUrl } from '@/hooks/use-organization';
 import { LOGO_SRC } from '@/lib/utils';
 
 export function PublicFooter() {
+    const organization = useOrganization();
+
     return (
         <footer className="mt-16 bg-brand text-ivory">
             <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -142,27 +145,24 @@ export function PublicFooter() {
                             <li className="flex items-start gap-2">
                                 <Mail className="mt-0.5 h-4 w-4 flex-shrink-0 text-gold" />
                                 <a
-                                    href="mailto:ssnindugu@gmail.com"
+                                    href={`mailto:${organization.email}`}
                                     className="break-all text-ivory/80 hover:text-white"
                                 >
-                                    ssnindugu@gmail.com
+                                    {organization.email}
                                 </a>
                             </li>
                             <li className="flex items-start gap-2">
                                 <MessageCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-gold" />
                                 <div>
-                                    <a
-                                        href="https://wa.me/13012817158"
-                                        className="block text-ivory/80 hover:text-white"
-                                    >
-                                        +1 301-281-7158
-                                    </a>
-                                    <a
-                                        href="https://wa.me/12407959070"
-                                        className="block text-ivory/80 hover:text-white"
-                                    >
-                                        +1 240-795-9070
-                                    </a>
+                                    {organization.phones.map((phone) => (
+                                        <a
+                                            key={phone}
+                                            href={whatsAppUrl(phone)}
+                                            className="block text-ivory/80 hover:text-white"
+                                        >
+                                            {phone}
+                                        </a>
+                                    ))}
                                 </div>
                             </li>
                             <li className="flex items-start gap-2">
@@ -177,8 +177,8 @@ export function PublicFooter() {
 
                 <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-ivory/15 pt-6 text-xs text-ivory/60 sm:flex-row">
                     <p>
-                        © {new Date().getFullYear()} Sisi Ni Ndugu. All rights
-                        reserved. Prototype for UI/UX review.
+                        © {new Date().getFullYear()} {organization.name}. All
+                        rights reserved. Prototype for UI/UX review.
                     </p>
                     <div className="flex items-center gap-4">
                         <Link

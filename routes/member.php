@@ -69,8 +69,6 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::get('reapply', [ReapplicationController::class, 'create'])->name('reapply');
         Route::post('reapply', [ReapplicationController::class, 'store'])->name('reapply.store');
         Route::get('receipts', [ReceiptController::class, 'index'])->name('receipts.index');
-        Route::inertia('security', 'member/security')->name('security');
-        Route::inertia('settings', 'member/settings')->name('settings');
         Route::get('testimonials', [TestimonialController::class, 'index'])->name('testimonials.index');
         Route::get('testimonials/create', [TestimonialController::class, 'create'])->name('testimonials.create');
         Route::post('testimonials', [TestimonialController::class, 'store'])->name('testimonials.store');

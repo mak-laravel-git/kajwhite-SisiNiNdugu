@@ -14,7 +14,7 @@ import {
 import { cn, toUrl } from '@/lib/utils';
 import { NavBadge } from './nav-badge';
 import { NavFlyout } from './nav-flyout';
-import { isNodeActive, isPathActive } from './nav-utils';
+import { isNodeActive, isLeafActive } from './nav-utils';
 import type { NavNode, NavNodeClassNames } from './types';
 
 interface NavNodeItemProps {
@@ -109,7 +109,7 @@ function NavRow({
 
 function NavLeaf({ node, depth, currentPath, defaults }: NavNodeItemProps) {
     const { isMobile, setOpenMobile } = useSidebar();
-    const active = isPathActive(node.href, currentPath);
+    const active = isLeafActive(node, currentPath);
 
     const handleNavigate = () => {
         if (isMobile) {

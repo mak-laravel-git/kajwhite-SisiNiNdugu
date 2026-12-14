@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Bell } from 'lucide-react';
+import { Bell, Globe } from 'lucide-react';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -63,6 +63,12 @@ export function PortalHeaderActions() {
                     </Select>
                 </>
             )}
+            <Button asChild variant="outline" size="sm">
+                <Link href="/" aria-label="View public website">
+                    <Globe className="size-4" />
+                    <span className="hidden sm:inline">View Site</span>
+                </Link>
+            </Button>
             <Button
                 asChild
                 variant="ghost"

@@ -1,4 +1,5 @@
-import { Save, Send, Info } from 'lucide-react';
+import { router, useForm, usePage } from '@inertiajs/react';
+import { Save, Send, Info, RotateCcw } from 'lucide-react';
 import React, { useState } from 'react';
 import { Button } from '@/components/snn/button';
 import {
@@ -9,21 +10,55 @@ import {
 } from '@/components/snn/card';
 import { Input, Select } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
+import { destroy, testSend, update } from '@/routes/admin/settings/email';
+
+interface EmailSettings {
+    custom: boolean;
+    host: string;
+    port: number;
+    encryption: string;
+    username: string;
+    hasPassword: boolean;
+    fromAddress: string;
+    fromName: string;
+}
 
 export default function EmailSettingsPage() {
-    const toast = useToast();
-    const [form, setForm] = useState({
-        provider: 'simulated',
-        senderName: 'Sisi Ni Ndugu',
-        senderEmail: 'noreply@snn.example',
+    const { settings, testRecipient } = usePage<{
+        settings: EmailSettings;
+        testRecipient: string;
+    }>().props;
+    const form = useForm({
+        host: settings.host,
+        port: String(settings.port),
+        encryption: settings.encryption,
+        username: settings.username,
+        password: '',
+        from_address: settings.fromAddress,
+        from_name: settings.fromName,
+        current_password: '',
     });
+    const [testing, setTesting] = useState(false);
 
-    const handleSave = () => toast.success('Email settings saved (simulated)');
+    const options = {
+        preserveScroll: true,
+        onFinish: () => form.reset('password', 'current_password'),
+    };
+
+    const handleSave = (e: React.FormEvent) => {
+        e.preventDefault();
+        form.put(update.url(), options);
+    };
+
     const handleTest = () =>
-        toast.success(
-            'Test email sent (simulated)',
-            'In production, this would send a test email to verify SMTP configuration.',
+        router.post(
+            testSend.url(),
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setTesting(true),
+                onFinish: () => setTesting(false),
+            },
         );
 
     return (
@@ -35,71 +70,137 @@ export default function EmailSettingsPage() {
                 { label: 'Email' },
             ]}
         >
-            <div className="max-w-2xl space-y-4">
+            <form onSubmit={handleSave} className="max-w-2xl space-y-4">
                 <Card className="bg-sage/40">
                     <CardContent>
                         <div className="flex items-start gap-2">
                             <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-gold" />
                             <p className="text-xs text-ink/70">
-                                This is a simulated SMTP configuration form. No
-                                real SMTP credentials are stored or used. The
-                                prototype logs emails in the Email History
-                                instead of sending them.
+                                {settings.custom
+                                    ? 'Emails are sent with the SMTP settings saved here. If they fail, the server’s default settings are used instead.'
+                                    : 'Emails are sent with the server’s default settings. Save the form to use your own SMTP account.'}
                             </p>
                         </div>
                     </CardContent>
                 </Card>
                 <Card>
                     <CardHeader>
-                        <CardTitle>SMTP Configuration (Simulated)</CardTitle>
+                        <CardTitle>SMTP Configuration</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <Select
-                            label="Email Provider"
-                            value={form.provider}
-                            onChange={(e) =>
-                                setForm({ ...form, provider: e.target.value })
-                            }
-                        >
-                            <option value="simulated">
-                                Simulated (No Real Sending)
-                            </option>
-                            <option value="smtp">SMTP (Production Only)</option>
-                            <option value="sendgrid">
-                                SendGrid (Production Only)
-                            </option>
-                            <option value="mailgun">
-                                Mailgun (Production Only)
-                            </option>
-                        </Select>
                         <Input
-                            label="Sender Name"
-                            value={form.senderName}
+                            label="SMTP Host"
+                            value={form.data.host}
                             onChange={(e) =>
-                                setForm({ ...form, senderName: e.target.value })
+                                form.setData('host', e.target.value)
                             }
+                            error={form.errors.host}
+                            required
                         />
-                        <Input
-                            label="Sender Email"
-                            type="email"
-                            value={form.senderEmail}
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    senderEmail: e.target.value,
-                                })
-                            }
-                        />
-                        <div className="flex justify-end gap-2 border-t border-sage/70 pt-4">
-                            <Button
-                                variant="outline"
-                                onClick={handleTest}
-                                leftIcon={<Send className="h-4 w-4" />}
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <Select
+                                label="Encryption"
+                                value={form.data.encryption}
+                                onChange={(e) =>
+                                    form.setData('encryption', e.target.value)
+                                }
+                                error={form.errors.encryption}
                             >
-                                Send Test Email
-                            </Button>
+                                <option value="ssl">SSL (usually 465)</option>
+                                <option value="tls">
+                                    STARTTLS (usually 587)
+                                </option>
+                            </Select>
+                            <Input
+                                label="Port"
+                                type="number"
+                                value={form.data.port}
+                                onChange={(e) =>
+                                    form.setData('port', e.target.value)
+                                }
+                                error={form.errors.port}
+                                required
+                            />
+                        </div>
+                        <Input
+                            label="Username"
+                            autoComplete="off"
+                            value={form.data.username}
+                            onChange={(e) =>
+                                form.setData('username', e.target.value)
+                            }
+                            error={form.errors.username}
+                        />
+                        <Input
+                            label="Password"
+                            type="password"
+                            autoComplete="new-password"
+                            value={form.data.password}
+                            onChange={(e) =>
+                                form.setData('password', e.target.value)
+                            }
+                            error={form.errors.password}
+                            hint={
+                                settings.hasPassword
+                                    ? 'A password is saved. Leave blank to keep it.'
+                                    : undefined
+                            }
+                        />
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <Input
+                                label="Sender Name"
+                                value={form.data.from_name}
+                                onChange={(e) =>
+                                    form.setData('from_name', e.target.value)
+                                }
+                                error={form.errors.from_name}
+                                required
+                            />
+                            <Input
+                                label="Sender Email"
+                                type="email"
+                                value={form.data.from_address}
+                                onChange={(e) =>
+                                    form.setData('from_address', e.target.value)
+                                }
+                                error={form.errors.from_address}
+                                required
+                            />
+                        </div>
+                        <div className="border-t border-sage/70 pt-4">
+                            <Input
+                                label="Your Password"
+                                type="password"
+                                autoComplete="current-password"
+                                value={form.data.current_password}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'current_password',
+                                        e.target.value,
+                                    )
+                                }
+                                error={form.errors.current_password}
+                                hint="Required to change email settings"
+                                required
+                            />
+                        </div>
+                        <div className="flex flex-wrap justify-end gap-2">
+                            {settings.custom && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={form.processing}
+                                    onClick={() =>
+                                        form.delete(destroy.url(), options)
+                                    }
+                                    leftIcon={<RotateCcw className="h-4 w-4" />}
+                                >
+                                    Use Server Default
+                                </Button>
+                            )}
                             <Button
-                                onClick={handleSave}
+                                type="submit"
+                                disabled={form.processing}
                                 leftIcon={<Save className="h-4 w-4" />}
                             >
                                 Save Settings
@@ -107,7 +208,26 @@ export default function EmailSettingsPage() {
                         </div>
                     </CardContent>
                 </Card>
-            </div>
+                <Card>
+                    <CardContent>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-sm text-ink/70">
+                                Send a test email to {testRecipient} using the
+                                saved settings only.
+                            </p>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={testing}
+                                onClick={handleTest}
+                                leftIcon={<Send className="h-4 w-4" />}
+                            >
+                                {testing ? 'Sending…' : 'Send Test Email'}
+                            </Button>
+                        </div>
+                    </CardContent>
+                </Card>
+            </form>
         </AdminPage>
     );
 }

@@ -1,5 +1,6 @@
+import { useForm, usePage } from '@inertiajs/react';
 import { Save } from 'lucide-react';
-import React, { useState } from 'react';
+import React from 'react';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -7,19 +8,32 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
-import { Input, Select } from '@/components/snn/input';
+import { Input } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useStore } from '@/lib/store';
+import { update } from '@/routes/admin/settings/general';
 
 export default function GeneralSettingsPage() {
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const [form, setForm] = useState(data.settings);
+    const { settings, currency, timezone } = usePage<{
+        settings: { name: string; email: string; phones: string[] };
+        currency: string;
+        timezone: string;
+    }>().props;
+    const form = useForm({
+        name: settings.name,
+        email: settings.email,
+        phones: [settings.phones[0] ?? '', settings.phones[1] ?? ''],
+    });
+    const errors = form.errors as Record<string, string | undefined>;
 
-    const handleSave = () => {
-        dispatch({ type: 'UPDATE_SETTINGS', settings: form });
-        toast.success('Settings saved');
+    const setPhone = (index: number, value: string) =>
+        form.setData(
+            'phones',
+            form.data.phones.map((phone, i) => (i === index ? value : phone)),
+        );
+
+    const handleSave = (e: React.FormEvent) => {
+        e.preventDefault();
+        form.put(update.url(), { preserveScroll: true });
     };
 
     return (
@@ -31,106 +45,62 @@ export default function GeneralSettingsPage() {
                 { label: 'General' },
             ]}
         >
-            <div className="max-w-2xl">
+            <form onSubmit={handleSave} className="max-w-2xl">
                 <Card>
                     <CardHeader>
                         <CardTitle>Organization Information</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
+                        <p className="text-xs text-ink/60">
+                            Shown on the public website. Replies to emails sent
+                            from the website come back to the official email.
+                        </p>
                         <Input
                             label="Organization Name"
-                            value={form.organizationName}
+                            value={form.data.name}
                             onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    organizationName: e.target.value,
-                                })
+                                form.setData('name', e.target.value)
                             }
+                            error={errors.name}
+                            required
                         />
                         <Input
                             label="Official Email"
                             type="email"
-                            value={form.officialEmail}
+                            value={form.data.email}
                             onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    officialEmail: e.target.value,
-                                })
+                                form.setData('email', e.target.value)
                             }
+                            error={errors.email}
+                            required
                         />
                         <Input
-                            label="Contact Number 1"
-                            value={form.contactNumbers[0]}
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    contactNumbers: [
-                                        e.target.value,
-                                        ...form.contactNumbers.slice(1),
-                                    ],
-                                })
-                            }
+                            label="Contact Number 1 (WhatsApp)"
+                            value={form.data.phones[0]}
+                            onChange={(e) => setPhone(0, e.target.value)}
+                            error={errors['phones.0']}
+                            hint="Include the country code, e.g. +1 301-281-7158"
+                            required
                         />
                         <Input
-                            label="Contact Number 2"
-                            value={form.contactNumbers[1]}
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    contactNumbers: [
-                                        form.contactNumbers[0],
-                                        e.target.value,
-                                    ],
-                                })
-                            }
+                            label="Contact Number 2 (WhatsApp)"
+                            value={form.data.phones[1]}
+                            onChange={(e) => setPhone(1, e.target.value)}
+                            error={errors['phones.1']}
                         />
                         <div className="grid gap-4 sm:grid-cols-2">
-                            <Select
+                            <Input label="Currency" value={currency} readOnly />
+                            <Input
                                 label="Timezone"
-                                value={form.timezone}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        timezone: e.target.value,
-                                    })
-                                }
-                            >
-                                <option value="America/New_York">
-                                    Eastern (America/New_York)
-                                </option>
-                                <option value="America/Chicago">
-                                    Central (America/Chicago)
-                                </option>
-                                <option value="America/Denver">
-                                    Mountain (America/Denver)
-                                </option>
-                                <option value="America/Los_Angeles">
-                                    Pacific (America/Los_Angeles)
-                                </option>
-                            </Select>
-                            <Select
-                                label="Currency"
-                                value={form.currency}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        currency: e.target.value,
-                                    })
-                                }
-                            >
-                                <option value="USD">USD ($)</option>
-                            </Select>
+                                value={timezone}
+                                hint="Used for deadlines and daily jobs"
+                                readOnly
+                            />
                         </div>
-                        <Input
-                            label="Date Format"
-                            value={form.dateFormat}
-                            onChange={(e) =>
-                                setForm({ ...form, dateFormat: e.target.value })
-                            }
-                        />
                         <div className="flex justify-end border-t border-sage/70 pt-4">
                             <Button
-                                onClick={handleSave}
+                                type="submit"
+                                disabled={form.processing}
                                 leftIcon={<Save className="h-4 w-4" />}
                             >
                                 Save Changes
@@ -138,7 +108,7 @@ export default function GeneralSettingsPage() {
                         </div>
                     </CardContent>
                 </Card>
-            </div>
+            </form>
         </AdminPage>
     );
 }

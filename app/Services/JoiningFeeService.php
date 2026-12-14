@@ -8,6 +8,7 @@ use App\Models\JoiningFeeObligation;
 use App\Models\JoiningFeeSubmission;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Notifications\PaymentVerifiedNotification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -150,6 +151,11 @@ class JoiningFeeService
             $this->receipts->createForJoiningFee($locked->fresh(['submissions']), $admin);
 
             $locked->loadMissing('memberProfile.user');
+            $locked->memberProfile->user->notify(new PaymentVerifiedNotification(
+                $locked->amount_cents,
+                route('member.joining-fee'),
+            ));
+
             AdminActivity::create([
                 'admin_id' => $admin->id,
                 'action' => 'Verified joining fee',
@@ -208,9 +214,7 @@ class JoiningFeeService
      */
     private function zelleInstructions(): array
     {
-        $name = config('snn.zelle.recipient_name');
-        $handle = config('snn.zelle.handle');
-        $instructions = config('snn.zelle.instructions');
+        ['recipientName' => $name, 'handle' => $handle, 'instructions' => $instructions] = app(SettingsService::class)->zelle();
         $pending = blank($name) && blank($handle);
 
         return [

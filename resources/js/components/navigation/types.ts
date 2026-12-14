@@ -45,6 +45,8 @@ export interface NavNode {
     title: string;
     /** Destination. Omit for pure grouping rows. Accepts Wayfinder route objects. */
     href?: NonNullable<InertiaLinkProps['href']>;
+    /** Other paths that also highlight this row (pages reached from it). */
+    activePaths?: string[];
     /** Leading icon (Lucide component). */
     icon?: LucideIcon;
     /** Trailing badge (count or short text). */

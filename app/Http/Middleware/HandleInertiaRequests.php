@@ -4,7 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Enums\ChangeRequestStatusEnum;
 use App\Enums\MembershipStatusEnum;
+use App\Models\Campaign;
 use App\Models\MemberProfile;
+use App\Services\SettingsService;
 use App\Support\PortalRedirector;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -74,10 +76,11 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'organization' => fn (): array => app(SettingsService::class)->organization(),
             'snnPolicy' => [
                 'probationDays' => MemberProfile::probationDays(),
                 'reapplicationWaitDays' => MemberProfile::reapplicationWaitDays(),
-                'campaignDeadlineDays' => max(1, (int) config('snn.campaign_deadline_days', 7)),
+                'campaignDeadlineDays' => Campaign::deadlineDays(),
             ],
             'auth' => [
                 'user' => $user ? array_merge($user->toArray(), [

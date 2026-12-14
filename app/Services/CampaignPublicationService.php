@@ -13,6 +13,7 @@ use App\Models\Campaign;
 use App\Models\Claim;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Notifications\CampaignPublishedNotification;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -114,6 +115,10 @@ class CampaignPublicationService
                         'status' => CampaignObligationStatusEnum::Unpaid,
                     ],
                 );
+            }
+
+            foreach ($locked->obligations()->with('memberProfile.user')->get() as $obligation) {
+                $obligation->memberProfile->user->notify(new CampaignPublishedNotification($obligation));
             }
 
             if ($locked->claim_id !== null) {

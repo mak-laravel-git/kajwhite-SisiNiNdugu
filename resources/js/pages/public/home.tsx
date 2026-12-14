@@ -17,11 +17,14 @@ import { PublicLayout } from '@/components/public/public-layout';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
+import { useOrganization, whatsAppUrl } from '@/hooks/use-organization';
 import { useStore } from '@/lib/store';
 import type { PublicTestimonial, PublishedAnnouncement } from '@/lib/types';
 import { formatCurrency, LOGO_SRC } from '@/lib/utils';
 
 export default function HomePage() {
+    const organization = useOrganization();
+
     const { announcements, testimonials } = usePage<{
         announcements: PublishedAnnouncement[];
         testimonials: PublicTestimonial[];
@@ -570,39 +573,30 @@ export default function HomePage() {
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <a
-                                href="mailto:ssnindugu@gmail.com"
+                                href={`mailto:${organization.email}`}
                                 className="rounded-lg border border-white/15 bg-white/10 p-4 transition-colors hover:bg-white/15"
                             >
                                 <Mail className="mb-2 h-5 w-5 text-gold" />
                                 <p className="text-xs text-ivory/60">Email</p>
                                 <p className="text-sm font-medium break-all">
-                                    ssnindugu@gmail.com
+                                    {organization.email}
                                 </p>
                             </a>
-                            <a
-                                href="https://wa.me/13012817158"
-                                className="rounded-lg border border-white/15 bg-white/10 p-4 transition-colors hover:bg-white/15"
-                            >
-                                <MessageCircle className="mb-2 h-5 w-5 text-gold" />
-                                <p className="text-xs text-ivory/60">
-                                    WhatsApp
-                                </p>
-                                <p className="text-sm font-medium">
-                                    +1 301-281-7158
-                                </p>
-                            </a>
-                            <a
-                                href="https://wa.me/12407959070"
-                                className="rounded-lg border border-white/15 bg-white/10 p-4 transition-colors hover:bg-white/15"
-                            >
-                                <MessageCircle className="mb-2 h-5 w-5 text-gold" />
-                                <p className="text-xs text-ivory/60">
-                                    WhatsApp
-                                </p>
-                                <p className="text-sm font-medium">
-                                    +1 240-795-9070
-                                </p>
-                            </a>
+                            {organization.phones.map((phone) => (
+                                <a
+                                    key={phone}
+                                    href={whatsAppUrl(phone)}
+                                    className="rounded-lg border border-white/15 bg-white/10 p-4 transition-colors hover:bg-white/15"
+                                >
+                                    <MessageCircle className="mb-2 h-5 w-5 text-gold" />
+                                    <p className="text-xs text-ivory/60">
+                                        WhatsApp
+                                    </p>
+                                    <p className="text-sm font-medium">
+                                        {phone}
+                                    </p>
+                                </a>
+                            ))}
                             <div className="rounded-lg border border-white/15 bg-white/10 p-4">
                                 <Phone className="mb-2 h-5 w-5 text-gold" />
                                 <p className="text-xs text-ivory/60">

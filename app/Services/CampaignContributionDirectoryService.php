@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\CampaignObligationStatusEnum;
+use App\Enums\CampaignStatusEnum;
 use App\Models\Campaign;
 use App\Models\CampaignObligation;
 use App\Models\MemberProfile;
@@ -64,6 +65,49 @@ class CampaignContributionDirectoryService
             ->latest('id')
             ->get()
             ->map(fn (CampaignObligation $obligation): array => $this->listItem($obligation))
+            ->all();
+    }
+
+    /**
+     * Member dashboard numbers. Paid is what has a receipt (joining fee included).
+     *
+     * @return array{totalPaidCents: int, outstandingCount: int, overdueCount: int, pendingCount: int}
+     */
+    public function memberSummary(MemberProfile $profile): array
+    {
+        $obligations = CampaignObligation::query()->where('member_profile_id', $profile->id);
+
+        return [
+            'totalPaidCents' => (int) Receipt::query()->where('member_profile_id', $profile->id)->sum('amount_cents'),
+            'outstandingCount' => (clone $obligations)->owed()->count(),
+            'overdueCount' => (clone $obligations)->pastDue()->count(),
+            'pendingCount' => (clone $obligations)->where('status', CampaignObligationStatusEnum::Submitted)->count(),
+        ];
+    }
+
+    /**
+     * Published campaigns with the member's own record, if they have one.
+     *
+     * @return list<array{id: string, title: string, amountCents: int, dueAt: string|null, status: string|null}>
+     */
+    public function activeCampaignsFor(MemberProfile $profile): array
+    {
+        return Campaign::query()
+            ->where('status', CampaignStatusEnum::Published)
+            ->with(['obligations' => fn ($query) => $query->where('member_profile_id', $profile->id)])
+            ->latest('announcement_at')
+            ->get()
+            ->map(function (Campaign $campaign): array {
+                $obligation = $campaign->obligations->first();
+
+                return [
+                    'id' => (string) $campaign->id,
+                    'title' => $campaign->title,
+                    'amountCents' => $obligation->amount_due_cents ?? $campaign->amount_per_member_cents,
+                    'dueAt' => $campaign->due_at?->toIso8601String(),
+                    'status' => $obligation?->status->value,
+                ];
+            })
             ->all();
     }
 
@@ -157,6 +201,8 @@ class CampaignContributionDirectoryService
             'amountCents' => $obligation->amount_due_cents,
             'status' => $obligation->status->value,
             'dueAt' => $obligation->campaign?->due_at?->toIso8601String(),
+            'daysOverdue' => $obligation->daysOverdue(),
+            'suspendsOn' => $obligation->suspendsOn()?->toIso8601String(),
             'rejectionReason' => $obligation->rejection_reason,
             'paymentReference' => $submission?->reference,
             'submittedAt' => $submission?->submitted_at?->toIso8601String(),

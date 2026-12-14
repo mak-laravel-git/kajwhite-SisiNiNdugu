@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\RemoveMemberRequest;
 use App\Http\Requests\Admin\StoreMemberRequest;
 use App\Http\Resources\MemberProfileResource;
 use App\Models\MemberProfile;
 use App\Services\MemberDirectoryService;
 use App\Services\MemberRegistrationService;
+use App\Services\MembershipEligibilityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -40,15 +42,32 @@ class MemberController extends Controller
 
     public function store(StoreMemberRequest $request): RedirectResponse
     {
-        $user = $this->registration->createByAdmin($request->validated());
+        $user = $this->registration->createByAdmin($request->validated(), $request->user());
         $profile = $user->memberProfile()->firstOrFail();
+        $added = $request->boolean('existing_member')
+            ? "added as existing member #{$profile->membership_number}"
+            : 'created as a pending applicant';
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => "{$user->name} was created as a pending applicant. An activation email was sent.",
+            'message' => "{$user->name} was {$added}. An activation email was sent.",
         ]);
 
         return redirect()->route('admin.members.show', $profile);
+    }
+
+    public function terminate(
+        RemoveMemberRequest $request,
+        MemberProfile $member,
+        MembershipEligibilityService $eligibility,
+    ): RedirectResponse {
+        $terminated = $eligibility->terminate($member, $request->user(), $request->validated('reason'));
+
+        Inertia::flash('toast', $terminated
+            ? ['type' => 'info', 'message' => "{$member->user->name}'s membership was terminated."]
+            : ['type' => 'error', 'message' => 'This membership cannot be terminated from its current status.']);
+
+        return redirect()->route('admin.members.show', $member);
     }
 
     public function show(MemberProfile $member): Response

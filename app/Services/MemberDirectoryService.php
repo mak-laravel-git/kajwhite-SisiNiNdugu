@@ -55,6 +55,7 @@ class MemberDirectoryService
 
         return $this->baseQuery()
             ->with('joiningFeeObligation')
+            ->withExists(['campaignObligations as has_past_due' => fn (Builder $query) => $query->pastDue()])
             ->when(
                 $status !== 'all' && $status !== '',
                 function (Builder $query) use ($status): void {

@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\RecordContributionPaymentRequest;
 use App\Http\Resources\CampaignContributionResource;
 use App\Models\Campaign;
 use App\Models\CampaignObligation;
 use App\Services\CampaignContributionDirectoryService;
+use App\Services\CampaignContributionService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -42,6 +45,27 @@ class ContributionController extends Controller
         ]);
     }
 
+    public function recordPayment(
+        RecordContributionPaymentRequest $request,
+        CampaignObligation $obligation,
+        CampaignContributionService $contributions,
+    ): RedirectResponse {
+        $recorded = $contributions->recordByAdmin(
+            $obligation,
+            $request->user(),
+            $request->validated('reference'),
+            $request->validated('paidAt'),
+            $request->file('proof'),
+            $request->validated('note'),
+        );
+
+        Inertia::flash('toast', $recorded
+            ? ['type' => 'success', 'message' => 'Payment recorded and verified.']
+            : ['type' => 'error', 'message' => 'Nothing is owed on this contribution. Refresh and check its status.']);
+
+        return redirect()->route('admin.contributions.show', $obligation);
+    }
+
     public function forCampaign(Campaign $campaign): Response
     {
         $obligations = $this->directory->forCampaign($campaign);
@@ -65,23 +89,6 @@ class ContributionController extends Controller
                 'overdue' => $overdue,
                 'rejected' => $rejected,
             ],
-        ]);
-    }
-
-    public function outstanding(Request $request): Response
-    {
-        $search = trim((string) $request->query('search', ''));
-        $status = (string) $request->query('status', 'unpaid');
-
-        if (! in_array($status, ['unpaid', 'overdue', 'rejected', 'submitted', 'all'], true)) {
-            $status = 'unpaid';
-        }
-
-        $paginator = $this->directory->paginateAdmin($search, $status === 'all' ? 'all' : $status);
-
-        return Inertia::render('admin/outstanding', [
-            ...CampaignContributionResource::page($paginator),
-            'filters' => ['search' => $search, 'status' => $status],
         ]);
     }
 }

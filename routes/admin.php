@@ -10,6 +10,8 @@ use App\Http\Controllers\Admin\FundDistributionController;
 use App\Http\Controllers\Admin\JoiningFeeController;
 use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Admin\MembershipEligibilityController;
+use App\Http\Controllers\Admin\OutstandingContributionController;
+use App\Http\Controllers\Admin\OutstandingReportController;
 use App\Http\Controllers\Admin\PaymentVerificationController;
 use App\Http\Controllers\Admin\ReceiptController;
 use App\Http\Controllers\PortalPageController;
@@ -75,7 +77,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('membership-eligibility/{profile}/eligible', [MembershipEligibilityController::class, 'markEligible'])->name('membership-eligibility.mark-eligible');
         Route::post('membership-eligibility/{profile}/remove', [MembershipEligibilityController::class, 'remove'])->name('membership-eligibility.remove');
         Route::inertia('notifications', 'admin/notifications')->name('notifications');
-        Route::get('outstanding', [ContributionController::class, 'outstanding'])->name('outstanding');
+        Route::get('outstanding', [OutstandingContributionController::class, 'index'])->name('outstanding');
+        Route::get('outstanding/export', [OutstandingContributionController::class, 'export'])->name('outstanding.export');
+        Route::post('outstanding/{obligation}/remind', [OutstandingContributionController::class, 'remind'])->name('outstanding.remind');
         Route::get('payment-verification', [PaymentVerificationController::class, 'index'])->name('payment-verification.index');
         Route::post('payment-verification/{obligation}/verify', [PaymentVerificationController::class, 'verify'])->name('payment-verification.verify');
         Route::post('payment-verification/{obligation}/reject', [PaymentVerificationController::class, 'reject'])->name('payment-verification.reject');
@@ -88,7 +92,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::inertia('reports/distributions', 'admin/reports/distributions')->name('reports.distributions');
         Route::inertia('reports/joining-fees', 'admin/reports/joining-fees')->name('reports.joining-fees');
         Route::inertia('reports/members', 'admin/reports/members')->name('reports.members');
-        Route::inertia('reports/outstanding', 'admin/reports/outstanding')->name('reports.outstanding');
+        Route::get('reports/outstanding', OutstandingReportController::class)->name('reports.outstanding');
         Route::inertia('settings', 'admin/settings/index')->name('settings.index');
         Route::inertia('settings/accounts', 'admin/settings/accounts')->name('settings.accounts');
         Route::inertia('settings/campaigns', 'admin/settings/campaigns')->name('settings.campaigns');
@@ -119,6 +123,8 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('distributions/{distribution}', [FundDistributionController::class, 'show'])->name('distributions.show');
         Route::get('joining-fees/{joining_fee}', [JoiningFeeController::class, 'show'])->name('joining-fees.show');
         Route::get('members/{member}', [MemberController::class, 'show'])->name('members.show');
+        Route::post('members/{member}/terminate', [MemberController::class, 'terminate'])->name('members.terminate');
+        Route::post('contributions/{obligation}/record-payment', [ContributionController::class, 'recordPayment'])->name('contributions.record-payment');
         Route::get('members/{id}/edit', PortalPageController::class)->defaults('component', 'admin/members/edit')->name('members.edit');
         Route::get('payment-verification/{obligation}', [PaymentVerificationController::class, 'show'])->name('payment-verification.show');
         Route::get('receipts/{receipt}', [ReceiptController::class, 'show'])->name('receipts.show');

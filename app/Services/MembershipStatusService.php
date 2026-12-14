@@ -6,6 +6,7 @@ use App\Enums\EligibilityStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\MemberProfile;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\App;
 
 class MembershipStatusService
 {
@@ -22,22 +23,31 @@ class MembershipStatusService
 
         $profile->loadMissing(['user', 'joiningFeeObligation']);
 
+        $eligibility = $profile->effectiveEligibility();
+        $removed = $profile->membership_status === MembershipStatusEnum::REMOVED;
+        $pending = $profile->membership_status === MembershipStatusEnum::PENDING_APPROVAL;
+        $blocked = $removed ? App::make(MembershipReapplicationService::class)->blockedReason($profile) : null;
+
         return [
             'hasProfile' => true,
             'fullName' => $profile->user->name,
-            'membershipNumber' => $profile->membership_number,
-            'status' => $this->displayStatus($profile),
+            // A reapplying member keeps their number, but sees it again only once approved.
+            'membershipNumber' => $pending ? null : $profile->membership_number,
+            'status' => $eligibility !== EligibilityStatusEnum::NONE
+                ? $eligibility->value
+                : $profile->membership_status->value,
             'membershipStatus' => $profile->membership_status->value,
-            'eligibilityStatus' => $profile->eligibility_status->value,
+            'eligibilityStatus' => $eligibility->value,
+            'reapply' => $removed ? ['canReapply' => $blocked === null, 'reason' => $blocked] : null,
             'appliedAt' => $profile->applied_at?->toIso8601String(),
             'approvedAt' => $profile->approved_at?->toIso8601String(),
             'rejectedAt' => $profile->rejected_at?->toIso8601String(),
             'rejectionReason' => $profile->rejection_reason,
-            'removedAt' => $profile->removed_at?->toIso8601String(),
-            'removalReason' => $profile->removal_reason,
-            'reapplicationEligibleAt' => $profile->reapplication_eligible_at?->toIso8601String(),
+            'removedAt' => $removed ? $profile->removed_at?->toIso8601String() : null,
+            'removalReason' => $removed ? $profile->removal_reason : null,
+            'reapplicationEligibleAt' => $removed ? $profile->reapplication_eligible_at?->toIso8601String() : null,
             'probation' => $this->probation($profile),
-            'eligibility' => $this->eligibility($profile),
+            'eligibility' => $this->eligibility($profile, $eligibility),
             'timeline' => $this->timeline($profile),
             'joiningFee' => $profile->joiningFeeObligation === null ? null : [
                 'status' => $profile->joiningFeeObligation->status->value,
@@ -65,6 +75,7 @@ class MembershipStatusService
             'removedAt' => null,
             'removalReason' => null,
             'reapplicationEligibleAt' => null,
+            'reapply' => null,
             'probation' => null,
             'eligibility' => [
                 'isEligible' => false,
@@ -74,15 +85,6 @@ class MembershipStatusService
             'timeline' => [],
             'joiningFee' => null,
         ];
-    }
-
-    private function displayStatus(MemberProfile $profile): string
-    {
-        if ($profile->eligibility_status !== EligibilityStatusEnum::NONE) {
-            return $profile->eligibility_status->value;
-        }
-
-        return $profile->membership_status->value;
     }
 
     /**
@@ -121,9 +123,9 @@ class MembershipStatusService
     /**
      * @return array{isEligible: bool, label: string, message: string}
      */
-    private function eligibility(MemberProfile $profile): array
+    private function eligibility(MemberProfile $profile, EligibilityStatusEnum $eligibility): array
     {
-        if ($profile->eligibility_status === EligibilityStatusEnum::ELIGIBLE
+        if ($eligibility === EligibilityStatusEnum::ELIGIBLE
             && $profile->membership_status === MembershipStatusEnum::APPROVED) {
             return [
                 'isEligible' => true,
@@ -153,7 +155,7 @@ class MembershipStatusService
                 'label' => 'Suspended',
                 'message' => 'Resolve outstanding contributions to restore good standing.',
             ],
-            default => match ($profile->eligibility_status) {
+            default => match ($eligibility) {
                 EligibilityStatusEnum::PROBATIONARY => [
                     'isEligible' => false,
                     'label' => 'Probationary',
@@ -162,7 +164,9 @@ class MembershipStatusService
                 EligibilityStatusEnum::NOT_ELIGIBLE => [
                     'isEligible' => false,
                     'label' => 'Not eligible',
-                    'message' => 'You are not currently eligible for bereavement support.',
+                    'message' => $profile->eligibility_status === EligibilityStatusEnum::ELIGIBLE
+                        ? 'You have a contribution past its deadline. Pay it to be eligible again.'
+                        : 'You are not currently eligible for bereavement support.',
                 ],
                 default => [
                     'isEligible' => false,

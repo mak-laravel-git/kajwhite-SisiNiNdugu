@@ -6,6 +6,7 @@ use App\Concerns\MemberRegistrationRules;
 use App\Concerns\ProfileValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreMemberRequest extends FormRequest
 {
@@ -27,6 +28,12 @@ class StoreMemberRequest extends FormRequest
         return [
             ...$this->profileRules(),
             ...$memberRules,
+            'existing_member' => ['sometimes', 'boolean'],
+            'membership_number' => [
+                'exclude_unless:existing_member,true', 'required', 'integer', 'min:1',
+                Rule::unique('member_profiles', 'membership_number'),
+            ],
+            'joined_at' => ['exclude_unless:existing_member,true', 'required', 'date', 'before_or_equal:today'],
         ];
     }
 }

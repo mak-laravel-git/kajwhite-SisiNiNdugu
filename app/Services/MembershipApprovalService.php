@@ -8,6 +8,7 @@ use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Notifications\MembershipStatusNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -48,9 +49,12 @@ class MembershipApprovalService
                 return false;
             }
 
+            // A rejected reapplication goes back to removed, so they can try again.
+            $reapplication = $locked->removed_at !== null;
+
             $locked->update([
-                'membership_status' => MembershipStatusEnum::REJECTED,
-                'eligibility_status' => EligibilityStatusEnum::NONE,
+                'membership_status' => $reapplication ? MembershipStatusEnum::REMOVED : MembershipStatusEnum::REJECTED,
+                'eligibility_status' => $reapplication ? EligibilityStatusEnum::NOT_ELIGIBLE : EligibilityStatusEnum::NONE,
                 'rejected_at' => now(),
                 'rejection_reason' => $notes ?: 'Application did not meet eligibility criteria at this time.',
                 'admin_notes' => $notes ?: $locked->admin_notes,
@@ -58,6 +62,7 @@ class MembershipApprovalService
             ]);
 
             $this->recordActivity($admin, 'Rejected application', $locked->user->name);
+            $locked->user->notify(new MembershipStatusNotification(MembershipStatusNotification::REJECTED));
 
             return true;
         });
@@ -110,7 +115,8 @@ class MembershipApprovalService
                 ->lockForUpdate()
                 ->value('membership_number');
 
-            $number = ((int) $highest) + 1;
+            // A reapplying member keeps their number.
+            $number = $locked->membership_number ?? ((int) $highest) + 1;
             $probationStart = $paidAt->copy()->startOfDay();
 
             $locked->update([
@@ -122,9 +128,15 @@ class MembershipApprovalService
                 'probation_end_date' => $probationStart->copy()->addDays(MemberProfile::probationDays()),
                 'reviewed_by' => $admin->id,
                 'admin_notes' => $notes !== null && $notes !== '' ? $notes : $locked->admin_notes,
+                'rejected_at' => null,
+                'rejection_reason' => null,
+                'removed_at' => null,
+                'removal_reason' => null,
+                'reapplication_eligible_at' => null,
             ]);
 
             $this->recordActivity($admin, 'Approved membership application', "{$locked->user->name} (#{$number})");
+            $locked->user->notify(new MembershipStatusNotification(MembershipStatusNotification::APPROVED));
 
             return true;
         });

@@ -1,14 +1,18 @@
-import { usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { Edit } from 'lucide-react';
-import React from 'react';
+import React, { useState } from 'react';
+import { terminate } from '@/actions/App/Http/Controllers/Admin/MemberController';
+import { remove } from '@/actions/App/Http/Controllers/Admin/MembershipEligibilityController';
 import { StatusBadge } from '@/components/snn/badge';
-import { ButtonLink } from '@/components/snn/button';
+import { Button, ButtonLink } from '@/components/snn/button';
 import {
     Card,
     CardContent,
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
+import { Textarea } from '@/components/snn/input';
+import { Modal } from '@/components/snn/modal';
 import { AdminPage } from '@/components/snn/page';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
 import { Tabs } from '@/components/snn/tabs';
@@ -25,6 +29,8 @@ import {
 export default function AdminMemberDetailPage() {
     const { member } = usePage<{ member: Member | null }>().props;
     const { data } = useStore();
+    const [ending, setEnding] = useState<'remove' | 'terminate' | null>(null);
+    const endForm = useForm({ reason: '' });
 
     if (!member) {
         return (
@@ -52,6 +58,24 @@ export default function AdminMemberDetailPage() {
     const receipts = data.receipts.filter((r) => r.memberId === member.id);
     const claims = data.claims.filter((c) => c.memberId === member.id);
 
+    const canEnd = ['approved', 'suspended'].includes(
+        member.membershipStatus ?? '',
+    );
+
+    const closeEnding = () => {
+        setEnding(null);
+        endForm.reset();
+        endForm.clearErrors();
+    };
+
+    const submitEnding = () => {
+        const id = Number(member.id);
+        endForm.post(
+            ending === 'terminate' ? terminate.url(id) : remove.url(id),
+            { onSuccess: closeEnding },
+        );
+    };
+
     return (
         <AdminPage
             title={member.fullName}
@@ -75,9 +99,67 @@ export default function AdminMemberDetailPage() {
                     >
                         Edit
                     </ButtonLink>
+                    {canEnd && (
+                        <>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setEnding('remove')}
+                            >
+                                Remove
+                            </Button>
+                            <Button
+                                variant="danger"
+                                size="sm"
+                                onClick={() => setEnding('terminate')}
+                            >
+                                Terminate
+                            </Button>
+                        </>
+                    )}
                 </>
             }
         >
+            <Modal
+                open={ending !== null}
+                onClose={closeEnding}
+                title={
+                    ending === 'terminate'
+                        ? 'Terminate this membership?'
+                        : 'Remove this member?'
+                }
+                description={
+                    ending === 'terminate'
+                        ? `${member.fullName}'s membership ends permanently. They cannot reapply.`
+                        : `${member.fullName} is removed and may reapply after the waiting period.`
+                }
+                size="sm"
+                footer={
+                    <>
+                        <Button variant="outline" onClick={closeEnding}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            disabled={
+                                endForm.processing ||
+                                endForm.data.reason.trim() === ''
+                            }
+                            onClick={submitEnding}
+                        >
+                            {ending === 'terminate' ? 'Terminate' : 'Remove'}
+                        </Button>
+                    </>
+                }
+            >
+                <Textarea
+                    label="Reason"
+                    required
+                    value={endForm.data.reason}
+                    onChange={(e) => endForm.setData('reason', e.target.value)}
+                    error={endForm.errors.reason}
+                />
+            </Modal>
             <Tabs
                 tabs={[
                     {

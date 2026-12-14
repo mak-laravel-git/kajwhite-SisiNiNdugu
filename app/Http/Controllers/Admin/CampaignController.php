@@ -60,7 +60,7 @@ class CampaignController extends Controller
                 'amountPerMemberCents' => Campaign::DEFAULT_AMOUNT_CENTS,
                 'announcementAt' => now()->toDateString(),
                 'campaignDeadlineDays' => Campaign::deadlineDays(),
-                'expectedContributors' => $this->publication->cohortProfiles()->count(),
+                'expectedContributors' => $claim === null ? 0 : $this->publication->cohortProfiles($claim->date_of_death)->count(),
             ],
             'collectionMethods' => array_map(
                 fn (CampaignCollectionMethodEnum $method): array => ['value' => $method->value, 'label' => $method->label()],

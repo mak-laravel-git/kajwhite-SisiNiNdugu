@@ -34,6 +34,7 @@ interface MembershipData {
     removedAt: string | null;
     removalReason: string | null;
     reapplicationEligibleAt: string | null;
+    reapply: { canReapply: boolean; reason: string | null } | null;
     probation: {
         startDate: string | null;
         endDate: string | null;
@@ -179,6 +180,25 @@ export default function MembershipPage() {
                                         membership.reapplicationEligibleAt,
                                     )}
                                 </p>
+                            </div>
+                        )}
+                        {membership.reapply?.canReapply && (
+                            <ButtonLink href="/member/reapply" size="sm">
+                                Reapply for membership
+                            </ButtonLink>
+                        )}
+                        {membership.reapply?.reason && (
+                            <div className="space-y-2">
+                                <p className="text-xs text-ink/60">
+                                    {membership.reapply.reason}
+                                </p>
+                                <ButtonLink
+                                    href="/member/outstanding"
+                                    size="sm"
+                                    variant="outline"
+                                >
+                                    Outstanding contributions
+                                </ButtonLink>
                             </div>
                         )}
                     </CardContent>

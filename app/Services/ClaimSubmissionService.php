@@ -31,7 +31,9 @@ class ClaimSubmissionService
         return match (true) {
             $profile === null => 'Complete your membership registration before filing a claim.',
             $profile->membership_status === MembershipStatusEnum::APPROVED
-                && $profile->eligibility_status === EligibilityStatusEnum::ELIGIBLE => null,
+                && $profile->eligibility_status === EligibilityStatusEnum::ELIGIBLE => $profile->campaignObligations()->pastDue()->exists()
+                    ? 'Clear your overdue contribution before filing a claim.'
+                    : null,
             $profile->eligibility_status === EligibilityStatusEnum::PROBATIONARY => 'Bereavement support opens once your probationary period ends and your membership becomes eligible.',
             $profile->membership_status === MembershipStatusEnum::SUSPENDED => 'Clear your outstanding contribution to restore eligibility before filing a claim.',
             default => 'Only eligible members can file a bereavement claim.',

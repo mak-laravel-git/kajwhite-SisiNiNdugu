@@ -37,6 +37,25 @@ import {
     contributionStatusLabel,
 } from '@/lib/utils';
 
+type DashboardProps = {
+    isApprovedMember?: boolean;
+    application?: Member | null;
+    contributionSummary: {
+        totalPaidCents: number;
+        outstandingCount: number;
+        overdueCount: number;
+        pendingCount: number;
+    } | null;
+    canReapply: boolean;
+    activeCampaigns: {
+        id: string;
+        title: string;
+        amountCents: number;
+        dueAt: string | null;
+        status: string | null;
+    }[];
+};
+
 export default function MemberDashboardPage() {
     return (
         <div className="mx-auto w-full max-w-7xl p-4 md:p-6">
@@ -48,10 +67,13 @@ export default function MemberDashboardPage() {
 function DashboardContent() {
     const { user } = useAuth();
     const { data } = useStore();
-    const { isApprovedMember, application } = usePage<{
-        isApprovedMember?: boolean;
-        application?: Member | null;
-    }>().props;
+    const {
+        isApprovedMember,
+        application,
+        contributionSummary,
+        activeCampaigns,
+        canReapply,
+    } = usePage<DashboardProps>().props;
     const isApplicant = !isApprovedMember;
     const fixtureMember = user?.memberId
         ? data.members.find((m) => m.id === user.memberId)
@@ -62,28 +84,21 @@ function DashboardContent() {
         return null;
     }
 
-    const joiningFee = data.joiningFees.find(
-        (j) => j.id === member.joiningFeeId,
-    );
-    const contributions = data.contributions.filter(
-        (c) => c.memberId === member.id,
-    );
-    const paidContributions = contributions.filter((c) => c.status === 'paid');
-    const outstanding = contributions.filter(
-        (c) =>
-            c.status === 'unpaid' ||
-            c.status === 'overdue' ||
-            c.status === 'submitted_for_verification',
-    );
-    const overdue = contributions.filter((c) => c.status === 'overdue');
-    const totalPaid =
-        paidContributions.reduce((sum, c) => sum + c.requiredAmount, 0) +
-        (joiningFee?.status === 'verified' ? joiningFee.amount : 0);
+    const summary = contributionSummary ?? {
+        totalPaidCents: 0,
+        outstandingCount: 0,
+        overdueCount: 0,
+        pendingCount: 0,
+    };
 
-    const activeCampaigns = data.campaigns.filter((c) => c.status === 'active');
-    const memberActiveContributions = contributions.filter((c) =>
-        activeCampaigns.some((ac) => ac.id === c.campaignId),
-    );
+    // Suspended and removed live on the membership status, not on `status`.
+    const bannerKey =
+        member.membershipStatus === 'removed'
+            ? 'removed'
+            : member.membershipStatus === 'suspended' ||
+                summary.overdueCount > 0
+              ? 'overdue_contribution'
+              : member.status;
 
     const recentAnnouncements = data.announcements
         .filter((a) => a.status === 'published')
@@ -135,25 +150,33 @@ function DashboardContent() {
                 </p>
             </div>
 
-            <StatusBanner member={member} />
+            <StatusBanner
+                member={member}
+                bannerKey={bannerKey}
+                canReapply={canReapply}
+            />
 
             {!isApplicant && (
                 <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
                     <StatCard
                         label="Total Contributions"
-                        value={formatCurrency(totalPaid)}
+                        value={formatCurrency(summary.totalPaidCents / 100)}
                         icon={Wallet}
                         accent="success"
                     />
                     <StatCard
                         label="Outstanding"
-                        value={outstanding.length.toString()}
+                        value={summary.outstandingCount.toString()}
                         icon={AlertCircle}
-                        accent={outstanding.length > 0 ? 'warning' : 'brand'}
+                        accent={
+                            summary.outstandingCount > 0 ? 'warning' : 'brand'
+                        }
                         hint={
-                            overdue.length > 0
-                                ? `${overdue.length} overdue`
-                                : 'All current'
+                            summary.overdueCount > 0
+                                ? `${summary.overdueCount} overdue`
+                                : summary.pendingCount > 0
+                                  ? `${summary.pendingCount} pending verification`
+                                  : 'All current'
                         }
                     />
                     <StatCard
@@ -234,18 +257,24 @@ function DashboardContent() {
                         <CardHeader>
                             <CardTitle>Next steps</CardTitle>
                             <CardDescription>
-                                Complete your joining fee and wait for approval.
-                                Membership benefits unlock after administrators
-                                approve your application.
+                                {member.membershipStatus === 'removed'
+                                    ? 'Settle any outstanding contributions before you reapply.'
+                                    : 'Complete your joining fee and wait for approval. Membership benefits unlock after administrators approve your application.'}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-2">
                             <ButtonLink
-                                href="/member/joining-fee"
+                                href={
+                                    member.membershipStatus === 'removed'
+                                        ? '/member/outstanding'
+                                        : '/member/joining-fee'
+                                }
                                 className="w-full justify-start"
                                 leftIcon={<DollarSign className="h-4 w-4" />}
                             >
-                                Pay / confirm joining fee
+                                {member.membershipStatus === 'removed'
+                                    ? 'Outstanding contributions'
+                                    : 'Pay / confirm joining fee'}
                             </ButtonLink>
                             <ButtonLink
                                 href="/member/membership"
@@ -330,11 +359,7 @@ function DashboardContent() {
                                     </p>
                                 ) : (
                                     activeCampaigns.map((c) => {
-                                        const myContribution =
-                                            memberActiveContributions.find(
-                                                (mc) => mc.campaignId === c.id,
-                                            );
-                                        const daysLeft = daysUntil(c.deadline);
+                                        const daysLeft = daysUntil(c.dueAt);
 
                                         return (
                                             <div
@@ -353,21 +378,22 @@ function DashboardContent() {
                                                             <CalendarClock className="h-3 w-3" />
                                                             {daysLeft > 0
                                                                 ? `${daysLeft} days left`
-                                                                : 'Overdue'}
+                                                                : daysLeft === 0
+                                                                  ? 'Due today'
+                                                                  : 'Deadline passed'}
                                                         </span>
                                                         <span className="flex items-center gap-1">
                                                             <DollarSign className="h-3 w-3" />
                                                             {formatCurrency(
-                                                                c.requiredAmount,
+                                                                c.amountCents /
+                                                                    100,
                                                             )}
                                                         </span>
                                                     </div>
                                                 </div>
-                                                {myContribution && (
+                                                {c.status && (
                                                     <StatusBadge
-                                                        status={
-                                                            myContribution.status
-                                                        }
+                                                        status={c.status}
                                                         labelMap={
                                                             contributionStatusLabel
                                                         }
@@ -495,7 +521,15 @@ function DashboardContent() {
     );
 }
 
-function StatusBanner({ member }: { member: any }) {
+function StatusBanner({
+    member,
+    bannerKey,
+    canReapply,
+}: {
+    member: any;
+    bannerKey: string;
+    canReapply: boolean;
+}) {
     const bannerMap: Record<
         string,
         { icon: any; bg: string; title: string; body: React.ReactNode }
@@ -559,8 +593,8 @@ function StatusBanner({ member }: { member: any }) {
                 <>
                     You have an overdue contribution that requires immediate
                     attention. Please submit your payment as soon as possible.
-                    Missing required contributions may result in membership
-                    removal.
+                    An account still unpaid after the grace period is suspended,
+                    and a late payment starts a new probation period.
                     <div className="mt-3">
                         <ButtonLink
                             href="/member/outstanding"
@@ -581,7 +615,7 @@ function StatusBanner({ member }: { member: any }) {
                 <>
                     Your membership was removed on{' '}
                     <strong>{formatDate(member.removedAt)}</strong>. Reason:{' '}
-                    <em>{member.removalReason}</em>
+                    <em>{member.removalReason}</em>{' '}
                     {member.reapplicationEligibleAt && (
                         <>
                             You will be eligible to reapply on{' '}
@@ -590,6 +624,13 @@ function StatusBanner({ member }: { member: any }) {
                             </strong>
                             .
                         </>
+                    )}
+                    {canReapply && (
+                        <div className="mt-3">
+                            <ButtonLink href="/member/reapply" size="sm">
+                                Reapply for membership
+                            </ButtonLink>
+                        </div>
                     )}
                 </>
             ),
@@ -614,7 +655,7 @@ function StatusBanner({ member }: { member: any }) {
         },
     };
 
-    const b = bannerMap[member.status];
+    const b = bannerMap[bannerKey];
 
     if (!b) {
         return null;

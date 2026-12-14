@@ -39,7 +39,6 @@ import {
 import Link from '@/components/snn/link';
 import { StatCard } from '@/components/snn/stat-card';
 import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
 import type { Claim, Member } from '@/lib/types';
 import {
     formatDate,
@@ -58,7 +57,34 @@ type PendingJoiningFee = {
     submittedAt: string | null;
 };
 
+type ContributionRow = {
+    id: string;
+    memberName: string;
+    campaignTitle: string;
+};
+
 type DashboardProps = {
+    contributionOverview: {
+        activeCampaigns: number;
+        closedCampaigns: number;
+        pendingCount: number;
+        verifiedTotalCents: number;
+        pendingDistributions: number;
+        pending: ContributionRow[];
+        overdue: (ContributionRow & { daysOverdue: number })[];
+        monthly: { month: string; amount: number }[];
+        statusCounts: {
+            paid: number;
+            unpaid: number;
+            overdue: number;
+            pending: number;
+        };
+        campaignPerformance: {
+            name: string;
+            expected: number;
+            paid: number;
+        }[];
+    };
     memberStats: {
         totalMembers: number;
         approved: number;
@@ -104,7 +130,6 @@ export default function AdminDashboardPage() {
 }
 
 function DashboardContent() {
-    const { data } = useStore();
     const { user } = useAuth();
     const {
         memberStats,
@@ -126,65 +151,12 @@ function DashboardContent() {
         removed,
     } = memberStats;
 
-    // Campaign / contribution widgets still use fixture data (no tables yet)
-    const activeCampaigns = data.campaigns.filter(
-        (c) => c.status === 'active',
-    ).length;
-    const completedCampaigns = data.campaigns.filter(
-        (c) => c.status === 'completed',
-    ).length;
-    const pendingContributionCount = data.contributions.filter(
-        (c) => c.status === 'submitted_for_verification',
-    ).length;
+    const { contributionOverview: overview } = usePage<DashboardProps>().props;
     const pendingVerifications =
-        pendingContributionCount + joiningFeeStats.pendingSubmittedCount;
-    const totalJoiningFees = joiningFeeStats.verifiedTotalCents / 100;
-    const totalContributions = data.contributions
-        .filter((c) => c.status === 'paid')
-        .reduce((s, c) => s + c.requiredAmount, 0);
-
-    const pendingDistributions = data.distributions.filter(
-        (d) => d.status === 'pending' || d.status === 'ready_for_distribution',
-    ).length;
-
-    // Contribution pending verifications still fixture-backed
-    const pendingContribs = data.contributions
-        .filter((c) => c.status === 'submitted_for_verification')
-        .slice(0, 5)
-        .map((c) => ({
-            ...c,
-            member: data.members.find((m) => m.id === c.memberId),
-            campaign: data.campaigns.find((cp) => cp.id === c.campaignId),
-        }));
-
-    // Overdue members
-    const overdueList = data.contributions
-        .filter((c) => c.status === 'overdue')
-        .slice(0, 5)
-        .map((c) => ({
-            ...c,
-            member: data.members.find((m) => m.id === c.memberId),
-            campaign: data.campaigns.find((cp) => cp.id === c.campaignId),
-        }));
-
-    // Charts data
-    // Monthly contributions
-    const monthlyContributions = [
-        { month: 'Sep', amount: 580 },
-        { month: 'Oct', amount: 640 },
-        { month: 'Nov', amount: 660 },
-        { month: 'Dec', amount: 700 },
-        { month: 'Jan', amount: 720 },
-        {
-            month: 'Feb',
-            amount:
-                data.contributions
-                    .filter((c) => c.status === 'paid')
-                    .reduce((s, c) => s + c.requiredAmount, 0) > 200
-                    ? 240
-                    : 200,
-        },
-    ];
+        overview.pendingCount + joiningFeeStats.pendingSubmittedCount;
+    const totalMoney =
+        (overview.verifiedTotalCents + joiningFeeStats.verifiedTotalCents) /
+        100;
 
     // Status distribution
     const statusDist = [
@@ -195,45 +167,26 @@ function DashboardContent() {
         { name: 'Removed', value: removed, color: CHART_COLORS[0] },
     ];
 
-    // Campaign performance
-    const campaignPerf = data.campaigns
-        .filter((c) => c.status !== 'draft')
-        .map((c) => {
-            const paid = data.contributions.filter(
-                (ct) => ct.campaignId === c.id && ct.status === 'paid',
-            ).length;
-
-            return {
-                name: c.id.toUpperCase(),
-                expected: c.expectedContributors,
-                paid,
-            };
-        });
-
     // Paid vs unpaid
     const paidVsUnpaid = [
         {
             name: 'Paid',
-            value: data.contributions.filter((c) => c.status === 'paid').length,
+            value: overview.statusCounts.paid,
             color: CHART_COLORS[2],
         },
         {
             name: 'Unpaid',
-            value: data.contributions.filter((c) => c.status === 'unpaid')
-                .length,
+            value: overview.statusCounts.unpaid,
             color: CHART_COLORS[1],
         },
         {
             name: 'Overdue',
-            value: data.contributions.filter((c) => c.status === 'overdue')
-                .length,
+            value: overview.statusCounts.overdue,
             color: CHART_COLORS[5],
         },
         {
             name: 'Pending',
-            value: data.contributions.filter(
-                (c) => c.status === 'submitted_for_verification',
-            ).length,
+            value: overview.statusCounts.pending,
             color: CHART_COLORS[3],
         },
     ];
@@ -291,10 +244,10 @@ function DashboardContent() {
                 </Link>
                 <StatCard
                     label="Active Campaigns"
-                    value={activeCampaigns}
+                    value={overview.activeCampaigns}
                     icon={Megaphone}
                     accent="info"
-                    hint={`${completedCampaigns} completed`}
+                    hint={`${overview.closedCampaigns} closed`}
                 />
                 <StatCard
                     label="Pending Verifications"
@@ -304,17 +257,17 @@ function DashboardContent() {
                 />
                 <StatCard
                     label="Total Contributions"
-                    value={formatCurrency(
-                        totalContributions + totalJoiningFees,
-                    )}
+                    value={formatCurrency(totalMoney)}
                     icon={DollarSign}
                     accent="success"
                 />
                 <StatCard
                     label="Pending Distributions"
-                    value={pendingDistributions}
+                    value={overview.pendingDistributions}
                     icon={Wallet}
-                    accent={pendingDistributions > 0 ? 'warning' : 'brand'}
+                    accent={
+                        overview.pendingDistributions > 0 ? 'warning' : 'brand'
+                    }
                 />
             </div>
 
@@ -371,7 +324,7 @@ function DashboardContent() {
                     <CardContent>
                         <div className="h-64">
                             <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={monthlyContributions}>
+                                <BarChart data={overview.monthly}>
                                     <CartesianGrid
                                         strokeDasharray="3 3"
                                         stroke="var(--color-sage)"
@@ -480,7 +433,7 @@ function DashboardContent() {
                     <CardContent>
                         <div className="h-64">
                             <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={campaignPerf}>
+                                <BarChart data={overview.campaignPerformance}>
                                     <CartesianGrid
                                         strokeDasharray="3 3"
                                         stroke="var(--color-sage)"
@@ -583,14 +536,14 @@ function DashboardContent() {
                         </ButtonLink>
                     </CardHeader>
                     <CardContent>
-                        {pendingContribs.length === 0 &&
+                        {overview.pending.length === 0 &&
                         pendingJoiningFees.length === 0 ? (
                             <p className="py-4 text-center text-sm text-ink/50">
                                 No pending verifications.
                             </p>
                         ) : (
                             <ul className="space-y-2">
-                                {pendingContribs.map((c) => (
+                                {overview.pending.map((c) => (
                                     <li key={c.id}>
                                         <Link
                                             href={`/admin/payment-verification/${c.id}`}
@@ -598,10 +551,10 @@ function DashboardContent() {
                                         >
                                             <div className="min-w-0">
                                                 <p className="truncate text-sm font-medium text-brand">
-                                                    {c.member?.fullName}
+                                                    {c.memberName}
                                                 </p>
                                                 <p className="truncate text-xs text-ink/50">
-                                                    {c.campaign?.title}
+                                                    {c.campaignTitle}
                                                 </p>
                                             </div>
                                             <span className="text-xs text-info">
@@ -640,7 +593,7 @@ function DashboardContent() {
 
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
-                        <CardTitle>Overdue Members</CardTitle>
+                        <CardTitle>Overdue Contributions</CardTitle>
                         <ButtonLink
                             href="/admin/outstanding"
                             variant="ghost"
@@ -651,19 +604,20 @@ function DashboardContent() {
                         </ButtonLink>
                     </CardHeader>
                     <CardContent>
-                        {overdueList.length > 0 ? (
+                        {overview.overdue.length > 0 ? (
                             <ul className="space-y-2">
-                                {overdueList.map((c) => (
+                                {overview.overdue.map((c) => (
                                     <li
                                         key={c.id}
                                         className="flex items-center justify-between rounded-md p-2 hover:bg-ivory/50"
                                     >
                                         <div className="min-w-0">
                                             <p className="truncate text-sm font-medium text-brand">
-                                                {c.member?.fullName}
+                                                {c.memberName}
                                             </p>
                                             <p className="truncate text-xs text-ink/50">
-                                                {c.campaign?.title}
+                                                {c.campaignTitle} ·{' '}
+                                                {c.daysOverdue} days
                                             </p>
                                         </div>
                                         <StatusBadge
@@ -675,7 +629,7 @@ function DashboardContent() {
                             </ul>
                         ) : (
                             <p className="py-4 text-center text-sm text-ink/50">
-                                No overdue members.
+                                No overdue contributions.
                             </p>
                         )}
                     </CardContent>

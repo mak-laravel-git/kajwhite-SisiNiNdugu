@@ -20,30 +20,63 @@ type ContributionItem = {
     amountCents: number;
     status: string;
     dueAt: string | null;
+    daysOverdue: number;
+    suspendsOn: string | null;
 };
 
 type Props = {
     contributions: ContributionItem[];
+    policy: { deadlineDays: number; graceDays: number; probationDays: number };
+    suspended: boolean;
 };
 
 export default function OutstandingPage() {
-    const { contributions } = usePage<Props>().props;
+    const { contributions, policy, suspended } = usePage<Props>().props;
 
     return (
         <MemberPage
             title="Outstanding Contributions"
             description="Contributions requiring your attention"
         >
+            {suspended && (
+                <div
+                    role="alert"
+                    className="mb-4 rounded-lg border border-overdue/30 bg-overdue-soft p-4 text-sm text-ink/80"
+                >
+                    <p className="font-semibold text-brand">
+                        Your account is suspended
+                    </p>
+                    <p className="mt-1">
+                        Submit your overdue contribution below. A late payment
+                        lifts the suspension after verification and starts a new{' '}
+                        {policy.probationDays}-day probation period.
+                    </p>
+                </div>
+            )}
+
+            <div className="mb-4 rounded-lg border border-sage bg-sage/30 p-4 text-sm text-ink/70">
+                <p className="font-semibold text-brand">Contribution policy</p>
+                <p className="mt-1">
+                    Contributions are due within {policy.deadlineDays} days of
+                    the announcement. An account still unpaid {policy.graceDays}{' '}
+                    days after the deadline is suspended. A late payment is
+                    accepted and starts a new {policy.probationDays}-day
+                    probation period. You are not eligible for support while a
+                    contribution is outstanding.
+                </p>
+            </div>
+
             {contributions.length > 0 ? (
                 <div className="space-y-3">
                     {contributions.map((c) => {
                         const daysLeft = c.dueAt ? daysUntil(c.dueAt) : 0;
+                        const isOverdue = c.daysOverdue > 0;
 
                         return (
                             <Card
                                 key={c.id}
                                 className={
-                                    c.status === 'overdue'
+                                    isOverdue
                                         ? 'border-l-4 border-l-error'
                                         : 'border-l-4 border-l-warning'
                                 }
@@ -81,21 +114,36 @@ export default function OutstandingPage() {
                                                     </strong>
                                                 </span>
                                             )}
-                                            {c.dueAt && (
-                                                <span
-                                                    className={
-                                                        daysLeft < 0
-                                                            ? 'font-medium text-error'
-                                                            : daysLeft < 3
-                                                              ? 'font-medium text-warning'
-                                                              : ''
-                                                    }
-                                                >
-                                                    {daysLeft > 0
-                                                        ? `${daysLeft} days remaining`
-                                                        : 'OVERDUE'}
-                                                </span>
-                                            )}
+                                            {c.dueAt &&
+                                                c.status !== 'submitted' && (
+                                                    <span
+                                                        className={
+                                                            isOverdue
+                                                                ? 'font-medium text-error'
+                                                                : daysLeft < 3
+                                                                  ? 'font-medium text-warning'
+                                                                  : ''
+                                                        }
+                                                    >
+                                                        {isOverdue
+                                                            ? `${c.daysOverdue} days overdue`
+                                                            : daysLeft > 0
+                                                              ? `${daysLeft} days remaining`
+                                                              : 'Due today'}
+                                                    </span>
+                                                )}
+                                            {!suspended &&
+                                                c.suspendsOn &&
+                                                c.status !== 'submitted' && (
+                                                    <span>
+                                                        Suspension on:{' '}
+                                                        <strong className="text-ink">
+                                                            {formatDate(
+                                                                c.suspendsOn,
+                                                            )}
+                                                        </strong>
+                                                    </span>
+                                                )}
                                         </div>
                                     </div>
                                     <div className="flex-shrink-0">

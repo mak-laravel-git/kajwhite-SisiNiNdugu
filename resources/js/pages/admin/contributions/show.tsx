@@ -1,12 +1,16 @@
-import { usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import { recordPayment } from '@/actions/App/Http/Controllers/Admin/ContributionController';
 import { StatusBadge } from '@/components/snn/badge';
-import { ButtonLink } from '@/components/snn/button';
+import { Button, ButtonLink } from '@/components/snn/button';
 import {
     Card,
     CardContent,
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
+import { Input, Textarea } from '@/components/snn/input';
+import { Modal } from '@/components/snn/modal';
 import { AdminPage } from '@/components/snn/page';
 import {
     contributionStatusLabel,
@@ -34,7 +38,9 @@ type ContributionProp = {
         originalName: string | null;
         submittedAt: string | null;
     } | null;
+    note: string | null;
     receiptId: string | null;
+    canRecordPayment: boolean;
 };
 
 type Props = {
@@ -43,6 +49,22 @@ type Props = {
 
 export default function ContributionDetailPage() {
     const { contribution } = usePage<Props>().props;
+    const [recording, setRecording] = useState(false);
+    const form = useForm<{
+        paidAt: string;
+        reference: string;
+        note: string;
+        proof: File | null;
+    }>({ paidAt: '', reference: '', note: '', proof: null });
+
+    const submit = () =>
+        form.post(recordPayment.url(Number(contribution.id)), {
+            forceFormData: true,
+            onSuccess: () => {
+                setRecording(false);
+                form.reset();
+            },
+        });
 
     return (
         <AdminPage
@@ -54,6 +76,11 @@ export default function ContributionDetailPage() {
             ]}
             actions={
                 <div className="flex gap-2">
+                    {contribution.canRecordPayment && (
+                        <Button size="sm" onClick={() => setRecording(true)}>
+                            Record payment
+                        </Button>
+                    )}
                     {contribution.status === 'submitted' && (
                         <ButtonLink
                             href={`/admin/payment-verification/${contribution.id}`}
@@ -72,6 +99,67 @@ export default function ContributionDetailPage() {
                 </div>
             }
         >
+            <Modal
+                open={recording}
+                onClose={() => setRecording(false)}
+                title="Record payment"
+                description="For a payment you have confirmed yourself. It is verified immediately and a receipt is issued."
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setRecording(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            disabled={
+                                form.processing ||
+                                !form.data.paidAt ||
+                                !form.data.reference.trim()
+                            }
+                            onClick={submit}
+                        >
+                            Record and verify
+                        </Button>
+                    </>
+                }
+            >
+                <div className="space-y-4">
+                    <Input
+                        label="Date paid"
+                        type="date"
+                        required
+                        value={form.data.paidAt}
+                        onChange={(e) => form.setData('paidAt', e.target.value)}
+                        error={form.errors.paidAt}
+                    />
+                    <Input
+                        label="Zelle reference"
+                        required
+                        value={form.data.reference}
+                        onChange={(e) =>
+                            form.setData('reference', e.target.value)
+                        }
+                        error={form.errors.reference}
+                    />
+                    <Input
+                        label="Proof (PDF or JPEG, optional)"
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg"
+                        onChange={(e) =>
+                            form.setData('proof', e.target.files?.[0] ?? null)
+                        }
+                        error={form.errors.proof}
+                    />
+                    <Textarea
+                        label="Note"
+                        value={form.data.note}
+                        onChange={(e) => form.setData('note', e.target.value)}
+                        error={form.errors.note}
+                    />
+                </div>
+            </Modal>
             <Card className="mx-auto max-w-2xl">
                 <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle>{contribution.campaign.title}</CardTitle>
@@ -102,6 +190,12 @@ export default function ContributionDetailPage() {
                                 </span>
                             </div>
                             <div className="flex justify-between">
+                                <span className="text-ink/60">Paid on</span>
+                                <span>
+                                    {formatDate(contribution.submission.paidAt)}
+                                </span>
+                            </div>
+                            <div className="flex justify-between">
                                 <span className="text-ink/60">Submitted</span>
                                 <span>
                                     {formatDate(
@@ -110,6 +204,11 @@ export default function ContributionDetailPage() {
                                 </span>
                             </div>
                         </>
+                    )}
+                    {contribution.note && (
+                        <p className="text-ink/70">
+                            Admin note: {contribution.note}
+                        </p>
                     )}
                     {contribution.verifiedAt && (
                         <div className="flex justify-between">

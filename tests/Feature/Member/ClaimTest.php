@@ -3,11 +3,14 @@
 use App\Enums\ClaimDocumentSourceEnum;
 use App\Enums\ClaimStatusEnum;
 use App\Enums\RoleEnum;
+use App\Models\Campaign;
+use App\Models\CampaignObligation;
 use App\Models\Claim;
 use App\Models\ClaimDocument;
 use App\Models\ClaimEvent;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Services\ClaimSubmissionService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Http\UploadedFile;
@@ -251,4 +254,14 @@ test('admins cannot open the member claim pages', function () {
 
     $this->actingAs($admin)->get(route('member.claims.index'))->assertForbidden();
     $this->actingAs($admin)->get(route('member.claims.show', $claim))->assertForbidden();
+});
+
+test('an eligible member with an overdue contribution cannot file a claim', function () {
+    $profile = MemberProfile::factory()->eligible()->create();
+    CampaignObligation::factory()->create([
+        'member_profile_id' => $profile->id,
+        'campaign_id' => Campaign::factory()->published()->create(['due_at' => now()->subDay()])->id,
+    ]);
+
+    expect(app(ClaimSubmissionService::class)->blockedReason($profile))->toContain('overdue');
 });

@@ -5,9 +5,12 @@ import { PublicLayout } from '@/components/public/public-layout';
 import { Button } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import { Input, Textarea } from '@/components/snn/input';
+import { useOrganization, whatsAppUrl } from '@/hooks/use-organization';
 import { store } from '@/routes/public/contact';
 
 export default function ContactPage() {
+    const organization = useOrganization();
+
     const form = useForm({
         name: '',
         email: '',
@@ -59,10 +62,10 @@ export default function ContactPage() {
                                         Email
                                     </h3>
                                     <a
-                                        href="mailto:ssnindugu@gmail.com"
+                                        href={`mailto:${organization.email}`}
                                         className="text-sm break-all text-ink/70 hover:text-brand"
                                     >
-                                        ssnindugu@gmail.com
+                                        {organization.email}
                                     </a>
                                 </CardContent>
                             </Card>
@@ -72,18 +75,15 @@ export default function ContactPage() {
                                     <h3 className="font-semibold text-brand">
                                         WhatsApp
                                     </h3>
-                                    <a
-                                        href="https://wa.me/13012817158"
-                                        className="block text-sm text-ink/70 hover:text-brand"
-                                    >
-                                        +1 301-281-7158
-                                    </a>
-                                    <a
-                                        href="https://wa.me/12407959070"
-                                        className="block text-sm text-ink/70 hover:text-brand"
-                                    >
-                                        +1 240-795-9070
-                                    </a>
+                                    {organization.phones.map((phone) => (
+                                        <a
+                                            key={phone}
+                                            href={whatsAppUrl(phone)}
+                                            className="block text-sm text-ink/70 hover:text-brand"
+                                        >
+                                            {phone}
+                                        </a>
+                                    ))}
                                 </CardContent>
                             </Card>
                             <Card>

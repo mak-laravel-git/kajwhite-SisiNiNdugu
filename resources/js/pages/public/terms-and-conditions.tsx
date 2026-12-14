@@ -2,8 +2,11 @@ import { FileText } from 'lucide-react';
 import React from 'react';
 import { PublicLayout } from '@/components/public/public-layout';
 import { Card, CardContent } from '@/components/snn/card';
+import { useOrganization } from '@/hooks/use-organization';
 
 export default function TermsPage() {
+    const organization = useOrganization();
+
     const sections = [
         {
             title: 'Membership and Eligibility',
@@ -59,8 +62,8 @@ Members are responsible for keeping their login credentials confidential.`,
             body: `These Terms & Conditions may be updated from time to time. Members will be notified of material changes through the member portal.
 
 For questions about these Terms & Conditions, please contact us at:
-Email: ssnindugu@gmail.com
-WhatsApp: +1 301-281-7158 or +1 240-795-9070`,
+Email: ${organization.email}
+WhatsApp: ${organization.phones.join(' or ')}`,
         },
     ];
 

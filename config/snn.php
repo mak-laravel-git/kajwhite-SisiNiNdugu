@@ -30,6 +30,16 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Public organization details (defaults until saved in Admin > Settings)
+    |--------------------------------------------------------------------------
+    */
+
+    'organization_name' => env('SNN_ORGANIZATION_NAME', 'Sisi Ni Ndugu'),
+
+    'contact_phones' => ['+1 301-281-7158', '+1 240-795-9070'],
+
+    /*
+    |--------------------------------------------------------------------------
     | Days after campaign due_at before suspending unpaid members
     |--------------------------------------------------------------------------
     */

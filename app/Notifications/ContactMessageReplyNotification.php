@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Services\SettingsService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -35,7 +36,7 @@ class ContactMessageReplyNotification extends Notification implements ShouldQueu
     {
         return (new MailMessage)
             ->subject("Re: {$this->messageSubject}")
-            ->replyTo((string) config('snn.contact_email'))
+            ->replyTo(app(SettingsService::class)->organization()['email'])
             ->view(['text' => 'mail.contact-reply'], [
                 'senderName' => $this->senderName,
                 'reply' => $this->reply,

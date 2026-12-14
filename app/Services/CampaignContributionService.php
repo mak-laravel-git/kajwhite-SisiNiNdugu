@@ -13,6 +13,7 @@ use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
 use App\Models\User;
 use App\Notifications\MembershipStatusNotification;
+use App\Notifications\PaymentVerifiedNotification;
 use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -209,6 +210,12 @@ class CampaignContributionService
 
             $this->applyPaymentToMembership($fresh, $admin, $verifiedAt);
 
+            $fresh->memberProfile->user->notify(new PaymentVerifiedNotification(
+                $fresh->amount_due_cents,
+                route('member.contributions.show', $fresh),
+                $fresh->campaign?->title ?? 'a bereavement campaign',
+            ));
+
             AdminActivity::create([
                 'admin_id' => $admin->id,
                 'action' => 'Verified campaign contribution',
@@ -358,9 +365,7 @@ class CampaignContributionService
             ? trim((string) $campaign->authorized_destination)
             : null;
 
-        $name = config('snn.zelle.recipient_name');
-        $handle = config('snn.zelle.handle');
-        $instructions = config('snn.zelle.instructions');
+        ['recipientName' => $name, 'handle' => $handle, 'instructions' => $instructions] = app(SettingsService::class)->zelle();
 
         if ($destination !== null) {
             return [

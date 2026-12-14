@@ -16,43 +16,43 @@ export default function AdminSettingsPage() {
     const sections = [
         {
             label: 'General',
-            desc: 'Organization name, contact, timezone',
+            desc: 'Organization name and public contacts',
             href: '/admin/settings/general',
             icon: Globe,
         },
         {
             label: 'Membership',
-            desc: 'Joining fee, probation, reapplication',
+            desc: 'Membership rules (read-only)',
             href: '/admin/settings/membership',
             icon: Users,
         },
         {
             label: 'Campaigns',
-            desc: 'Deadlines, contribution rules, fees',
+            desc: 'Campaign rules (read-only)',
             href: '/admin/settings/campaigns',
             icon: Megaphone,
         },
         {
             label: 'Payment',
-            desc: 'Zelle details, verification settings',
+            desc: 'Zelle payment details',
             href: '/admin/settings/payment',
             icon: CreditCard,
         },
         {
             label: 'Email',
-            desc: 'Simulated SMTP configuration',
+            desc: 'SMTP account and test email',
             href: '/admin/settings/email',
             icon: Mail,
         },
         {
             label: 'Privacy',
-            desc: 'Data visibility and retention',
+            desc: 'Who can see what',
             href: '/admin/settings/privacy',
             icon: ShieldCheck,
         },
         {
             label: 'Admin Accounts',
-            desc: 'Manage administrator accounts',
+            desc: 'Who has admin access',
             href: '/admin/settings/accounts',
             icon: UserCog,
         },
@@ -61,7 +61,7 @@ export default function AdminSettingsPage() {
     return (
         <AdminPage
             title="Settings"
-            description="Configure SNN prototype settings"
+            description="Organization details, payments, email and rules"
         >
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {sections.map((s) => (

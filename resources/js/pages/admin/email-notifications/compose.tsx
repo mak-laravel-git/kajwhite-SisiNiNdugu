@@ -1,6 +1,7 @@
+import { useForm, usePage } from '@inertiajs/react';
 import { Send } from 'lucide-react';
 import React, { useState } from 'react';
-import { Button } from '@/components/snn/button';
+import { Button, ButtonLink } from '@/components/snn/button';
 import {
     Card,
     CardContent,
@@ -8,71 +9,22 @@ import {
     CardTitle,
 } from '@/components/snn/card';
 import { Input, Select, Textarea } from '@/components/snn/input';
-import { useRouter } from '@/components/snn/navigation';
+import { ConfirmDialog } from '@/components/snn/modal';
 import { AdminPage } from '@/components/snn/page';
-import { useToast } from '@/components/snn/toast';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
-import { generateId } from '@/lib/utils';
+import { store } from '@/routes/admin/email-notifications/compose';
 
 export default function ComposeEmailPage() {
-    const router = useRouter();
-    const { user } = useAuth();
-    const { data, dispatch } = useStore();
-    const toast = useToast();
-    const [form, setForm] = useState({
-        recipientGroup: 'all_members',
-        subject: '',
-        body: '',
-    });
+    const { groups } = usePage<{
+        groups: { value: string; label: string; count: number }[];
+    }>().props;
+    const form = useForm({ group: 'all_members', subject: '', body: '' });
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const group = groups.find((g) => g.value === form.data.group);
+    const count = group?.count ?? 0;
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-
-        if (!form.subject || !form.body) {
-            toast.error('Please complete subject and body');
-
-            return;
-        }
-
-        const now = new Date().toISOString();
-        const recipients =
-            form.recipientGroup === 'all_members'
-                ? data.users.filter((u) => u.role === 'member')
-                : form.recipientGroup === 'admins'
-                  ? data.users.filter((u) => u.role === 'admin')
-                  : data.users.filter((u) => u.role === 'member');
-        recipients.forEach((r) => {
-            dispatch({
-                type: 'ADD_EMAIL_LOG',
-                log: {
-                    id: generateId('el'),
-                    to: r.email,
-                    recipientName: r.name,
-                    subject: form.subject,
-                    body: form.body,
-                    template: 'custom',
-                    sentAt: now,
-                    status: 'simulated_sent',
-                },
-            });
-        });
-        dispatch({
-            type: 'ADD_ADMIN_ACTIVITY',
-            activity: {
-                id: generateId('aa'),
-                adminId: user!.id,
-                adminName: user!.name,
-                action: `Sent email to ${recipients.length} recipients`,
-                target: form.subject,
-                timestamp: now,
-            },
-        });
-        toast.success(
-            'Email sent (simulated)',
-            `${recipients.length} recipients would receive this email.`,
-        );
-        router.push('/admin/email-notifications/history');
+        setConfirmOpen(true);
     };
 
     return (
@@ -93,73 +45,66 @@ export default function ComposeEmailPage() {
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <Select
                                 label="Recipient Group"
-                                value={form.recipientGroup}
+                                value={form.data.group}
                                 onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        recipientGroup: e.target.value,
-                                    })
+                                    form.setData('group', e.target.value)
                                 }
+                                error={form.errors.group}
                             >
-                                <option value="all_members">All Members</option>
-                                <option value="eligible">
-                                    Eligible Members
-                                </option>
-                                <option value="probationary">
-                                    Probationary Members
-                                </option>
-                                <option value="admins">Administrators</option>
+                                {groups.map((g) => (
+                                    <option key={g.value} value={g.value}>
+                                        {`${g.label} (${g.count})`}
+                                    </option>
+                                ))}
                             </Select>
                             <Input
                                 label="Subject"
                                 required
-                                value={form.subject}
+                                maxLength={150}
+                                value={form.data.subject}
                                 onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        subject: e.target.value,
-                                    })
+                                    form.setData('subject', e.target.value)
                                 }
+                                error={form.errors.subject}
                             />
                             <Textarea
                                 label="Message"
                                 required
                                 rows={8}
-                                value={form.body}
+                                value={form.data.body}
                                 onChange={(e) =>
-                                    setForm({ ...form, body: e.target.value })
+                                    form.setData('body', e.target.value)
                                 }
+                                error={form.errors.body}
+                                hint="Sent as plain text, starting with “Hello” and the recipient’s name."
                             />
-                            <div className="rounded-md bg-sage/40 p-3">
-                                <p className="text-xs text-ink/70">
-                                    This is a simulated email. No actual email
-                                    will be sent. The email will be logged in
-                                    the email history.
-                                </p>
-                            </div>
                             <div className="flex justify-end gap-2 border-t border-sage/70 pt-4">
-                                <Button
-                                    type="button"
+                                <ButtonLink
+                                    href="/admin/email-notifications"
                                     variant="outline"
-                                    onClick={() =>
-                                        router.push(
-                                            '/admin/email-notifications',
-                                        )
-                                    }
                                 >
                                     Cancel
-                                </Button>
+                                </ButtonLink>
                                 <Button
                                     type="submit"
+                                    disabled={form.processing || count === 0}
                                     leftIcon={<Send className="h-4 w-4" />}
                                 >
-                                    Send Email (Simulated)
+                                    Send Email
                                 </Button>
                             </div>
                         </form>
                     </CardContent>
                 </Card>
             </div>
+            <ConfirmDialog
+                open={confirmOpen}
+                onClose={() => setConfirmOpen(false)}
+                onConfirm={() => form.post(store.url())}
+                title="Send this email?"
+                description={`“${form.data.subject}” will be sent to ${count} ${count === 1 ? 'person' : 'people'}. This cannot be undone.`}
+                confirmLabel="Send"
+            />
         </AdminPage>
     );
 }

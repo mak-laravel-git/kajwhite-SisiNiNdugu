@@ -2,8 +2,11 @@ import { ShieldCheck } from 'lucide-react';
 import React from 'react';
 import { PublicLayout } from '@/components/public/public-layout';
 import { Card, CardContent } from '@/components/snn/card';
+import { useOrganization } from '@/hooks/use-organization';
 
 export default function PrivacyPolicyPage() {
+    const organization = useOrganization();
+
     const sections = [
         {
             title: 'Information We Collect',
@@ -55,8 +58,8 @@ To exercise any of these rights, please contact us using the information below.`
         {
             title: 'Privacy Contact',
             body: `For privacy questions or concerns, contact us at:
-Email: ssnindugu@gmail.com
-WhatsApp: +1 301-281-7158 or +1 240-795-9070`,
+Email: ${organization.email}
+WhatsApp: ${organization.phones.join(' or ')}`,
         },
     ];
 

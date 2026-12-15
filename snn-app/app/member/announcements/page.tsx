@@ -31,7 +31,7 @@ export default function MemberAnnouncementsPage() {
                       <h3 className="font-semibold text-brand text-sm hover:underline mb-1">{a.title}</h3>
                     </Link>
                     <p className="text-xs text-ink/70 line-clamp-2">{a.description}</p>
-                    <Link href={`/member/announcements/${a.id}`} className="inline-flex items-center gap-1 text-xs text-brand font-medium mt-2 hover:gap-2 transition-all">
+                    <Link href={`/member/announcements/${a.id}`} className="inline-flex items-center gap-1 text-lg text-brand font-medium mt-2 hover:gap-2 transition-all">
                       Read more <ArrowRight className="h-3 w-3" />
                     </Link>
                   </div>

@@ -25,7 +25,7 @@ export default function ImportHistoryPage() {
                 <TableRow key={h.id}>
                   <TableCell className="text-sm font-medium">{h.fileName}</TableCell>
                   <TableCell>{h.records}</TableCell>
-                  <TableCell><span className="inline-flex items-center gap-1 text-xs text-success"><CheckCircle2 className="h-3 w-3" /> {h.status}</span></TableCell>
+                  <TableCell><span className="inline-flex items-center gap-1 text-lg text-success"><CheckCircle2 className="h-3 w-3" /> {h.status}</span></TableCell>
                   <TableCell className="text-xs text-ink/60">{h.importedBy}</TableCell>
                   <TableCell className="text-xs text-ink/60">{formatDateTime(h.importedAt)}</TableCell>
                   <TableCell><span className="text-xs text-brand">View Details</span></TableCell>

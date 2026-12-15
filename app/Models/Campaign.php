@@ -52,6 +52,14 @@ class Campaign extends Model
     }
 
     /**
+     * @return HasMany<CampaignRevision, $this>
+     */
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(CampaignRevision::class);
+    }
+
+    /**
      * @return HasOne<FundDistribution, $this>
      */
     public function fundDistribution(): HasOne

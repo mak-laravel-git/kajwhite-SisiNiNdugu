@@ -16,19 +16,50 @@ import { Modal } from '@/components/snn/modal';
 import { AdminPage } from '@/components/snn/page';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
 import { Tabs } from '@/components/snn/tabs';
-import { useStore } from '@/lib/store';
 import type { Member } from '@/lib/types';
 import {
     formatDate,
     formatCurrency,
     membershipStatusLabel,
     contributionStatusLabel,
+    joiningFeeStatusLabel,
     claimStatusLabel,
 } from '@/lib/utils';
 
 export default function AdminMemberDetailPage() {
-    const { member } = usePage<{ member: Member | null }>().props;
-    const { data } = useStore();
+    const { member, joiningFee, contributions, receipts, claims } = usePage<{
+        member: Member | null;
+        joiningFee: {
+            amountCents: number;
+            status: string;
+            paymentReference: string | null;
+            verifiedAt: string | null;
+        } | null;
+        contributions: {
+            id: string;
+            campaignTitle: string;
+            amountCents: number;
+            status: string;
+            submittedAt: string | null;
+            verifiedAt: string | null;
+        }[];
+        receipts: {
+            id: string;
+            receiptNumber: string;
+            type: string;
+            amountCents: number;
+            paidAt: string | null;
+            createdAt: string | null;
+        }[];
+        claims: {
+            id: string;
+            claimReference: string;
+            deceasedName: string;
+            relationship: string;
+            status: string;
+            submittedAt: string;
+        }[];
+    }>().props;
     const [ending, setEnding] = useState<'remove' | 'terminate' | null>(null);
     const endForm = useForm({ reason: '' });
 
@@ -45,18 +76,6 @@ export default function AdminMemberDetailPage() {
             </AdminPage>
         );
     }
-
-    const joiningFee = data.joiningFees.find(
-        (j) => j.id === member.joiningFeeId,
-    );
-    const contributions = data.contributions
-        .filter((c) => c.memberId === member.id)
-        .map((c) => ({
-            ...c,
-            campaign: data.campaigns.find((cp) => cp.id === c.campaignId),
-        }));
-    const receipts = data.receipts.filter((r) => r.memberId === member.id);
-    const claims = data.claims.filter((c) => c.memberId === member.id);
 
     const canEnd = ['approved', 'suspended'].includes(
         member.membershipStatus ?? '',
@@ -268,6 +287,20 @@ export default function AdminMemberDetailPage() {
                                                 </span>
                                             </div>
                                         )}
+                                        {member.historicalContributionCents !=
+                                            null && (
+                                            <div className="flex justify-between">
+                                                <span className="text-ink/60">
+                                                    Imported contribution total
+                                                </span>
+                                                <span className="font-medium">
+                                                    {formatCurrency(
+                                                        member.historicalContributionCents /
+                                                            100,
+                                                    )}
+                                                </span>
+                                            </div>
+                                        )}
                                         {member.probationEndDate && (
                                             <div className="flex justify-between">
                                                 <span className="text-ink/60">
@@ -361,7 +394,8 @@ export default function AdminMemberDetailPage() {
                                                 </span>
                                                 <span className="font-medium">
                                                     {formatCurrency(
-                                                        joiningFee.amount,
+                                                        joiningFee.amountCents /
+                                                            100,
                                                     )}
                                                 </span>
                                             </div>
@@ -371,14 +405,9 @@ export default function AdminMemberDetailPage() {
                                                 </span>
                                                 <StatusBadge
                                                     status={joiningFee.status}
-                                                    labelMap={{
-                                                        unpaid: 'Unpaid',
-                                                        submitted_for_verification:
-                                                            'Pending',
-                                                        verified: 'Verified',
-                                                        rejected: 'Rejected',
-                                                        exempt: 'Exempt',
-                                                    }}
+                                                    labelMap={
+                                                        joiningFeeStatusLabel
+                                                    }
                                                 />
                                             </div>
                                             {joiningFee.paymentReference && (
@@ -432,11 +461,11 @@ export default function AdminMemberDetailPage() {
                                     contributions.map((c) => (
                                         <TableRow key={c.id}>
                                             <TableCell className="text-sm">
-                                                {c.campaign?.title ?? '—'}
+                                                {c.campaignTitle}
                                             </TableCell>
                                             <TableCell>
                                                 {formatCurrency(
-                                                    c.requiredAmount,
+                                                    c.amountCents / 100,
                                                 )}
                                             </TableCell>
                                             <TableCell>
@@ -490,10 +519,14 @@ export default function AdminMemberDetailPage() {
                                                 {r.type.replace(/_/g, ' ')}
                                             </TableCell>
                                             <TableCell>
-                                                {formatCurrency(r.amount)}
+                                                {formatCurrency(
+                                                    r.amountCents / 100,
+                                                )}
                                             </TableCell>
                                             <TableCell className="text-xs text-ink/60">
-                                                {formatDate(r.createdAt)}
+                                                {formatDate(
+                                                    r.paidAt ?? r.createdAt,
+                                                )}
                                             </TableCell>
                                         </TableRow>
                                     ))

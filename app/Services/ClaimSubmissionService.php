@@ -14,6 +14,9 @@ use App\Models\ClaimDocument;
 use App\Models\ClaimEvent;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Notifications\AdminAlertNotification;
+use App\Notifications\ClaimStatusNotification;
+use App\Support\AdminNotifier;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -56,7 +59,12 @@ class ClaimSubmissionService
             throw ValidationException::withMessages(['claim' => $reason]);
         }
 
-        return $this->create($profile, $member, $data, $documents, 'Claim submitted');
+        $claim = $this->create($profile, $member, $data, $documents, 'Claim submitted');
+
+        $member->notify(ClaimStatusNotification::for($claim, ClaimStatusNotification::SUBMITTED));
+        $this->alertAdmins(AdminAlertNotification::CLAIM_SUBMITTED, $claim, $member);
+
+        return $claim;
     }
 
     /**
@@ -78,6 +86,8 @@ class ClaimSubmissionService
             'target' => "{$claim->reference} ({$profile->user->name})",
         ]);
 
+        $profile->user->notify(ClaimStatusNotification::for($claim, ClaimStatusNotification::SUBMITTED));
+
         return $claim;
     }
 
@@ -93,7 +103,7 @@ class ClaimSubmissionService
         $stored = [];
 
         try {
-            return DB::transaction(function () use ($claim, $member, $note, $documents, &$stored): bool {
+            $added = DB::transaction(function () use ($claim, $member, $note, $documents, &$stored): bool {
                 $locked = Claim::query()->whereKey($claim->getKey())->lockForUpdate()->firstOrFail();
 
                 if (! $locked->status->acceptsInformation()) {
@@ -122,6 +132,12 @@ class ClaimSubmissionService
 
             throw $e;
         }
+
+        if ($added) {
+            $this->alertAdmins(AdminAlertNotification::CLAIM_INFORMATION, $claim, $member);
+        }
+
+        return $added;
     }
 
     /**
@@ -167,6 +183,11 @@ class ClaimSubmissionService
 
             throw $e;
         }
+    }
+
+    private function alertAdmins(string $event, Claim $claim, User $member): void
+    {
+        AdminNotifier::send(new AdminAlertNotification($event, $member->name, route('admin.claims.show', $claim, false)));
     }
 
     /**

@@ -8,11 +8,14 @@ use App\Enums\JoiningFeeStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Enums\RoleEnum;
 use App\Models\AdminActivity;
+use App\Models\MemberImportBatch;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
 use App\Models\User;
+use App\Notifications\AdminAlertNotification;
 use App\Notifications\MemberAccountCreatedNotification;
 use App\Notifications\MembershipStatusNotification;
+use App\Support\AdminNotifier;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
@@ -33,6 +36,11 @@ class MemberRegistrationService
         return DB::transaction(function () use ($data): User {
             $user = $this->createMemberAccount($data);
             $user->notify(new MembershipStatusNotification(MembershipStatusNotification::APPLICATION_RECEIVED));
+            AdminNotifier::send(new AdminAlertNotification(
+                AdminAlertNotification::APPLICATION,
+                $user->name,
+                route('admin.applications.show', $user->memberProfile()->firstOrFail(), false),
+            ));
 
             return $user;
         });
@@ -76,6 +84,29 @@ class MemberRegistrationService
     }
 
     /**
+     * Spreadsheet import: an existing member (approved, eligible, joining fee
+     * exempt, number kept) with a random password nobody sees. No email is sent;
+     * the account is activated later from the import batch.
+     *
+     * @param  array<string, mixed>  $data  normalised import row
+     */
+    public function createImportedMember(array $data, MemberImportBatch $batch, ?User $admin = null): User
+    {
+        return DB::transaction(function () use ($data, $batch, $admin): User {
+            $user = $this->createMemberAccount([...$data, 'password' => Str::password()]);
+
+            $this->admitExistingMember($user, $data, $admin, logActivity: false);
+
+            $user->memberProfile()->firstOrFail()->update([
+                'historical_contribution_cents' => $data['historical_contribution_cents'] ?? null,
+                'import_batch_id' => $batch->id,
+            ]);
+
+            return $user;
+        });
+    }
+
+    /**
      * Persist user, role, pending profile, next of kin, and family rows.
      *
      * @param  array<string, mixed>  $data
@@ -93,10 +124,10 @@ class MemberRegistrationService
 
         $profile = MemberProfile::create([
             'user_id' => $user->id,
-            'phone' => $data['phone'],
-            'country' => $data['country'],
-            'state' => $data['state'],
-            'city' => $data['city'],
+            'phone' => $data['phone'] ?? null,
+            'country' => $data['country'] ?? 'USA',
+            'state' => $data['state'] ?? null,
+            'city' => $data['city'] ?? null,
             'membership_status' => MembershipStatusEnum::PENDING_APPROVAL,
             'eligibility_status' => EligibilityStatusEnum::NONE,
             'applied_at' => now(),
@@ -118,11 +149,15 @@ class MemberRegistrationService
      */
     public function replaceHousehold(MemberProfile $profile, array $data): void
     {
-        $profile->nextOfKin()->updateOrCreate([], [
-            'name' => $data['next_of_kin']['name'],
-            'relationship' => $data['next_of_kin']['relationship'],
-            'phone' => $data['next_of_kin']['phone'],
-        ]);
+        $kin = $data['next_of_kin'] ?? [];
+
+        if (filled($kin['name'] ?? null)) {
+            $profile->nextOfKin()->updateOrCreate([], [
+                'name' => $kin['name'],
+                'relationship' => $kin['relationship'] ?? null,
+                'phone' => $kin['phone'] ?? null,
+            ]);
+        }
 
         $profile->familyMembers()->delete();
         $profile->familyMembers()->createMany($this->familyRows($data));
@@ -131,7 +166,7 @@ class MemberRegistrationService
     /**
      * @param  array<string, mixed>  $data
      */
-    private function admitExistingMember(User $user, array $data, ?User $admin): void
+    private function admitExistingMember(User $user, array $data, ?User $admin, bool $logActivity = true): void
     {
         $profile = $user->memberProfile()->firstOrFail();
         $joinedAt = Date::parse($data['joined_at'])->startOfDay();
@@ -159,7 +194,7 @@ class MemberRegistrationService
             'reapply_after' => null,
         ]);
 
-        if ($admin !== null) {
+        if ($admin !== null && $logActivity) {
             AdminActivity::create([
                 'admin_id' => $admin->id,
                 'action' => 'Added existing member',
@@ -174,7 +209,7 @@ class MemberRegistrationService
      * @param  array<string, mixed>  $data
      * @return list<array{relationship: FamilyRelationshipEnum, name: string}>
      */
-    private function familyRows(array $data): array
+    public function familyRows(array $data): array
     {
         $groups = [
             [FamilyRelationshipEnum::SPOUSE, [$data['spouse'] ?? null]],

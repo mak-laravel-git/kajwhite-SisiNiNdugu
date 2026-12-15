@@ -68,26 +68,30 @@ class ContributionController extends Controller
 
     public function forCampaign(Campaign $campaign): Response
     {
-        $obligations = $this->directory->forCampaign($campaign);
-
-        $paid = collect($obligations)->where('status', 'paid')->count();
-        $unpaid = collect($obligations)->where('status', 'unpaid')->count();
-        $pending = collect($obligations)->where('status', 'submitted')->count();
-        $overdue = collect($obligations)->where('status', 'overdue')->count();
-        $rejected = collect($obligations)->where('status', 'rejected')->count();
+        $paginator = $this->directory->paginateForCampaign($campaign);
+        $counts = $this->directory->statusCounts($campaign);
 
         return Inertia::render('admin/campaigns/contributions', [
             'campaign' => [
                 'id' => (string) $campaign->id,
                 'title' => $campaign->title,
             ],
-            'contributions' => $obligations,
+            'contributions' => collect($paginator->items())
+                ->map(fn (CampaignObligation $obligation): array => $this->directory->listItem($obligation, withMember: true))
+                ->values()
+                ->all(),
+            'pagination' => [
+                'currentPage' => $paginator->currentPage(),
+                'lastPage' => $paginator->lastPage(),
+                'total' => $paginator->total(),
+                'perPage' => $paginator->perPage(),
+            ],
             'stats' => [
-                'paid' => $paid,
-                'unpaid' => $unpaid,
-                'pending' => $pending,
-                'overdue' => $overdue,
-                'rejected' => $rejected,
+                'paid' => $counts['paid'] ?? 0,
+                'unpaid' => $counts['unpaid'] ?? 0,
+                'pending' => $counts['submitted'] ?? 0,
+                'overdue' => $counts['overdue'] ?? 0,
+                'rejected' => $counts['rejected'] ?? 0,
             ],
         ]);
     }

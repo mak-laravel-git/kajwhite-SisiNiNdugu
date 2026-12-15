@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import {
     Users,
     Wallet,
@@ -6,73 +7,66 @@ import {
     AlertCircle,
     TrendingUp,
 } from 'lucide-react';
-import React from 'react';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import { AdminPage } from '@/components/snn/page';
-import { useStore } from '@/lib/store';
 import { formatCurrency } from '@/lib/utils';
 
+type Props = {
+    summary: {
+        members: number;
+        contributionsCents: number;
+        campaigns: number;
+        joiningFeesCents: number;
+        outstanding: number;
+        distributedCents: number;
+    };
+};
+
 export default function AdminReportsPage() {
-    const { data } = useStore();
+    const { summary } = usePage<Props>().props;
     const reports = [
         {
             label: 'Membership Reports',
             desc: 'Member counts, growth, status distribution',
             href: '/admin/reports/members',
             icon: Users,
-            stat: `${data.members.length} members`,
+            stat: `${summary.members} members`,
         },
         {
             label: 'Contribution Reports',
             desc: 'Verified, outstanding, overdue contributions',
             href: '/admin/reports/contributions',
             icon: Wallet,
-            stat: formatCurrency(
-                data.contributions
-                    .filter((c) => c.status === 'paid')
-                    .reduce((s, c) => s + c.requiredAmount, 0),
-            ),
+            stat: formatCurrency(summary.contributionsCents / 100),
         },
         {
             label: 'Campaign Reports',
             desc: 'Campaign performance and collection',
             href: '/admin/reports/campaigns',
             icon: Megaphone,
-            stat: `${data.campaigns.length} campaigns`,
+            stat: `${summary.campaigns} campaigns`,
         },
         {
             label: 'Joining Fee Reports',
             desc: 'Joining fee collection status',
             href: '/admin/reports/joining-fees',
             icon: DollarSign,
-            stat: formatCurrency(
-                data.joiningFees
-                    .filter((j) => j.status === 'verified')
-                    .reduce((s, j) => s + j.amount, 0),
-            ),
+            stat: formatCurrency(summary.joiningFeesCents / 100),
         },
         {
             label: 'Outstanding Reports',
             desc: 'Outstanding and overdue contributions',
             href: '/admin/reports/outstanding',
             icon: AlertCircle,
-            stat: `${data.contributions.filter((c) => c.status === 'unpaid' || c.status === 'overdue').length} outstanding`,
+            stat: `${summary.outstanding} outstanding`,
         },
         {
             label: 'Fund Distribution Reports',
             desc: 'Distributions and reconciliation',
             href: '/admin/reports/distributions',
             icon: TrendingUp,
-            stat: formatCurrency(
-                data.distributions
-                    .filter(
-                        (d) =>
-                            d.status === 'distributed' ||
-                            d.status === 'reconciled',
-                    )
-                    .reduce((s, d) => s + d.distributedAmount, 0),
-            ),
+            stat: formatCurrency(summary.distributedCents / 100),
         },
     ];
 

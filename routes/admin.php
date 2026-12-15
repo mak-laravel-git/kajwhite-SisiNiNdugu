@@ -12,13 +12,16 @@ use App\Http\Controllers\Admin\EmailNotificationController;
 use App\Http\Controllers\Admin\FundDistributionController;
 use App\Http\Controllers\Admin\JoiningFeeController;
 use App\Http\Controllers\Admin\MemberController;
+use App\Http\Controllers\Admin\MemberImportController;
 use App\Http\Controllers\Admin\MembershipEligibilityController;
 use App\Http\Controllers\Admin\OutstandingContributionController;
 use App\Http\Controllers\Admin\OutstandingReportController;
 use App\Http\Controllers\Admin\PaymentVerificationController;
 use App\Http\Controllers\Admin\ReceiptController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\TestimonialController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -61,8 +64,6 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('contact-messages', [ContactMessageController::class, 'index'])->name('contact-messages.index');
         Route::get('contributions', [ContributionController::class, 'index'])->name('contributions.index');
         Route::get('dashboard', DashboardController::class)->name('dashboard');
-        Route::inertia('data-import', 'admin/data-import/index')->name('data-import.index');
-        Route::inertia('data-import/history', 'admin/data-import/history')->name('data-import.history');
         Route::get('distributions', [FundDistributionController::class, 'index'])->name('distributions.index');
         Route::get('distributions/create', [FundDistributionController::class, 'create'])->name('distributions.create');
         Route::post('distributions', [FundDistributionController::class, 'store'])->name('distributions.store');
@@ -78,10 +79,19 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
         Route::get('members/create', [MemberController::class, 'create'])->name('members.create');
         Route::post('members', [MemberController::class, 'store'])->name('members.store');
+        Route::get('members/import', [MemberImportController::class, 'index'])->name('members.import');
+        Route::post('members/import', [MemberImportController::class, 'store'])->middleware('throttle:10,1')->name('members.import.store');
+        Route::get('members/import/template', [MemberImportController::class, 'template'])->name('members.import.template');
+        Route::get('members/import/{batch}', [MemberImportController::class, 'show'])->name('members.import.show');
+        Route::post('members/import/{batch}/confirm', [MemberImportController::class, 'confirm'])->name('members.import.confirm');
+        Route::post('members/import/{batch}/activation', [MemberImportController::class, 'activation'])->middleware('throttle:3,1')->name('members.import.activation');
+        Route::get('members/import/{batch}/errors', [MemberImportController::class, 'errors'])->name('members.import.errors');
         Route::get('membership-eligibility', [MembershipEligibilityController::class, 'index'])->name('membership-eligibility');
         Route::post('membership-eligibility/{profile}/eligible', [MembershipEligibilityController::class, 'markEligible'])->name('membership-eligibility.mark-eligible');
         Route::post('membership-eligibility/{profile}/remove', [MembershipEligibilityController::class, 'remove'])->name('membership-eligibility.remove');
-        Route::inertia('notifications', 'admin/notifications')->name('notifications');
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
         Route::get('outstanding', [OutstandingContributionController::class, 'index'])->name('outstanding');
         Route::get('outstanding/export', [OutstandingContributionController::class, 'export'])->name('outstanding.export');
         Route::post('outstanding/{obligation}/remind', [OutstandingContributionController::class, 'remind'])->name('outstanding.remind');
@@ -90,12 +100,15 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('payment-verification/{obligation}/reject', [PaymentVerificationController::class, 'reject'])->name('payment-verification.reject');
         Route::get('payment-verification/{obligation}/proof/{submission}', [PaymentVerificationController::class, 'proof'])->name('payment-verification.proof');
         Route::get('receipts', [ReceiptController::class, 'index'])->name('receipts.index');
-        Route::inertia('reports', 'admin/reports/index')->name('reports.index');
-        Route::inertia('reports/campaigns', 'admin/reports/campaigns')->name('reports.campaigns');
-        Route::inertia('reports/contributions', 'admin/reports/contributions')->name('reports.contributions');
-        Route::inertia('reports/distributions', 'admin/reports/distributions')->name('reports.distributions');
-        Route::inertia('reports/joining-fees', 'admin/reports/joining-fees')->name('reports.joining-fees');
-        Route::inertia('reports/members', 'admin/reports/members')->name('reports.members');
+        Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/campaigns', [ReportController::class, 'show'])->defaults('report', 'campaigns')->name('reports.campaigns');
+        Route::get('reports/contributions', [ReportController::class, 'show'])->defaults('report', 'contributions')->name('reports.contributions');
+        Route::get('reports/distributions', [ReportController::class, 'show'])->defaults('report', 'distributions')->name('reports.distributions');
+        Route::get('reports/joining-fees', [ReportController::class, 'show'])->defaults('report', 'joining-fees')->name('reports.joining-fees');
+        Route::get('reports/members', [ReportController::class, 'show'])->defaults('report', 'members')->name('reports.members');
+        Route::get('reports/{report}/export', [ReportController::class, 'export'])
+            ->whereIn('report', array_keys(ReportController::REPORTS))
+            ->name('reports.export');
         Route::get('reports/outstanding', OutstandingReportController::class)->name('reports.outstanding');
         Route::inertia('settings', 'admin/settings/index')->name('settings.index');
         Route::get('settings/accounts', [SettingsController::class, 'accounts'])->name('settings.accounts');
@@ -128,7 +141,8 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('applications/{application}/request-info', [ApplicationController::class, 'requestInfo'])->name('applications.request-info');
         Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
         Route::get('campaigns/{campaign}/contributions', [ContributionController::class, 'forCampaign'])->name('campaigns.contributions');
-        Route::inertia('campaigns/{campaign}/edit', 'admin/campaigns/edit')->name('campaigns.edit');
+        Route::get('campaigns/{campaign}/edit', [CampaignController::class, 'edit'])->name('campaigns.edit');
+        Route::put('campaigns/{campaign}', [CampaignController::class, 'update'])->name('campaigns.update');
         Route::get('change-requests/{changeRequest}', [ChangeRequestController::class, 'show'])->name('change-requests.show');
         Route::post('change-requests/{changeRequest}/apply', [ChangeRequestController::class, 'apply'])->name('change-requests.apply');
         Route::post('change-requests/{changeRequest}/decline', [ChangeRequestController::class, 'decline'])->name('change-requests.decline');
@@ -141,7 +155,8 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('members/{member}', [MemberController::class, 'show'])->name('members.show');
         Route::post('members/{member}/terminate', [MemberController::class, 'terminate'])->name('members.terminate');
         Route::post('contributions/{obligation}/record-payment', [ContributionController::class, 'recordPayment'])->name('contributions.record-payment');
-        Route::get('members/{id}/edit', PortalPageController::class)->defaults('component', 'admin/members/edit')->name('members.edit');
+        Route::get('members/{member}/edit', [MemberController::class, 'edit'])->name('members.edit');
+        Route::put('members/{member}', [MemberController::class, 'update'])->name('members.update');
         Route::get('payment-verification/{obligation}', [PaymentVerificationController::class, 'show'])->name('payment-verification.show');
         Route::get('receipts/{receipt}', [ReceiptController::class, 'show'])->name('receipts.show');
         Route::get('testimonials/{testimonial}', [TestimonialController::class, 'show'])->name('testimonials.show');

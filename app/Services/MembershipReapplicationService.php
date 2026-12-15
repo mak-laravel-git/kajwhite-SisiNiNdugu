@@ -8,7 +8,9 @@ use App\Enums\MembershipStatusEnum;
 use App\Models\CampaignObligation;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
+use App\Notifications\AdminAlertNotification;
 use App\Notifications\MembershipStatusNotification;
+use App\Support\AdminNotifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -103,6 +105,11 @@ class MembershipReapplicationService
 
             $locked->user->notify(new MembershipStatusNotification(
                 MembershipStatusNotification::REAPPLICATION_RECEIVED,
+            ));
+            AdminNotifier::send(new AdminAlertNotification(
+                AdminAlertNotification::REAPPLICATION,
+                $locked->user->name,
+                route('admin.applications.show', $locked, false),
             ));
         });
     }

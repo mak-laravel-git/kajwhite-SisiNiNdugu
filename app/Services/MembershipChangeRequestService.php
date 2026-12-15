@@ -9,6 +9,9 @@ use App\Models\FamilyMember;
 use App\Models\MemberProfile;
 use App\Models\MembershipChangeRequest;
 use App\Models\User;
+use App\Notifications\AdminAlertNotification;
+use App\Notifications\ChangeRequestReviewedNotification;
+use App\Support\AdminNotifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -59,13 +62,21 @@ class MembershipChangeRequestService
                 ]);
             }
 
-            return MembershipChangeRequest::create([
+            $changeRequest = MembershipChangeRequest::create([
                 'member_profile_id' => $profile->id,
                 'requested_by' => $requester->id,
                 'message' => trim($message),
                 'proposed' => $proposed,
                 'status' => ChangeRequestStatusEnum::PENDING,
             ]);
+
+            AdminNotifier::send(new AdminAlertNotification(
+                AdminAlertNotification::CHANGE_REQUEST,
+                $requester->name,
+                route('admin.change-requests.show', $changeRequest, false),
+            ));
+
+            return $changeRequest;
         });
     }
 
@@ -114,6 +125,8 @@ class MembershipChangeRequestService
                 'target' => $profile->user->name,
             ]);
 
+            $profile->user->notify(new ChangeRequestReviewedNotification(true));
+
             return true;
         });
     }
@@ -144,6 +157,8 @@ class MembershipChangeRequestService
                 'action' => 'Declined membership change request',
                 'target' => $locked->memberProfile?->user?->name ?? 'Member',
             ]);
+
+            $locked->memberProfile?->user?->notify(new ChangeRequestReviewedNotification(false));
 
             return true;
         });

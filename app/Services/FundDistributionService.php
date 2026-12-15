@@ -45,7 +45,15 @@ class FundDistributionService
 
         $amountPer = $campaign->amount_per_member_cents;
         $expectedCount = max($obligationCount, (int) $campaign->expected_contributors);
-        $collected = $paidCount * $amountPer;
+        // Summed from the obligations: the campaign amount may have changed
+        // after some members paid.
+        $collected = (int) CampaignObligation::query()
+            ->where('campaign_id', $campaign->id)
+            ->where('status', CampaignObligationStatusEnum::Paid)
+            ->sum('amount_due_cents');
+        $obligationCents = (int) CampaignObligation::query()
+            ->where('campaign_id', $campaign->id)
+            ->sum('amount_due_cents');
         $fee = $paidCount * $this->feePerContributionCents();
         $distribution = $settlement === FeeSettlementEnum::DeductedFromFunds
             ? max(0, $collected - $fee)
@@ -53,7 +61,7 @@ class FundDistributionService
 
         return [
             'verifiedContributionsCount' => $paidCount,
-            'totalExpectedCents' => $expectedCount * $amountPer,
+            'totalExpectedCents' => $obligationCents + ($expectedCount - $obligationCount) * $amountPer,
             'totalCollectedCents' => $collected,
             'administrativeFeeCents' => $fee,
             'distributionAmountCents' => $distribution,

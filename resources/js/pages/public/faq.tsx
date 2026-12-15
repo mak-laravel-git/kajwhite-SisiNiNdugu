@@ -5,9 +5,11 @@ import { Button } from '@/components/snn/button';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import { Input } from '@/components/snn/input';
+import { usePortalHome } from '@/hooks/use-portal-home';
 import { useStore } from '@/lib/store';
 
 export default function FAQPage() {
+    const { isGuest } = usePortalHome();
     const { data } = useStore();
     const [search, setSearch] = useState('');
     const [activeCategory, setActiveCategory] = useState('All');
@@ -159,9 +161,11 @@ export default function FAQPage() {
                             <ButtonLink href="/contact" variant="primary">
                                 Contact Us
                             </ButtonLink>
-                            <ButtonLink href="/register" variant="outline">
-                                Become a Member
-                            </ButtonLink>
+                            {isGuest && (
+                                <ButtonLink href="/register" variant="outline">
+                                    Become a Member
+                                </ButtonLink>
+                            )}
                         </div>
                     </div>
                 </div>

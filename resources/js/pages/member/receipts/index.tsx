@@ -65,7 +65,7 @@ export default function ReceiptsPage() {
                             <TableCell>
                                 <Link
                                     href={`/member/receipts/${r.id}`}
-                                    className="inline-flex items-center gap-1 text-xs text-brand hover:underline"
+                                    className="inline-flex items-center gap-1 text-lg text-brand hover:underline"
                                 >
                                     <FileText className="h-3 w-3" /> View
                                 </Link>

@@ -120,6 +120,7 @@ export interface Member {
     probationEndDate: string | null;
     appliedAt: string;
     approvedAt: string | null;
+    historicalContributionCents?: number | null;
     removedAt: string | null;
     removalReason: string | null;
     reapplicationEligibleAt: string | null;

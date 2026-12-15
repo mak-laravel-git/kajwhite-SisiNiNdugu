@@ -7,7 +7,7 @@ use App\Models\ContactMessage;
 use App\Models\User;
 use App\Notifications\ContactMessageReceivedNotification;
 use App\Notifications\ContactMessageReplyNotification;
-use App\Support\PortalAdmin;
+use App\Support\AdminNotifier;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -24,10 +24,7 @@ class ContactMessageService
     {
         $message = ContactMessage::create($data);
 
-        Notification::send(
-            User::query()->whereHas('roles', fn (Builder $role) => $role->whereIn('name', PortalAdmin::roles()))->get(),
-            new ContactMessageReceivedNotification($message->id, $message->name, $message->subject),
-        );
+        AdminNotifier::send(new ContactMessageReceivedNotification($message->id, $message->name, $message->subject));
 
         return $message;
     }

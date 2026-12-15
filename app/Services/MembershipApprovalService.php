@@ -80,6 +80,7 @@ class MembershipApprovalService
             ]);
 
             $this->recordActivity($admin, 'Requested more information', $profile->user->name);
+            $profile->user->notify(new MembershipStatusNotification(MembershipStatusNotification::INFO_REQUESTED, $notes));
         });
     }
 

@@ -3,17 +3,21 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\CampaignCollectionMethodEnum;
+use App\Enums\CampaignStatusEnum;
 use App\Enums\CampaignVisibilityEnum;
 use App\Enums\ClaimStatusEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreCampaignRequest;
+use App\Http\Requests\Admin\UpdateCampaignRequest;
 use App\Http\Resources\CampaignResource;
 use App\Models\Campaign;
+use App\Models\CampaignRevision;
 use App\Models\Claim;
 use App\Services\CampaignDirectoryService;
 use App\Services\CampaignPublicationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -104,6 +108,47 @@ class CampaignController extends Controller
                 'status' => $obligation->status->value,
             ])->values()->all(),
         ]);
+    }
+
+    public function edit(Campaign $campaign): Response
+    {
+        abort_unless(in_array($campaign->status, [CampaignStatusEnum::Draft, CampaignStatusEnum::Published], true), 404);
+
+        return Inertia::render('admin/campaigns/edit', [
+            'campaign' => CampaignResource::make($campaign)->forAdmin()->resolve(),
+            'history' => $campaign->revisions()->with('editor')->latest('id')->get()
+                ->map(fn (CampaignRevision $revision): array => [
+                    'id' => (string) $revision->id,
+                    'oldAmountCents' => $revision->old_amount_cents,
+                    'newAmountCents' => $revision->new_amount_cents,
+                    'oldDueAt' => $revision->old_due_at?->toIso8601String(),
+                    'newDueAt' => $revision->new_due_at?->toIso8601String(),
+                    'reason' => $revision->reason,
+                    'changedBy' => $revision->editor?->name,
+                    'changedAt' => $revision->created_at->toIso8601String(),
+                ])
+                ->all(),
+            'today' => now()->toDateString(),
+        ]);
+    }
+
+    public function update(UpdateCampaignRequest $request, Campaign $campaign): RedirectResponse
+    {
+        $dueDate = $request->validated('dueDate');
+
+        $changed = $this->publication->updateTerms(
+            $campaign,
+            $request->user(),
+            $request->integer('amountPerMemberCents'),
+            $dueDate === null ? null : Carbon::parse($dueDate),
+            $request->validated('reason'),
+        );
+
+        Inertia::flash('toast', $changed
+            ? ['type' => 'success', 'message' => 'Campaign updated.']
+            : ['type' => 'info', 'message' => 'Nothing was changed.']);
+
+        return redirect()->route('admin.campaigns.show', $campaign);
     }
 
     public function publish(Request $request, Campaign $campaign): RedirectResponse

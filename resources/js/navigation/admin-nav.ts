@@ -16,7 +16,6 @@ import {
     MessageSquare,
     Receipt,
     Settings,
-    Upload,
     UserPlus,
     Users,
     Wallet,
@@ -129,7 +128,6 @@ export const adminNav: NavGroup[] = [
         label: 'Insights',
         items: [
             { title: 'Reports', href: '/admin/reports', icon: BarChart3 },
-            { title: 'Data Import', href: '/admin/data-import', icon: Upload },
             {
                 title: 'Email Notifications',
                 href: '/admin/email-notifications',

@@ -82,6 +82,7 @@ class MemberProfileResource extends JsonResource
             ])->all(),
             'appliedAt' => $this->applied_at?->toIso8601String(),
             'approvedAt' => $this->approved_at?->toIso8601String(),
+            'historicalContributionCents' => $this->historical_contribution_cents,
             'probationStartDate' => $this->probation_start_date?->toIso8601String(),
             'probationEndDate' => $this->probation_end_date?->toIso8601String(),
             'rejectedAt' => $this->rejected_at?->toIso8601String(),

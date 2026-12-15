@@ -25,10 +25,9 @@ import {
     CardDescription,
 } from '@/components/snn/card';
 import Link from '@/components/snn/link';
+import type { PortalNotification } from '@/components/snn/notification-list';
 import { Progress } from '@/components/snn/progress';
 import { StatCard } from '@/components/snn/stat-card';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
 import type { Member, PublishedAnnouncement } from '@/lib/types';
 import {
     formatDate,
@@ -40,6 +39,7 @@ import {
 
 type DashboardProps = {
     isApprovedMember?: boolean;
+    snnPolicy: { probationDays: number };
     application?: Member | null;
     contributionSummary: {
         totalPaidCents: number;
@@ -48,6 +48,7 @@ type DashboardProps = {
         pendingCount: number;
     } | null;
     canReapply: boolean;
+    recentNotifications: PortalNotification[];
     recentAnnouncements: PublishedAnnouncement[];
     activeCampaigns: {
         id: string;
@@ -67,21 +68,18 @@ export default function MemberDashboardPage() {
 }
 
 function DashboardContent() {
-    const { user } = useAuth();
-    const { data } = useStore();
     const {
         isApprovedMember,
+        snnPolicy,
         application,
         contributionSummary,
         activeCampaigns,
         canReapply,
         recentAnnouncements,
+        recentNotifications: myNotifications,
     } = usePage<DashboardProps>().props;
     const isApplicant = !isApprovedMember;
-    const fixtureMember = user?.memberId
-        ? data.members.find((m) => m.id === user.memberId)
-        : null;
-    const member = application ?? fixtureMember;
+    const member = application;
 
     if (!member) {
         return null;
@@ -103,17 +101,13 @@ function DashboardContent() {
               ? 'overdue_contribution'
               : member.status;
 
-    const myNotifications = data.notifications
-        .filter((n) => n.userId === user?.id)
-        .slice(0, 5);
-
     const probationDays =
         member.probationStartDate && member.probationEndDate
             ? Math.max(
                   1,
                   daysUntil(member.probationEndDate, member.probationStartDate),
               )
-            : 90;
+            : snnPolicy.probationDays;
     const probationCompleted = member.probationStartDate
         ? Math.max(
               0,
@@ -154,6 +148,7 @@ function DashboardContent() {
                 member={member}
                 bannerKey={bannerKey}
                 canReapply={canReapply}
+                probationDays={snnPolicy.probationDays}
             />
 
             {!isApplicant && (
@@ -532,10 +527,12 @@ function StatusBanner({
     member,
     bannerKey,
     canReapply,
+    probationDays,
 }: {
     member: any;
     bannerKey: string;
     canReapply: boolean;
+    probationDays: number;
 }) {
     const bannerMap: Record<
         string,
@@ -573,9 +570,9 @@ function StatusBanner({
             title: 'You are on Probationary Status',
             body: (
                 <>
-                    You are currently in your 90-day probationary period. Make
-                    all required campaign contributions to become fully
-                    eligible. Probation ends on{' '}
+                    You are currently in your {probationDays}-day probationary
+                    period. Make all required campaign contributions to become
+                    fully eligible. Probation ends on{' '}
                     <strong>{formatDate(member.probationEndDate)}</strong>.
                 </>
             ),

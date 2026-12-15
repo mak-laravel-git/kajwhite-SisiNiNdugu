@@ -11,8 +11,10 @@ import React from 'react';
 import { PublicLayout } from '@/components/public/public-layout';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
+import { usePortalHome } from '@/hooks/use-portal-home';
 
 export default function MembershipPage() {
+    const { isGuest } = usePortalHome();
     const benefits = [
         'Financial support from the community during a qualifying bereavement',
         'Connection to a compassionate, trusted Tanzanian community in DMV',
@@ -266,25 +268,35 @@ export default function MembershipPage() {
             </section>
 
             {/* CTA */}
-            <section className="bg-sage/30 py-16 text-ink">
-                <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-                    <h2 className="text-3xl font-bold text-brand md:text-4xl">
-                        Ready to join?
-                    </h2>
-                    <p className="mx-auto mt-3 max-w-xl text-ink/70">
-                        Become a member of Sisi Ni Ndugu and stand with our
-                        community.
-                    </p>
-                    <div className="mt-6 flex flex-wrap justify-center gap-3">
-                        <ButtonLink href="/register" size="lg" variant="gold">
-                            Become a Member
-                        </ButtonLink>
-                        <ButtonLink href="/login" size="lg" variant="outline">
-                            Member Login
-                        </ButtonLink>
+            {isGuest && (
+                <section className="bg-sage/30 py-16 text-ink">
+                    <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+                        <h2 className="text-3xl font-bold text-brand md:text-4xl">
+                            Ready to join?
+                        </h2>
+                        <p className="mx-auto mt-3 max-w-xl text-ink/70">
+                            Become a member of Sisi Ni Ndugu and stand with our
+                            community.
+                        </p>
+                        <div className="mt-6 flex flex-wrap justify-center gap-3">
+                            <ButtonLink
+                                href="/register"
+                                size="lg"
+                                variant="gold"
+                            >
+                                Become a Member
+                            </ButtonLink>
+                            <ButtonLink
+                                href="/login"
+                                size="lg"
+                                variant="outline"
+                            >
+                                Member Login
+                            </ButtonLink>
+                        </div>
                     </div>
-                </div>
-            </section>
+                </section>
+            )}
         </PublicLayout>
     );
 }

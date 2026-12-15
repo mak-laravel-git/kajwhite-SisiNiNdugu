@@ -3,51 +3,50 @@
 namespace App\Notifications;
 
 use App\Models\CampaignObligation;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
-class CampaignPublishedNotification extends Notification implements ShouldQueue
+class CampaignPublishedNotification extends PortalNotification
 {
-    use Queueable;
-
     public function __construct(public CampaignObligation $obligation)
     {
-        $this->afterCommit();
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
-    {
-        return ['mail'];
+        parent::__construct();
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        $campaign = $this->obligation->campaign;
-
-        // The title is admin-entered: keep it from becoming a link or HTML.
-        $title = str_replace(['[', ']', '<', '>'], ['(', ')', '', ''], $campaign->title);
-
         return (new MailMessage)
-            ->subject(__('New bereavement campaign: :campaign', ['campaign' => $title]))
+            ->subject($this->subject())
             ->greeting(__('Hello :name', ['name' => $notifiable->name]))
-            ->line(__('A bereavement campaign has been published: :campaign.', ['campaign' => $title]))
-            ->line(__('Your contribution is $:amount. Please pay it by :date.', [
-                'amount' => number_format($this->obligation->amount_due_cents / 100, 2),
-                'date' => $campaign->due_at?->toFormattedDateString() ?? '-',
-            ]))
+            ->line(__('A bereavement campaign has been published: :campaign.', ['campaign' => $this->title()]))
+            ->line($this->terms())
             ->action(__('View your contribution'), route('member.contributions.show', $this->obligation));
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
+    protected function portalData(object $notifiable): array
     {
-        return ['obligation_id' => $this->obligation->id];
+        return [
+            'category' => self::CATEGORY_CAMPAIGNS,
+            'title' => $this->subject(),
+            'message' => $this->terms(),
+            'url' => route('member.contributions.show', $this->obligation, false),
+        ];
+    }
+
+    private function subject(): string
+    {
+        return __('New bereavement campaign: :campaign', ['campaign' => $this->title()]);
+    }
+
+    private function title(): string
+    {
+        return $this->plain($this->obligation->campaign->title);
+    }
+
+    private function terms(): string
+    {
+        return __('Your contribution is $:amount. Please pay it by :date.', [
+            'amount' => number_format($this->obligation->amount_due_cents / 100, 2),
+            'date' => $this->obligation->campaign->due_at?->toFormattedDateString() ?? '-',
+        ]);
     }
 }

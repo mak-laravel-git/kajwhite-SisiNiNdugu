@@ -84,23 +84,29 @@ class FundDistributionDirectoryService
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @return LengthAwarePaginator<int, FundDistribution>
      */
-    public function administrativeFeeRollup(): array
+    public function paginateAdministrativeFees(): LengthAwarePaginator
     {
         return FundDistribution::query()
             ->with('campaign')
             ->latest('id')
-            ->get()
-            ->map(fn (FundDistribution $distribution): array => [
-                'id' => (string) $distribution->id,
-                'campaignTitle' => $distribution->campaign?->title ?? 'Campaign',
-                'verifiedContributionsCount' => $distribution->verified_contributions_count,
-                'administrativeFeeCents' => $distribution->administrative_fee_cents,
-                'feeSettlement' => $distribution->fee_settlement->value,
-                'status' => $distribution->status->value,
-                'distributionDate' => $distribution->distribution_date?->toDateString(),
-            ])
-            ->all();
+            ->paginate(self::PER_PAGE);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function administrativeFeeRow(FundDistribution $distribution): array
+    {
+        return [
+            'id' => (string) $distribution->id,
+            'campaignTitle' => $distribution->campaign?->title ?? 'Campaign',
+            'verifiedContributionsCount' => $distribution->verified_contributions_count,
+            'administrativeFeeCents' => $distribution->administrative_fee_cents,
+            'feeSettlement' => $distribution->fee_settlement->value,
+            'status' => $distribution->status->value,
+            'distributionDate' => $distribution->distribution_date?->toDateString(),
+        ];
     }
 }

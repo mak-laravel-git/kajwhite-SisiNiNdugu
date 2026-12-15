@@ -7,6 +7,7 @@ use App\Models\JoiningFeeObligation;
 use App\Models\MemberProfile;
 use App\Models\User;
 use App\Notifications\MemberAccountCreatedNotification;
+use App\Services\JoiningFeeService;
 use App\Services\MemberRegistrationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -46,8 +47,10 @@ test('registering creates the account, role, profile, kin and non blank family r
         ->and($profile->joiningFeeObligation->status)->toBe(JoiningFeeStatusEnum::UNPAID);
 });
 
-test('a failure while saving the profile rolls the whole registration back', function () {
-    expect(fn () => app(MemberRegistrationService::class)->register(registrationData(['phone' => null])))
+test('a failure while saving the registration rolls the whole registration back', function () {
+    $this->mock(JoiningFeeService::class)->shouldReceive('createUnpaid')->andThrow(new Exception('boom'));
+
+    expect(fn () => app(MemberRegistrationService::class)->register(registrationData()))
         ->toThrow(Exception::class);
 
     expect(User::count())->toBe(0)

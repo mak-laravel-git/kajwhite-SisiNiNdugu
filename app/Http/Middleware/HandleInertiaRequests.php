@@ -100,6 +100,7 @@ class HandleInertiaRequests extends Middleware
                     ->where('status', ChangeRequestStatusEnum::PENDING)
                     ->exists()
                 : false,
+            'unreadNotificationsCount' => fn (): int => $user?->unreadNotifications()->count() ?? 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

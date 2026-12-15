@@ -138,16 +138,29 @@ class CampaignContributionDirectoryService
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @return LengthAwarePaginator<int, CampaignObligation>
      */
-    public function forCampaign(Campaign $campaign): array
+    public function paginateForCampaign(Campaign $campaign): LengthAwarePaginator
     {
         return CampaignObligation::query()
-            ->with(['memberProfile.user', 'receipt'])
+            ->with(['campaign', 'memberProfile.user', 'receipt', 'submissions'])
             ->where('campaign_id', $campaign->id)
             ->orderBy('id')
-            ->get()
-            ->map(fn (CampaignObligation $obligation): array => $this->listItem($obligation, withMember: true))
+            ->paginate(self::PER_PAGE);
+    }
+
+    /**
+     * @return array<string, int> status => number of the campaign's records
+     */
+    public function statusCounts(Campaign $campaign): array
+    {
+        return CampaignObligation::query()
+            ->where('campaign_id', $campaign->id)
+            ->toBase()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->map(fn ($total): int => (int) $total)
             ->all();
     }
 

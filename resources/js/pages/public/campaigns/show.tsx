@@ -7,6 +7,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
+import { usePortalHome } from '@/hooks/use-portal-home';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
 type Props = {
@@ -23,6 +24,7 @@ type Props = {
 };
 
 export default function PublicCampaignShowPage() {
+    const { isGuest, dashboardHref } = usePortalHome();
     const { campaign } = usePage<Props>().props;
 
     return (
@@ -63,14 +65,20 @@ export default function PublicCampaignShowPage() {
                             <span className="text-ink/60">
                                 Member contribution:
                             </span>{' '}
-                            {formatCurrency(campaign.amountPerMemberCents / 100)}
+                            {formatCurrency(
+                                campaign.amountPerMemberCents / 100,
+                            )}
                         </p>
-                        <p className="pt-2 text-xs text-ink/50">
-                            Members sign in to view their own obligation and
-                            submit payment confirmation.
+                        <p className="pt-2 text-sm text-ink/60">
+                            {isGuest
+                                ? 'Members sign in to view their own obligation and submit payment confirmation.'
+                                : 'View your own obligation and submit payment confirmation from your dashboard.'}
                         </p>
-                        <ButtonLink href="/login" size="sm">
-                            Member Login
+                        <ButtonLink
+                            href={isGuest ? '/login' : dashboardHref}
+                            size="sm"
+                        >
+                            {isGuest ? 'Member Login' : 'Go to Dashboard'}
                         </ButtonLink>
                     </CardContent>
                 </Card>

@@ -6,11 +6,13 @@ import { PublicLayout } from '@/components/public/public-layout';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import Link from '@/components/snn/link';
+import { usePortalHome } from '@/hooks/use-portal-home';
 import type { PublishedAnnouncement } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
 import { edit } from '@/routes/admin/announcements';
 
 export default function AnnouncementDetailPage() {
+    const { isGuest, dashboardHref } = usePortalHome();
     const { announcement, preview } = usePage<{
         announcement: PublishedAnnouncement;
         preview: boolean;
@@ -115,8 +117,11 @@ export default function AnnouncementDetailPage() {
                             Members can contribute to the related campaign
                             through the member portal.
                         </p>
-                        <ButtonLink href="/login" variant="outline">
-                            Member Login
+                        <ButtonLink
+                            href={isGuest ? '/login' : dashboardHref}
+                            variant="outline"
+                        >
+                            {isGuest ? 'Member Login' : 'Go to Dashboard'}
                         </ButtonLink>
                     </div>
                 </div>

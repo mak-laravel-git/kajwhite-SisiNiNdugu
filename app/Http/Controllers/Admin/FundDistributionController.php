@@ -122,12 +122,19 @@ class FundDistributionController extends Controller
 
     public function administrativeFees(): Response
     {
-        $items = $this->directory->administrativeFeeRollup();
+        $paginator = $this->directory->paginateAdministrativeFees();
 
         return Inertia::render('admin/administrative-fees', [
-            'items' => $items,
+            'items' => collect($paginator->items())->map($this->directory->administrativeFeeRow(...))->values()->all(),
+            'pagination' => [
+                'currentPage' => $paginator->currentPage(),
+                'lastPage' => $paginator->lastPage(),
+                'total' => $paginator->total(),
+                'perPage' => $paginator->perPage(),
+            ],
             'feePerContributionCents' => $this->distributions->feePerContributionCents(),
-            'totalFeeCents' => collect($items)->sum('administrativeFeeCents'),
+            'totalFeeCents' => (int) FundDistribution::query()->sum('administrative_fee_cents'),
+            'verifiedContributionsTotal' => (int) FundDistribution::query()->sum('verified_contributions_count'),
         ]);
     }
 }

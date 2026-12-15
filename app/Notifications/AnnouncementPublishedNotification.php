@@ -2,45 +2,44 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /**
  * Tells a member a death announcement was published.
  */
-class AnnouncementPublishedNotification extends Notification implements ShouldQueue
+class AnnouncementPublishedNotification extends PortalNotification
 {
-    use Queueable;
-
     public function __construct(public int $announcementId, public string $deceasedName)
     {
-        $this->afterCommit();
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
-    {
-        return ['mail'];
+        parent::__construct();
     }
 
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('Death announcement: :name', ['name' => $this->deceasedName]))
+            ->subject($this->subject())
             ->greeting(__('Hello :name', ['name' => $notifiable->name]))
-            ->line(__('With sorrow, we share a death announcement for :name.', ['name' => $this->deceasedName]))
+            ->line($this->line())
             ->action(__('Read the announcement'), route('member.announcements.show', $this->announcementId));
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
+    protected function portalData(object $notifiable): array
     {
-        return ['announcement_id' => $this->announcementId];
+        return [
+            'category' => self::CATEGORY_CAMPAIGNS,
+            'title' => $this->subject(),
+            'message' => $this->line(),
+            'url' => route('member.announcements.show', $this->announcementId, false),
+        ];
+    }
+
+    private function subject(): string
+    {
+        return __('Death announcement: :name', ['name' => $this->deceasedName]);
+    }
+
+    private function line(): string
+    {
+        return __('With sorrow, we share a death announcement for :name.', ['name' => $this->deceasedName]);
     }
 }

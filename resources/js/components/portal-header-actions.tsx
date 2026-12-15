@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEchoNotification } from '@laravel/echo-react';
 import { Bell, Globe } from 'lucide-react';
+import { ErrorBoundary } from 'react-error-boundary';
 import { toast } from 'sonner';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button } from '@/components/ui/button';
@@ -61,7 +62,14 @@ export function PortalHeaderActions() {
 
     return (
         <div className="ml-auto flex items-center gap-2">
-            <LiveNotifications key={auth.user.id} userId={auth.user.id} />
+            {import.meta.env.VITE_REVERB_APP_KEY && (
+                <ErrorBoundary fallback={null}>
+                    <LiveNotifications
+                        key={auth.user.id}
+                        userId={auth.user.id}
+                    />
+                </ErrorBoundary>
+            )}
             {portal === 'member' && (
                 <>
                     <span className="hidden text-sm text-ink/60 lg:inline">

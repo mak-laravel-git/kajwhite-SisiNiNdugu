@@ -12,21 +12,20 @@ import {
 } from 'lucide-react';
 import React from 'react';
 import { AnnouncementCard } from '@/components/public/announcement-card';
-import {
-    CampaignCard
-    
-} from '@/components/public/campaign-card';
-import type {PublicCampaignSummary} from '@/components/public/campaign-card';
+import { CampaignCard } from '@/components/public/campaign-card';
+import type { PublicCampaignSummary } from '@/components/public/campaign-card';
 import { PublicLayout } from '@/components/public/public-layout';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
 import { useOrganization, whatsAppUrl } from '@/hooks/use-organization';
+import { usePortalHome } from '@/hooks/use-portal-home';
 import type { PublicTestimonial, PublishedAnnouncement } from '@/lib/types';
 import { formatCurrency, LOGO_SRC } from '@/lib/utils';
 
 export default function HomePage() {
     const organization = useOrganization();
+    const { isGuest, dashboardHref } = usePortalHome();
 
     const {
         announcements,
@@ -95,21 +94,33 @@ export default function HomePage() {
                                 community through life's most difficult moments.
                             </p>
                             <div className="mt-8 flex flex-wrap gap-3">
-                                <ButtonLink
-                                    href="/register"
-                                    size="lg"
-                                    variant="gold"
-                                >
-                                    Become a Member
-                                </ButtonLink>
-                                <ButtonLink
-                                    href="/login"
-                                    size="lg"
-                                    variant="outline"
-                                    className="border-white/30 text-white hover:bg-white/10"
-                                >
-                                    Member Login
-                                </ButtonLink>
+                                {isGuest ? (
+                                    <>
+                                        <ButtonLink
+                                            href="/register"
+                                            size="lg"
+                                            variant="gold"
+                                        >
+                                            Become a Member
+                                        </ButtonLink>
+                                        <ButtonLink
+                                            href="/login"
+                                            size="lg"
+                                            variant="outline"
+                                            className="border-white/30 text-white hover:bg-white/10"
+                                        >
+                                            Member Login
+                                        </ButtonLink>
+                                    </>
+                                ) : (
+                                    <ButtonLink
+                                        href={dashboardHref}
+                                        size="lg"
+                                        variant="gold"
+                                    >
+                                        Go to Dashboard
+                                    </ButtonLink>
+                                )}
                             </div>
                             <p className="mt-4 text-xs text-ivory/60">
                                 One-time $20 joining fee · No subscriptions ·
@@ -258,9 +269,11 @@ export default function HomePage() {
                                 ))}
                             </ul>
                             <div className="mt-8 flex flex-wrap gap-3">
-                                <ButtonLink href="/register" size="lg">
-                                    Become a Member
-                                </ButtonLink>
+                                {isGuest && (
+                                    <ButtonLink href="/register" size="lg">
+                                        Become a Member
+                                    </ButtonLink>
+                                )}
                                 <ButtonLink
                                     href="/membership"
                                     size="lg"
@@ -556,13 +569,15 @@ export default function HomePage() {
                                 >
                                     Contact Us
                                 </ButtonLink>
-                                <ButtonLink
-                                    href="/register"
-                                    size="lg"
-                                    variant="outline"
-                                >
-                                    Become a Member
-                                </ButtonLink>
+                                {isGuest && (
+                                    <ButtonLink
+                                        href="/register"
+                                        size="lg"
+                                        variant="outline"
+                                    >
+                                        Become a Member
+                                    </ButtonLink>
+                                )}
                             </div>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">

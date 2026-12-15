@@ -7,6 +7,7 @@ import Link from '@/components/snn/link';
 import { usePathname } from '@/components/snn/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useInitials } from '@/hooks/use-initials';
+import { usePortalHome } from '@/hooks/use-portal-home';
 import { cn, LOGO_SRC } from '@/lib/utils';
 import { avatarUrl } from '@/types/admin';
 import type { User } from '@/types/auth';
@@ -25,10 +26,6 @@ function isActive(pathname: string, href: string): boolean {
     return href === '/'
         ? pathname === '/'
         : pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function dashboardHref(portal: 'admin' | 'member' | null | undefined): string {
-    return portal === 'admin' ? '/admin/dashboard' : '/member/dashboard';
 }
 
 function ProfileLink({
@@ -76,10 +73,7 @@ function GuestActions({
     fullWidth?: boolean;
 }) {
     return (
-        <div
-            className={className}
-            data-testid="public-header-guest-actions"
-        >
+        <div className={className} data-testid="public-header-guest-actions">
             <ButtonLink
                 href="/login"
                 variant="outline"
@@ -111,9 +105,9 @@ function GuestActions({
 export function PublicHeader() {
     const [open, setOpen] = useState(false);
     const pathname = usePathname();
-    const { auth, portal } = usePage().props;
+    const { auth } = usePage().props;
     const user = (auth?.user ?? null) as User | null;
-    const homeHref = dashboardHref(portal);
+    const { dashboardHref: homeHref } = usePortalHome();
 
     return (
         <header className="sticky top-0 z-40 border-b border-sage/70 bg-card">

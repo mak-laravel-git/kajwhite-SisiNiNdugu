@@ -8,8 +8,10 @@ import { useParams } from '@/components/snn/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { founders, getFounder } from '@/data/founders';
+import { usePortalHome } from '@/hooks/use-portal-home';
 
 export default function FounderDetailPage() {
+    const { isGuest } = usePortalHome();
     const { id } = useParams();
     const founder = getFounder(id);
 
@@ -141,9 +143,11 @@ export default function FounderDetailPage() {
                                 <ArrowRight className="h-4 w-4" />
                             </Link>
                         ))}
-                        <ButtonLink href="/register">
-                            Become a Member
-                        </ButtonLink>
+                        {isGuest && (
+                            <ButtonLink href="/register">
+                                Become a Member
+                            </ButtonLink>
+                        )}
                     </div>
                 </div>
             </section>

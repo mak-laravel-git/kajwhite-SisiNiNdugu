@@ -3,10 +3,12 @@ import React from 'react';
 import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
 import { useOrganization, whatsAppUrl } from '@/hooks/use-organization';
+import { usePortalHome } from '@/hooks/use-portal-home';
 import { cn, LOGO_SRC } from '@/lib/utils';
 
 export function PublicFooter({ flush = false }: { flush?: boolean }) {
     const organization = useOrganization();
+    const { isGuest, dashboardHref } = usePortalHome();
 
     return (
         <footer className={cn('bg-brand text-ivory', !flush && 'mt-16')}>
@@ -93,22 +95,35 @@ export function PublicFooter({ flush = false }: { flush?: boolean }) {
                             Membership
                         </h3>
                         <ul className="space-y-2 text-sm">
-                            <li>
-                                <Link
-                                    href="/register"
-                                    className="text-ivory/80 hover:text-white"
-                                >
-                                    Become a Member
-                                </Link>
-                            </li>
-                            <li>
-                                <Link
-                                    href="/login"
-                                    className="text-ivory/80 hover:text-white"
-                                >
-                                    Member Login
-                                </Link>
-                            </li>
+                            {isGuest ? (
+                                <>
+                                    <li>
+                                        <Link
+                                            href="/register"
+                                            className="text-ivory/80 hover:text-white"
+                                        >
+                                            Become a Member
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href="/login"
+                                            className="text-ivory/80 hover:text-white"
+                                        >
+                                            Member Login
+                                        </Link>
+                                    </li>
+                                </>
+                            ) : (
+                                <li>
+                                    <Link
+                                        href={dashboardHref}
+                                        className="text-ivory/80 hover:text-white"
+                                    >
+                                        My Dashboard
+                                    </Link>
+                                </li>
+                            )}
                             <li>
                                 <Link
                                     href="/membership"

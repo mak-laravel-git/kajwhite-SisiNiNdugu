@@ -6,10 +6,12 @@ import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import { EmptyState } from '@/components/snn/empty-state';
 import { Pagination } from '@/components/snn/pagination';
+import { usePortalHome } from '@/hooks/use-portal-home';
 import type { PageMeta, PublicTestimonial } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
 
 export default function TestimonialsPage() {
+    const { isGuest, dashboardHref } = usePortalHome();
     const { testimonials, pagination } = usePage<{
         testimonials: PublicTestimonial[];
         pagination: PageMeta;
@@ -93,12 +95,26 @@ export default function TestimonialsPage() {
                             being published.
                         </p>
                         <div className="mt-4 flex flex-wrap justify-center gap-3">
-                            <ButtonLink href="/login" variant="primary">
-                                Member Login
-                            </ButtonLink>
-                            <ButtonLink href="/register" variant="outline">
-                                Become a Member
-                            </ButtonLink>
+                            {isGuest ? (
+                                <>
+                                    <ButtonLink href="/login" variant="primary">
+                                        Member Login
+                                    </ButtonLink>
+                                    <ButtonLink
+                                        href="/register"
+                                        variant="outline"
+                                    >
+                                        Become a Member
+                                    </ButtonLink>
+                                </>
+                            ) : (
+                                <ButtonLink
+                                    href={dashboardHref}
+                                    variant="primary"
+                                >
+                                    Go to Dashboard
+                                </ButtonLink>
+                            )}
                         </div>
                     </div>
                 </div>

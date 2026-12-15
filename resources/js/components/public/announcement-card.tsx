@@ -20,7 +20,7 @@ export function AnnouncementCard({
                         photoUrl={announcement.photoUrl}
                     />
                     <div className="min-w-0 flex-1">
-                        <p className="mb-1 flex items-center gap-1 text-xs text-ink/60">
+                        <p className="mb-1 flex items-center gap-1 text-lg text-ink/60">
                             <Calendar className="h-3 w-3" />
                             {formatDate(announcement.publishedAt)}
                         </p>

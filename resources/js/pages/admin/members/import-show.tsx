@@ -119,7 +119,7 @@ export default function MemberImportShowPage() {
             actions={
                 counts.duplicate + counts.invalid > 0 ? (
                     <ButtonLink
-                        href={errorsDownload.url(batch.id)}
+                        href={errorsDownload.url(Number(batch.id))}
                         external
                         variant="outline"
                         size="sm"
@@ -160,7 +160,10 @@ export default function MemberImportShowPage() {
                             </p>
                             <Button
                                 onClick={() =>
-                                    post('confirm', confirm.url(batch.id))
+                                    post(
+                                        'confirm',
+                                        confirm.url(Number(batch.id)),
+                                    )
                                 }
                                 disabled={counts.ready === 0 || busy !== null}
                                 leftIcon={<CheckCircle2 className="h-4 w-4" />}
@@ -179,7 +182,10 @@ export default function MemberImportShowPage() {
                             </p>
                             <Button
                                 onClick={() =>
-                                    post('activation', activation.url(batch.id))
+                                    post(
+                                        'activation',
+                                        activation.url(Number(batch.id)),
+                                    )
                                 }
                                 disabled={
                                     counts.awaitingActivation === 0 ||

@@ -178,7 +178,7 @@ export function PublicFooter({ flush = false }: { flush?: boolean }) {
                 <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-ivory/15 pt-6 text-xs text-ivory/60 sm:flex-row">
                     <p>
                         © {new Date().getFullYear()} {organization.name}. All
-                        rights reserved. Prototype for UI/UX review.
+                        rights reserved.
                     </p>
                     <div className="flex items-center gap-4">
                         <Link

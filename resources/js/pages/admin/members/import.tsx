@@ -198,7 +198,7 @@ export default function MemberImportPage() {
                                     </TableCell>
                                     <TableCell>
                                         <Link
-                                            href={show.url(b.id)}
+                                            href={show.url(Number(b.id))}
                                             className="text-xs text-brand hover:underline"
                                         >
                                             Open

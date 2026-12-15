@@ -12,41 +12,39 @@ import {
 } from 'lucide-react';
 import React from 'react';
 import { AnnouncementCard } from '@/components/public/announcement-card';
-import { CampaignCard } from '@/components/public/campaign-card';
+import {
+    CampaignCard
+    
+} from '@/components/public/campaign-card';
+import type {PublicCampaignSummary} from '@/components/public/campaign-card';
 import { PublicLayout } from '@/components/public/public-layout';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
 import { useOrganization, whatsAppUrl } from '@/hooks/use-organization';
-import { useStore } from '@/lib/store';
 import type { PublicTestimonial, PublishedAnnouncement } from '@/lib/types';
 import { formatCurrency, LOGO_SRC } from '@/lib/utils';
 
 export default function HomePage() {
     const organization = useOrganization();
 
-    const { announcements, testimonials } = usePage<{
+    const {
+        announcements,
+        testimonials,
+        campaigns: activeCampaigns,
+        stats,
+    } = usePage<{
         announcements: PublishedAnnouncement[];
         testimonials: PublicTestimonial[];
+        campaigns: PublicCampaignSummary[];
+        stats: {
+            members: number;
+            eligibleMembers: number;
+            campaigns: number;
+            collectedCents: number;
+            familiesSupported: number;
+        };
     }>().props;
-    const { data } = useStore();
-    const activeCampaigns = data.campaigns
-        .filter((c) => c.status === 'active')
-        .slice(0, 3);
-
-    const totalMembers = data.members.filter((m) =>
-        ['approved', 'probationary', 'eligible'].includes(m.status),
-    ).length;
-    const eligibleMembers = data.members.filter(
-        (m) => m.status === 'eligible',
-    ).length;
-    const totalCampaigns = data.campaigns.length;
-    const totalContributions = data.contributions
-        .filter((c) => c.status === 'paid')
-        .reduce((sum, c) => sum + c.requiredAmount, 0);
-    const familiesSupported = data.campaigns.filter(
-        (c) => c.status === 'completed',
-    ).length;
 
     const howItWorks = [
         {
@@ -337,23 +335,25 @@ export default function HomePage() {
                         {[
                             {
                                 label: 'Total Members',
-                                value: totalMembers.toString(),
+                                value: stats.members.toString(),
                             },
                             {
                                 label: 'Eligible Members',
-                                value: eligibleMembers.toString(),
+                                value: stats.eligibleMembers.toString(),
                             },
                             {
                                 label: 'Total Campaigns',
-                                value: totalCampaigns.toString(),
+                                value: stats.campaigns.toString(),
                             },
                             {
                                 label: 'Total Contributions',
-                                value: formatCurrency(totalContributions),
+                                value: formatCurrency(
+                                    stats.collectedCents / 100,
+                                ),
                             },
                             {
                                 label: 'Families Supported',
-                                value: familiesSupported.toString(),
+                                value: stats.familiesSupported.toString(),
                             },
                         ].map((stat, i) => (
                             <div
@@ -369,10 +369,6 @@ export default function HomePage() {
                             </div>
                         ))}
                     </div>
-                    <p className="mt-6 text-center text-xs text-ivory/50">
-                        Figures shown are illustrative mock data for prototype
-                        review.
-                    </p>
                 </div>
             </section>
 

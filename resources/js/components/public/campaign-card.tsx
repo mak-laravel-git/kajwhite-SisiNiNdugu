@@ -25,16 +25,14 @@ export function CampaignCard({ campaign, href }: CampaignCardProps) {
     return (
         <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
             <CardContent className="flex flex-1 flex-col">
-                <div className="mb-3 flex items-start justify-between gap-2">
-                    <span className="text-lg text-ink/60">
-                        In memory of {campaign.deceasedName}
-                    </span>
-                    <span className="flex items-center gap-1 text-lg text-ink/50">
-                        <Calendar className="h-3 w-3" />
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-ink/60">
+                    <span>In memory of {campaign.deceasedName}</span>
+                    <span className="flex items-center gap-1.5">
+                        <Calendar className="h-4 w-4" />
                         {formatDate(campaign.announcementAt)}
                     </span>
                 </div>
-                <h3 className="mb-2 line-clamp-2 text-base font-semibold text-brand">
+                <h3 className="mb-2 line-clamp-2 text-xl font-semibold text-brand">
                     {campaign.title}
                 </h3>
                 <p className="mb-4 line-clamp-3 flex-1 text-sm text-ink/70">
@@ -42,14 +40,14 @@ export function CampaignCard({ campaign, href }: CampaignCardProps) {
                 </p>
 
                 <div className="mt-auto space-y-3">
-                    <div className="flex items-center gap-1 text-lg text-ink/60">
-                        <DollarSign className="h-3.5 w-3.5" />
-                        {formatCurrency(
-                            campaign.amountPerMemberCents / 100,
-                        )}{' '}
-                        per member
+                    <div className="flex items-center gap-1.5 text-base font-semibold text-ink">
+                        <DollarSign className="h-4 w-4 text-gold-dark" />
+                        {formatCurrency(campaign.amountPerMemberCents / 100)}
+                        <span className="text-sm font-normal text-ink/60">
+                            per member
+                        </span>
                     </div>
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between border-t border-sage/60 pt-3 text-sm">
                         <span className="text-ink/60">
                             Deadline:{' '}
                             <span className="font-medium text-ink">
@@ -60,7 +58,7 @@ export function CampaignCard({ campaign, href }: CampaignCardProps) {
                             href={targetHref}
                             className="inline-flex items-center gap-1 font-medium text-brand transition-all hover:gap-2"
                         >
-                            View Campaign <ArrowRight className="h-3.5 w-3.5" />
+                            View Campaign <ArrowRight className="h-4 w-4" />
                         </Link>
                     </div>
                 </div>

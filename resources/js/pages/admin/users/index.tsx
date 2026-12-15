@@ -159,7 +159,7 @@ export default function UsersIndex({
                                                             <span className="block truncate font-medium text-foreground">
                                                                 {user.name}
                                                             </span>
-                                                            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                                                            <span className="flex items-center gap-1 text-lg text-muted-foreground">
                                                                 <Mail className="h-3 w-3" />
                                                                 {user.email}
                                                             </span>

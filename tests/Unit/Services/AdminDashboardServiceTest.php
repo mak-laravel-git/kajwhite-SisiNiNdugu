@@ -16,7 +16,7 @@ test('member stats count profiles by status group', function () {
     MemberProfile::factory()->overdue()->create(['membership_number' => 4]);
 
     expect(app(AdminDashboardService::class)->memberStats())->toBe([
-        'totalMembers' => 3, 'approved' => 3, 'pending' => 1, 'probationary' => 1,
+        'totalMembers' => 4, 'approved' => 3, 'suspended' => 1, 'pending' => 1, 'probationary' => 1,
         'eligible' => 2, 'overdue' => 1, 'removed' => 0,
     ]);
 });
@@ -41,4 +41,20 @@ test('recent applications and activities are limited and ordered newest first', 
     expect($service->recentApplications(5))->toHaveCount(5)
         ->and($service->recentActivities(6))->toHaveCount(6)
         ->and($service->recentActivities(1)[0]['adminName'])->toBe('Admin One');
+});
+
+test('membership growth leaves out removed members and ends on the current member count', function () {
+    MemberProfile::factory()->probationary()->create(['membership_number' => 1, 'approved_at' => now()->subMonthsNoOverflow(4)]);
+    MemberProfile::factory()->create([
+        'membership_number' => 2,
+        'membership_status' => 'removed',
+        'approved_at' => now()->subMonthsNoOverflow(4),
+        'removed_at' => now()->subMonthsNoOverflow(2),
+    ]);
+    MemberProfile::factory()->overdue()->create(['membership_number' => 3, 'approved_at' => now()->subMonthsNoOverflow(1)]);
+
+    $service = app(AdminDashboardService::class);
+
+    expect(array_column($service->membershipGrowth(), 'members'))->toBe([0, 2, 2, 1, 2, 2])
+        ->and($service->memberStats()['totalMembers'])->toBe(2);
 });

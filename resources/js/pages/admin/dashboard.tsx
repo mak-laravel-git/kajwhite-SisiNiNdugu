@@ -38,7 +38,6 @@ import {
 } from '@/components/snn/card';
 import Link from '@/components/snn/link';
 import { StatCard } from '@/components/snn/stat-card';
-import { useAuth } from '@/lib/auth';
 import type { Claim, Member } from '@/lib/types';
 import {
     formatDate,
@@ -88,6 +87,7 @@ type DashboardProps = {
     memberStats: {
         totalMembers: number;
         approved: number;
+        suspended: number;
         pending: number;
         probationary: number;
         eligible: number;
@@ -103,6 +103,7 @@ type DashboardProps = {
     pendingChangeRequestCount: number;
     recentApplications: Member[];
     pendingClaims: Claim[];
+    pendingClaimsCount: number;
     recentActivities: {
         id: string;
         adminName: string;
@@ -121,6 +122,18 @@ const CHART_COLORS = [
     'var(--tone-error)',
 ];
 
+function ShowingOf({ shown, total }: { shown: number; total: number }) {
+    if (total <= shown) {
+        return null;
+    }
+
+    return (
+        <li className="px-2 pt-1 text-xs text-ink/50">
+            Showing {shown} of {total}
+        </li>
+    );
+}
+
 export default function AdminDashboardPage() {
     return (
         <div className="mx-auto w-full max-w-7xl p-4 md:p-6">
@@ -130,8 +143,8 @@ export default function AdminDashboardPage() {
 }
 
 function DashboardContent() {
-    const { user } = useAuth();
     const {
+        auth,
         memberStats,
         membershipGrowth,
         joiningFeeStats,
@@ -139,11 +152,13 @@ function DashboardContent() {
         pendingChangeRequestCount = 0,
         recentApplications: recentApps,
         pendingClaims,
+        pendingClaimsCount,
         recentActivities,
     } = usePage<DashboardProps>().props;
     const {
         totalMembers,
         approved,
+        suspended,
         pending: pendingApps,
         probationary,
         eligible,
@@ -198,7 +213,8 @@ function DashboardContent() {
                     Admin Dashboard
                 </h1>
                 <p className="mt-1 text-sm text-ink/60">
-                    Welcome, {user?.name}. Here's an overview of Sisi Ni Ndugu.
+                    Welcome, {auth.user?.name}. Here's an overview of Sisi Ni
+                    Ndugu.
                 </p>
             </div>
 
@@ -209,7 +225,7 @@ function DashboardContent() {
                     value={totalMembers}
                     icon={Users}
                     accent="brand"
-                    hint={`${approved} approved`}
+                    hint={`${approved} active · ${suspended} suspended`}
                 />
                 <StatCard
                     label="Pending Applications"
@@ -228,6 +244,7 @@ function DashboardContent() {
                     value={overdueMembers}
                     icon={AlertCircle}
                     accent={overdueMembers > 0 ? 'error' : 'brand'}
+                    hint={`${suspended} suspended`}
                 />
             </div>
 
@@ -256,8 +273,9 @@ function DashboardContent() {
                     accent={pendingVerifications > 0 ? 'warning' : 'brand'}
                 />
                 <StatCard
-                    label="Total Contributions"
+                    label="Total Collected"
                     value={formatCurrency(totalMoney)}
+                    hint={`campaigns ${formatCurrency(overview.verifiedTotalCents / 100)} · joining fees ${formatCurrency(joiningFeeStats.verifiedTotalCents / 100)}`}
                     icon={DollarSign}
                     accent="success"
                 />
@@ -319,7 +337,9 @@ function DashboardContent() {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Monthly Contributions ($)</CardTitle>
+                        <CardTitle>
+                            Monthly Campaign Contributions ($)
+                        </CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="h-64">
@@ -514,6 +534,10 @@ function DashboardContent() {
                                         </Link>
                                     </li>
                                 ))}
+                                <ShowingOf
+                                    shown={recentApps.length}
+                                    total={pendingApps}
+                                />
                             </ul>
                         ) : (
                             <p className="py-4 text-center text-sm text-ink/50">
@@ -586,6 +610,13 @@ function DashboardContent() {
                                         </Link>
                                     </li>
                                 ))}
+                                <ShowingOf
+                                    shown={
+                                        overview.pending.length +
+                                        pendingJoiningFees.length
+                                    }
+                                    total={pendingVerifications}
+                                />
                             </ul>
                         )}
                     </CardContent>
@@ -626,6 +657,10 @@ function DashboardContent() {
                                         />
                                     </li>
                                 ))}
+                                <ShowingOf
+                                    shown={overview.overdue.length}
+                                    total={overview.statusCounts.overdue}
+                                />
                             </ul>
                         ) : (
                             <p className="py-4 text-center text-sm text-ink/50">
@@ -672,6 +707,10 @@ function DashboardContent() {
                                         </Link>
                                     </li>
                                 ))}
+                                <ShowingOf
+                                    shown={pendingClaims.length}
+                                    total={pendingClaimsCount}
+                                />
                             </ul>
                         ) : (
                             <p className="py-4 text-center text-sm text-ink/50">

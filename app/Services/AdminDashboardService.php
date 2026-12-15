@@ -17,6 +17,7 @@ use App\Models\JoiningFeeObligation;
 use App\Models\MemberProfile;
 use App\Models\MembershipChangeRequest;
 use App\Models\Receipt;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 
@@ -54,7 +55,7 @@ class AdminDashboardService
             'activeCampaigns' => Campaign::query()->where('status', CampaignStatusEnum::Published)->count(),
             'closedCampaigns' => Campaign::query()->whereIn('status', [CampaignStatusEnum::Closed, CampaignStatusEnum::Archived])->count(),
             'pendingCount' => (clone $submitted)->count(),
-            'verifiedTotalCents' => (int) (clone $paid)->sum('amount_due_cents'),
+            'verifiedTotalCents' => (int) Receipt::query()->whereNotNull('campaign_obligation_id')->sum('amount_cents'),
             'pendingDistributions' => FundDistribution::query()
                 ->whereIn('status', [FundDistributionStatusEnum::Pending, FundDistributionStatusEnum::ReadyForDistribution])
                 ->count(),
@@ -68,7 +69,8 @@ class AdminDashboardService
             'overdue' => CampaignObligation::query()
                 ->pastDue()
                 ->with(['campaign', 'memberProfile.user'])
-                ->oldest('id')
+                ->orderBy(Campaign::query()->select('due_at')->whereColumn('campaigns.id', 'campaign_obligations.campaign_id'))
+                ->orderBy('id')
                 ->limit($limit)
                 ->get()
                 ->map(fn (CampaignObligation $obligation): array => [
@@ -139,49 +141,57 @@ class AdminDashboardService
     /**
      * Member counts by status group.
      *
-     * @return array{totalMembers: int, approved: int, pending: int, probationary: int, eligible: int, overdue: int, removed: int}
+     * Current members are approved or suspended; overdue means suspended or money past its
+     * deadline, so eligible, probationary and overdue never count the same member twice.
+     *
+     * @return array{totalMembers: int, approved: int, suspended: int, pending: int, probationary: int, eligible: int, overdue: int, removed: int}
      */
     public function memberStats(): array
     {
-        $membershipCounts = MemberProfile::query()
-            ->selectRaw('membership_status, count(*) as total')
-            ->groupBy('membership_status')
-            ->pluck('total', 'membership_status')
-            ->map(fn ($total): int => (int) $total)
-            ->all();
+        $count = fn (MembershipStatusEnum $status): int => MemberProfile::query()
+            ->where('membership_status', $status)
+            ->count();
 
-        $eligibilityCounts = MemberProfile::query()
-            ->selectRaw('eligibility_status, count(*) as total')
-            ->groupBy('eligibility_status')
-            ->pluck('total', 'eligibility_status')
-            ->map(fn ($total): int => (int) $total)
-            ->all();
-
-        $membership = fn (MembershipStatusEnum ...$statuses): int => array_sum(
-            array_map(fn (MembershipStatusEnum $status): int => $membershipCounts[$status->value] ?? 0, $statuses),
-        );
-
-        $eligibility = fn (EligibilityStatusEnum ...$statuses): int => array_sum(
-            array_map(fn (EligibilityStatusEnum $status): int => $eligibilityCounts[$status->value] ?? 0, $statuses),
-        );
+        $notOverdue = fn (EligibilityStatusEnum $status): int => $this->currentMembers()
+            ->whereNot(fn (Builder $query) => $this->overdueMembers($query))
+            ->where('eligibility_status', $status)
+            ->count();
 
         return [
-            'totalMembers' => $membership(MembershipStatusEnum::APPROVED),
-            'approved' => $membership(MembershipStatusEnum::APPROVED),
-            'pending' => $membership(MembershipStatusEnum::PENDING_APPROVAL),
-            'probationary' => $eligibility(EligibilityStatusEnum::PROBATIONARY),
-            // Eligible on record, minus those with money past its deadline.
-            'eligible' => $eligibility(EligibilityStatusEnum::ELIGIBLE) - MemberProfile::query()
-                ->where('eligibility_status', EligibilityStatusEnum::ELIGIBLE)
-                ->whereHas('campaignObligations', fn ($query) => $query->pastDue())
-                ->count(),
-            'overdue' => $membership(MembershipStatusEnum::SUSPENDED),
-            'removed' => $membership(MembershipStatusEnum::REMOVED),
+            'totalMembers' => $this->currentMembers()->count(),
+            'approved' => $count(MembershipStatusEnum::APPROVED),
+            'suspended' => $count(MembershipStatusEnum::SUSPENDED),
+            'pending' => $count(MembershipStatusEnum::PENDING_APPROVAL),
+            'probationary' => $notOverdue(EligibilityStatusEnum::PROBATIONARY),
+            'eligible' => $notOverdue(EligibilityStatusEnum::ELIGIBLE),
+            'overdue' => $this->currentMembers()->where(fn (Builder $query) => $this->overdueMembers($query))->count(),
+            'removed' => $count(MembershipStatusEnum::REMOVED),
         ];
     }
 
     /**
-     * Cumulative approved members at the end of each of the last six months.
+     * @return Builder<MemberProfile>
+     */
+    private function currentMembers(): Builder
+    {
+        return MemberProfile::query()->whereIn('membership_status', [
+            MembershipStatusEnum::APPROVED,
+            MembershipStatusEnum::SUSPENDED,
+        ]);
+    }
+
+    /**
+     * @param  Builder<MemberProfile>  $query
+     */
+    private function overdueMembers(Builder $query): void
+    {
+        $query->where('membership_status', MembershipStatusEnum::SUSPENDED)
+            ->orWhereHas('campaignObligations', fn (Builder $obligations) => $obligations->pastDue());
+    }
+
+    /**
+     * Members at the end of each of the last six months: approved by then and not removed
+     * yet. The current month is today's member count, so it matches the Total Members card.
      *
      * @return list<array{month: string, members: int}>
      */
@@ -193,10 +203,15 @@ class AdminDashboardService
 
                 return [
                     'month' => $monthEnd->format('M'),
-                    'members' => MemberProfile::query()
-                        ->whereNotNull('approved_at')
-                        ->where('approved_at', '<=', $monthEnd)
-                        ->count(),
+                    'members' => $monthsAgo === 0
+                        ? $this->currentMembers()->count()
+                        : MemberProfile::query()
+                            ->whereNotNull('approved_at')
+                            ->where('approved_at', '<=', $monthEnd)
+                            ->where(fn (Builder $query) => $query
+                                ->whereNull('removed_at')
+                                ->orWhere('removed_at', '>', $monthEnd))
+                            ->count(),
                 ];
             })
             ->all();

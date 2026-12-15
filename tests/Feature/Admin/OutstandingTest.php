@@ -150,3 +150,36 @@ test('a member sees their own outstanding policy, suspension date and dashboard 
             ->where('contributionSummary', ['totalPaidCents' => 0, 'outstandingCount' => 1, 'overdueCount' => 1, 'pendingCount' => 0])
             ->has('activeCampaigns', 2));
 });
+
+test('the dashboard counts a past-due member once and never as eligible', function () {
+    obligationDue(owingMember('Late Member', 1), -3, CampaignObligationStatusEnum::Unpaid);
+    obligationDue(owingMember('Open Member', 2), 5, CampaignObligationStatusEnum::Unpaid);
+    MemberProfile::factory()->overdue()->create(['membership_number' => 3]);
+    MemberProfile::factory()->probationary()->create(['membership_number' => 4]);
+    MemberProfile::factory()->create();
+    MemberProfile::factory()->create(['membership_status' => 'removed', 'membership_number' => 5]);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('memberStats.totalMembers', 4)
+            ->where('memberStats.overdue', 2)
+            ->where('memberStats.eligible', 1)
+            ->where('memberStats.probationary', 1)
+            ->where('memberStats.pending', 1)
+            ->where('memberStats.removed', 1));
+});
+
+test('the dashboard lists the most overdue contributions first and reports the totals', function () {
+    obligationDue(owingMember('Recent', 1), -2, CampaignObligationStatusEnum::Overdue);
+    obligationDue(owingMember('Oldest', 2), -30, CampaignObligationStatusEnum::Overdue);
+    obligationDue(owingMember('Middle', 3), -10, CampaignObligationStatusEnum::Overdue);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('contributionOverview.overdue.0.memberName', 'Oldest')
+            ->where('contributionOverview.overdue.1.memberName', 'Middle')
+            ->where('contributionOverview.statusCounts.overdue', 3)
+            ->where('pendingClaimsCount', 0));
+});

@@ -34,6 +34,7 @@ class DashboardController extends Controller
             'pendingClaims' => $this->claims->pending()
                 ->map(fn (Claim $claim): array => ClaimResource::make($claim)->resolve())
                 ->values(),
+            'pendingClaimsCount' => $this->claims->openCount(),
             'recentActivities' => $this->dashboard->recentActivities(),
         ]);
     }

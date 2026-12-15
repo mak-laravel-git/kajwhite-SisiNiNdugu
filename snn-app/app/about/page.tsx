@@ -94,7 +94,7 @@ export default function AboutPage() {
               <CardContent className="text-center">
                 <div className="w-24 h-24 rounded-full bg-brand text-white flex items-center justify-center text-2xl font-bold mx-auto mb-4">KG</div>
                 <h3 className="font-semibold text-brand text-lg">Khadija Gibson-White</h3>
-                <p className="text-sm text-gold-dark">Co-Founder</p>
+                <p className="text-sm text-gold-dark">Founder</p>
                 <p className="mt-3 text-sm text-ink/60 italic">Biography pending. Official biography will be added once provided.</p>
               </CardContent>
             </Card>
@@ -102,7 +102,7 @@ export default function AboutPage() {
               <CardContent className="text-center">
                 <div className="w-24 h-24 rounded-full bg-brand text-white flex items-center justify-center text-2xl font-bold mx-auto mb-4">ON</div>
                 <h3 className="font-semibold text-brand text-lg">Omby Nyongole</h3>
-                <p className="text-sm text-gold-dark">Co-Founder</p>
+                <p className="text-sm text-gold-dark">Founder</p>
                 <p className="mt-3 text-sm text-ink/60 italic">Biography and photograph pending. Official information will be added once provided.</p>
               </CardContent>
             </Card>

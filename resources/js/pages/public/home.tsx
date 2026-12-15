@@ -82,10 +82,9 @@ export default function HomePage() {
                 <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
                     <div className="grid items-center gap-8 lg:grid-cols-2">
                         <div>
-                            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium backdrop-blur-sm">
-                                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-gold" />
-                                Serving the Tanzanian community in DMV since
-                                2025
+                            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-sm font-medium backdrop-blur-sm sm:px-5 sm:py-2 sm:text-base">
+                                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-gold" />
+                                Serving the Tanzanian community in DMV
                             </div>
                             <h1 className="text-4xl leading-tight font-bold tracking-tight md:text-5xl lg:text-6xl">
                                 Together,{' '}
@@ -541,14 +540,14 @@ export default function HomePage() {
             </section>
 
             {/* Contact CTA */}
-            <section className="bg-sage/30 py-16 text-white">
+            <section className="bg-sage/30 py-16 text-ink">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="grid items-center gap-8 lg:grid-cols-2">
                         <div>
-                            <h2 className="text-3xl font-bold md:text-4xl">
+                            <h2 className="text-3xl font-bold text-brand md:text-4xl">
                                 Have questions? We're here.
                             </h2>
-                            <p className="mt-3 max-w-xl text-ivory/80">
+                            <p className="mt-3 max-w-xl text-ink/70">
                                 Reach out to learn more about membership,
                                 contributions, or how Sisi Ni Ndugu supports our
                                 community.
@@ -565,7 +564,6 @@ export default function HomePage() {
                                     href="/register"
                                     size="lg"
                                     variant="outline"
-                                    className="border-white/30 text-white hover:bg-white/10"
                                 >
                                     Become a Member
                                 </ButtonLink>
@@ -574,10 +572,10 @@ export default function HomePage() {
                         <div className="grid gap-3 sm:grid-cols-2">
                             <a
                                 href={`mailto:${organization.email}`}
-                                className="rounded-lg border border-white/15 bg-white/10 p-4 transition-colors hover:bg-white/15"
+                                className="rounded-lg border border-sage/70 bg-card p-4 transition-colors hover:border-brand/40"
                             >
                                 <Mail className="mb-2 h-5 w-5 text-gold" />
-                                <p className="text-xs text-ivory/60">Email</p>
+                                <p className="text-xs text-ink/60">Email</p>
                                 <p className="text-sm font-medium break-all">
                                     {organization.email}
                                 </p>
@@ -586,10 +584,10 @@ export default function HomePage() {
                                 <a
                                     key={phone}
                                     href={whatsAppUrl(phone)}
-                                    className="rounded-lg border border-white/15 bg-white/10 p-4 transition-colors hover:bg-white/15"
+                                    className="rounded-lg border border-sage/70 bg-card p-4 transition-colors hover:border-brand/40"
                                 >
                                     <MessageCircle className="mb-2 h-5 w-5 text-gold" />
-                                    <p className="text-xs text-ivory/60">
+                                    <p className="text-xs text-ink/60">
                                         WhatsApp
                                     </p>
                                     <p className="text-sm font-medium">
@@ -597,9 +595,9 @@ export default function HomePage() {
                                     </p>
                                 </a>
                             ))}
-                            <div className="rounded-lg border border-white/15 bg-white/10 p-4">
+                            <div className="rounded-lg border border-sage/70 bg-card p-4">
                                 <Phone className="mb-2 h-5 w-5 text-gold" />
-                                <p className="text-xs text-ivory/60">
+                                <p className="text-xs text-ink/60">
                                     Service Area
                                 </p>
                                 <p className="text-sm font-medium">

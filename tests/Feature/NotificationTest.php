@@ -406,3 +406,15 @@ test('notifications can be marked read, opened and marked all read, but never by
     $this->actingAs($this->admin)->post(route('admin.notifications.read-all'))->assertRedirect();
     expect($this->admin->unreadNotifications()->count())->toBe(0);
 });
+
+test('the member dashboard shows the configured probation length', function () {
+    config(['snn.probation_days' => 60]);
+    $profile = notifiedMember('probationary');
+
+    $this->actingAs($profile->user)
+        ->get(route('member.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('member/dashboard')
+            ->where('snnPolicy.probationDays', 60)
+            ->where('application.id', fn ($id) => $id !== null));
+});

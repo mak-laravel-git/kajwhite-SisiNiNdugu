@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'approved_at', 'probation_start_date', 'probation_end_date',
     'rejected_at', 'rejection_reason', 'removed_at', 'removal_reason',
     'reapplication_eligible_at', 'suspended_at', 'suspension_reason',
-    'admin_notes', 'reviewed_by',
+    'admin_notes', 'reviewed_by', 'historical_contribution_cents', 'import_batch_id',
 ])]
 class MemberProfile extends Model
 {

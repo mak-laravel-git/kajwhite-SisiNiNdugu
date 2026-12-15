@@ -268,6 +268,20 @@ export default function AdminMemberDetailPage() {
                                                 </span>
                                             </div>
                                         )}
+                                        {member.historicalContributionCents !=
+                                            null && (
+                                            <div className="flex justify-between">
+                                                <span className="text-ink/60">
+                                                    Imported contribution total
+                                                </span>
+                                                <span className="font-medium">
+                                                    {formatCurrency(
+                                                        member.historicalContributionCents /
+                                                            100,
+                                                    )}
+                                                </span>
+                                            </div>
+                                        )}
                                         {member.probationEndDate && (
                                             <div className="flex justify-between">
                                                 <span className="text-ink/60">

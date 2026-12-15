@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { Search, UserPlus, Download } from 'lucide-react';
+import { Search, UserPlus, Download, Upload } from 'lucide-react';
 import React from 'react';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
@@ -85,6 +85,14 @@ export default function AdminMembersPage() {
                     >
                         Export
                     </Button>
+                    <ButtonLink
+                        href="/admin/members/import"
+                        variant="outline"
+                        size="sm"
+                        leftIcon={<Upload className="h-4 w-4" />}
+                    >
+                        Bulk Upload
+                    </ButtonLink>
                     <ButtonLink
                         href="/admin/members/create"
                         size="sm"

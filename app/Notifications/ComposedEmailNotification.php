@@ -2,29 +2,16 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /**
  * A plain-text email written by an admin.
  */
-class ComposedEmailNotification extends Notification implements ShouldQueue
+class ComposedEmailNotification extends PortalNotification
 {
-    use Queueable;
-
     public function __construct(public string $mailSubject, public string $body)
     {
-        $this->afterCommit();
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
-    {
-        return ['mail'];
+        parent::__construct();
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -37,11 +24,13 @@ class ComposedEmailNotification extends Notification implements ShouldQueue
             ]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
+    protected function portalData(object $notifiable): array
     {
-        return ['subject' => $this->mailSubject];
+        return [
+            'category' => self::CATEGORY_GENERAL,
+            'title' => $this->mailSubject,
+            'message' => $this->body,
+            'url' => null,
+        ];
     }
 }

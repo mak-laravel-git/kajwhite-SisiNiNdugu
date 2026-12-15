@@ -3,6 +3,7 @@
 use App\Enums\PortalEnum;
 use App\Enums\RoleEnum;
 use App\Models\Announcement;
+use App\Models\Campaign;
 use App\Models\ContactMessage;
 use App\Models\MemberProfile;
 use App\Models\Testimonial;
@@ -42,6 +43,7 @@ function portalUrl(string $name): string
             'contactMessage' => ContactMessage::factory()->create()->id,
             'testimonial' => Testimonial::factory()->create()->id,
             'report' => 'members',
+            'campaign' => Campaign::factory()->published()->create()->id,
             default => 'm-001',
         };
     }
@@ -60,7 +62,7 @@ function portalRouteNames(string $portal): array
     preg_match_all("/->name\\('([^']+)'\\)/", file_get_contents(dirname(__DIR__, 3)."/routes/{$portal}.php"), $matches);
 
     return collect($matches[1])
-        ->reject(fn (string $name) => str_ends_with($name, '.') || preg_match('/\.(approve|reject|request-info|store|update|destroy|information|mark-eligible|remove|submit|remind|verify-fee|reject-fee|joining-fee-proof|email-change\.(verify|resend|cancel)|apply|decline|terminate|record-payment|hide|unpublish|archive|test-send)$/', $name) || in_array($name, ['claims.show', 'claims.documents.show', 'reapply', 'testimonials.edit', 'announcements.publish', 'contact-messages.reply'], true))
+        ->reject(fn (string $name) => str_ends_with($name, '.') || preg_match('/\.(approve|reject|request-info|store|update|destroy|information|mark-eligible|remove|submit|remind|verify-fee|reject-fee|joining-fee-proof|email-change\.(verify|resend|cancel)|apply|decline|terminate|record-payment|hide|unpublish|archive|test-send|read|read-all)$/', $name) || in_array($name, ['claims.show', 'claims.documents.show', 'reapply', 'testimonials.edit', 'announcements.publish', 'contact-messages.reply'], true))
         ->mapWithKeys(fn (string $name) => ["{$portal}.{$name}" => ["{$portal}.{$name}"]])
         ->all();
 }
@@ -150,16 +152,21 @@ test('existing access-control routes keep their permission-based protection', fu
 });
 
 test('every portal and public route points at an existing page component', function () {
+    $found = 0;
+
     foreach (['member', 'admin', 'public'] as $file) {
         preg_match_all("/'((?:member|admin|public)\/[^']+)'/", file_get_contents(base_path("routes/{$file}.php")), $matches);
 
-        expect($matches[1])->not->toBeEmpty();
+        $found += count($matches[1]);
 
         foreach ($matches[1] as $component) {
             expect(file_exists(resource_path("js/pages/{$component}.tsx")))
                 ->toBeTrue("Missing page component: {$component}");
         }
     }
+
+    // Member pages are all rendered by controllers now, so not every file has one.
+    expect($found)->toBeGreaterThan(0);
 });
 
 test('public pages are reachable by guests', function (string $uri) {

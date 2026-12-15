@@ -6,11 +6,13 @@ use App\Enums\MembershipStatusEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AnnouncementResource;
 use App\Http\Resources\MemberProfileResource;
+use App\Http\Resources\NotificationResource;
 use App\Models\Announcement;
 use App\Services\AnnouncementService;
 use App\Services\CampaignContributionDirectoryService;
 use App\Services\MembershipReapplicationService;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,6 +38,9 @@ class DashboardController extends Controller
         }
 
         return Inertia::render('member/dashboard', [
+            'recentNotifications' => $request->user()->notifications()->limit(5)->get()
+                ->map(fn (DatabaseNotification $notification): array => NotificationResource::make($notification)->resolve())
+                ->all(),
             'application' => $application,
             'canReapply' => $profile !== null && $this->reapplications->blockedReason($profile) === null,
             'contributionSummary' => $profile ? $this->contributions->memberSummary($profile) : null,

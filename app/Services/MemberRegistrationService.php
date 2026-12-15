@@ -11,8 +11,10 @@ use App\Models\AdminActivity;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
 use App\Models\User;
+use App\Notifications\AdminAlertNotification;
 use App\Notifications\MemberAccountCreatedNotification;
 use App\Notifications\MembershipStatusNotification;
+use App\Support\AdminNotifier;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
@@ -33,6 +35,11 @@ class MemberRegistrationService
         return DB::transaction(function () use ($data): User {
             $user = $this->createMemberAccount($data);
             $user->notify(new MembershipStatusNotification(MembershipStatusNotification::APPLICATION_RECEIVED));
+            AdminNotifier::send(new AdminAlertNotification(
+                AdminAlertNotification::APPLICATION,
+                $user->name,
+                route('admin.applications.show', $user->memberProfile()->firstOrFail(), false),
+            ));
 
             return $user;
         });

@@ -15,6 +15,7 @@ use App\Http\Controllers\Member\ProfileController;
 use App\Http\Controllers\Member\ReapplicationController;
 use App\Http\Controllers\Member\ReceiptController;
 use App\Http\Controllers\Member\TestimonialController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -57,7 +58,9 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::get('membership', [MembershipController::class, 'show'])->name('membership');
         Route::get('next-of-kin', [NextOfKinController::class, 'edit'])->name('next-of-kin');
         Route::put('next-of-kin', [NextOfKinController::class, 'update'])->name('next-of-kin.update');
-        Route::inertia('notifications', 'member/notifications')->name('notifications');
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
         Route::get('outstanding', [ContributionController::class, 'outstanding'])->name('outstanding');
         Route::get('payment-history', [ContributionController::class, 'paymentHistory'])->name('payment-history');
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile');

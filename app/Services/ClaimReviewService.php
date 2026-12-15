@@ -6,6 +6,7 @@ use App\Enums\ClaimStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\Claim;
 use App\Models\User;
+use App\Notifications\ClaimStatusNotification;
 use Illuminate\Support\Facades\DB;
 
 class ClaimReviewService
@@ -67,6 +68,12 @@ class ClaimReviewService
                 'event' => $event,
                 'note' => $note !== null && $note !== '' ? $note : null,
             ]);
+
+            $locked->memberProfile->user->notify(ClaimStatusNotification::for($locked, match ($to) {
+                ClaimStatusEnum::APPROVED => ClaimStatusNotification::APPROVED,
+                ClaimStatusEnum::REJECTED => ClaimStatusNotification::REJECTED,
+                default => ClaimStatusNotification::INFO_REQUIRED,
+            }));
 
             AdminActivity::create([
                 'admin_id' => $admin->id,

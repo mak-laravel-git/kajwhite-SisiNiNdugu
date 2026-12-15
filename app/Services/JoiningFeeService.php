@@ -8,7 +8,10 @@ use App\Models\JoiningFeeObligation;
 use App\Models\JoiningFeeSubmission;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Notifications\AdminAlertNotification;
+use App\Notifications\PaymentRejectedNotification;
 use App\Notifications\PaymentVerifiedNotification;
+use App\Support\AdminNotifier;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -119,6 +122,12 @@ class JoiningFeeService
                 'rejection_reason' => null,
             ]);
 
+            AdminNotifier::send(new AdminAlertNotification(
+                AdminAlertNotification::JOINING_FEE_SUBMITTED,
+                $obligation->memberProfile->user->name,
+                route('admin.joining-fees.show', $obligation, false),
+            ));
+
             return $obligation->fresh(['submissions']);
         });
     }
@@ -199,6 +208,11 @@ class JoiningFeeService
                 'action' => 'Rejected joining fee',
                 'target' => $locked->memberProfile->user->name,
             ]);
+
+            $locked->memberProfile->user->notify(new PaymentRejectedNotification(
+                $locked->amount_cents,
+                route('member.joining-fee'),
+            ));
 
             return true;
         });

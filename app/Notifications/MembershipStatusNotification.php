@@ -2,26 +2,25 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /**
  * Tells a member their membership status changed. Deliberately carries no
- * reasons, admin notes or claim details; those stay behind sign-in.
+ * rejection or removal reasons and no claim details; those stay behind sign-in.
  */
-class MembershipStatusNotification extends Notification implements ShouldQueue
+class MembershipStatusNotification extends PortalNotification
 {
-    use Queueable;
-
     public const APPLICATION_RECEIVED = 'application_received';
 
     public const REAPPLICATION_RECEIVED = 'reapplication_received';
 
+    public const INFO_REQUESTED = 'info_requested';
+
     public const APPROVED = 'approved';
 
     public const REJECTED = 'rejected';
+
+    public const ELIGIBLE = 'eligible';
 
     public const SUSPENDED = 'suspended';
 
@@ -33,36 +32,40 @@ class MembershipStatusNotification extends Notification implements ShouldQueue
 
     public const TERMINATED = 'terminated';
 
-    public function __construct(public string $event)
-    {
-        $this->afterCommit();
-    }
-
     /**
-     * @return array<int, string>
+     * @param  string|null  $note  a question the admin wrote for the applicant
      */
-    public function via(object $notifiable): array
+    public function __construct(public string $event, public ?string $note = null)
     {
-        return ['mail'];
+        parent::__construct();
     }
 
     public function toMail(object $notifiable): MailMessage
     {
         [$subject, $line] = $this->content();
 
-        return (new MailMessage)
+        $message = (new MailMessage)
             ->subject($subject)
             ->greeting(__('Hello :name', ['name' => $notifiable->name]))
-            ->line($line)
-            ->action(__('View your membership'), route('member.membership'));
+            ->line($line);
+
+        if ($this->note !== null) {
+            $message->line($this->plain($this->note));
+        }
+
+        return $message->action(__('View your membership'), route('member.membership'));
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
+    protected function portalData(object $notifiable): array
     {
-        return ['event' => $this->event];
+        [$subject, $line] = $this->content();
+
+        return [
+            'category' => self::CATEGORY_MEMBERSHIP,
+            'title' => $subject,
+            'message' => $this->note === null ? $line : $line.' '.$this->note,
+            'url' => route('member.membership', absolute: false),
+        ];
     }
 
     /**
@@ -79,6 +82,10 @@ class MembershipStatusNotification extends Notification implements ShouldQueue
                 __('We received your reapplication'),
                 __('Your reapplication is pending approval. Pay the $20 joining fee so it can be reviewed.'),
             ],
+            self::INFO_REQUESTED => [
+                __('We need more information about your application'),
+                __('Please contact Sisi Ni Ndugu with the following:'),
+            ],
             self::APPROVED => [
                 __('Your membership is approved'),
                 __('Welcome. Your membership is approved and your probationary period has started.'),
@@ -86,6 +93,10 @@ class MembershipStatusNotification extends Notification implements ShouldQueue
             self::REJECTED => [
                 __('Update on your membership application'),
                 __('Your application was not approved. Sign in to see the details.'),
+            ],
+            self::ELIGIBLE => [
+                __('You are now an eligible member'),
+                __('Your probationary period is complete and your membership is eligible.'),
             ],
             self::SUSPENDED => [
                 __('Your membership is suspended'),

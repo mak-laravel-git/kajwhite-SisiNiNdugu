@@ -3,52 +3,60 @@
 namespace App\Notifications;
 
 use App\Models\CampaignObligation;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
-class ContributionReminderNotification extends Notification implements ShouldQueue
+class ContributionReminderNotification extends PortalNotification
 {
-    use Queueable;
-
     public function __construct(public CampaignObligation $obligation)
     {
-        $this->afterCommit();
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
-    {
-        return ['mail'];
+        parent::__construct();
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        $overdue = $this->obligation->daysOverdue() > 0;
-        $campaign = $this->obligation->campaign;
-
         return (new MailMessage)
-            ->subject($overdue ? __('Your contribution is overdue') : __('Contribution reminder'))
+            ->subject($this->subject())
             ->greeting(__('Hello :name', ['name' => $notifiable->name]))
-            ->line(__('Your contribution of $:amount for ":campaign" has not been received.', [
-                'amount' => number_format($this->obligation->amount_due_cents / 100, 2),
-                'campaign' => $campaign?->title ?? __('a bereavement campaign'),
-            ]))
-            ->line(__('Deadline: :date', ['date' => $campaign?->due_at?->toFormattedDateString() ?? '-']))
-            ->line(__('An account that is still unpaid on :date is suspended. A late payment starts a new probation period.', [
-                'date' => $this->obligation->suspendsOn()?->toFormattedDateString() ?? '-',
-            ]))
+            ->line($this->owed())
+            ->line($this->deadline())
+            ->line($this->suspension())
             ->action(__('Submit payment confirmation'), route('member.contributions.show', $this->obligation));
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
+    protected function portalData(object $notifiable): array
     {
-        return [];
+        return [
+            'category' => self::CATEGORY_PAYMENTS,
+            'title' => $this->subject(),
+            'message' => implode(' ', [$this->owed(), $this->deadline().'.', $this->suspension()]),
+            'url' => route('member.contributions.show', $this->obligation, false),
+        ];
+    }
+
+    private function subject(): string
+    {
+        return $this->obligation->daysOverdue() > 0
+            ? __('Your contribution is overdue')
+            : __('Contribution reminder');
+    }
+
+    private function owed(): string
+    {
+        return __('Your contribution of $:amount for ":campaign" has not been received.', [
+            'amount' => number_format($this->obligation->amount_due_cents / 100, 2),
+            'campaign' => $this->plain($this->obligation->campaign?->title ?? __('a bereavement campaign')),
+        ]);
+    }
+
+    private function deadline(): string
+    {
+        return __('Deadline: :date', ['date' => $this->obligation->campaign?->due_at?->toFormattedDateString() ?? '-']);
+    }
+
+    private function suspension(): string
+    {
+        return __('An account that is still unpaid on :date is suspended. A late payment starts a new probation period.', [
+            'date' => $this->obligation->suspendsOn()?->toFormattedDateString() ?? '-',
+        ]);
     }
 }

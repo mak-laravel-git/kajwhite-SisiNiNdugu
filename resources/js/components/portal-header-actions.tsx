@@ -1,66 +1,82 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { useEchoNotification } from '@laravel/echo-react';
 import { Bell, Globe } from 'lucide-react';
+import { toast } from 'sonner';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import { useAuth } from '@/lib/auth';
-import { useStore } from '@/lib/store';
 import { membershipStatusLabel } from '@/lib/utils';
+
+type Props = {
+    portal?: 'admin' | 'member' | null;
+    auth: { user: { id: number; name: string } | null };
+    membershipStatus: string | null;
+    eligibilityStatus: string | null;
+    unreadNotificationsCount: number;
+};
+
+/**
+ * Listens on the signed-in user's private channel, so the bell and the
+ * notification lists update without a reload.
+ */
+function LiveNotifications({ userId }: { userId: number }) {
+    useEchoNotification<{ title: string }>(
+        `App.Models.User.${userId}`,
+        (notification) => {
+            toast.info(notification.title);
+            router.reload({
+                only: [
+                    'unreadNotificationsCount',
+                    'notifications',
+                    'pagination',
+                    'recentNotifications',
+                ],
+            });
+        },
+    );
+
+    return null;
+}
 
 /** Right-hand header controls for the member / admin portals. */
 export function PortalHeaderActions() {
-    const { portal } = usePage<{ portal?: 'admin' | 'member' | null }>().props;
-    const { user, personas, loginAs } = useAuth();
-    const { data } = useStore();
+    const {
+        portal,
+        auth,
+        membershipStatus,
+        eligibilityStatus,
+        unreadNotificationsCount: unread,
+    } = usePage<Props>().props;
 
-    if (!portal || !user) {
+    if (!portal || !auth.user) {
         return null;
     }
 
-    const member = user.memberId
-        ? data.members.find((m) => m.id === user.memberId)
-        : null;
-    const unread = data.notifications.filter(
-        (n) => n.userId === user.id && !n.read,
-    ).length;
+    // An approved member is better described by where they stand.
+    const status =
+        membershipStatus === 'approved' &&
+        eligibilityStatus &&
+        eligibilityStatus !== 'none'
+            ? eligibilityStatus
+            : membershipStatus;
 
     return (
         <div className="ml-auto flex items-center gap-2">
-            {portal === 'member' && member && (
+            <LiveNotifications key={auth.user.id} userId={auth.user.id} />
+            {portal === 'member' && (
                 <>
                     <span className="hidden text-sm text-ink/60 lg:inline">
                         Welcome back,{' '}
                         <span className="font-semibold text-brand">
-                            {member.fullName}
+                            {auth.user.name}
                         </span>
                     </span>
-                    <StatusBadge
-                        status={member.status}
-                        labelMap={membershipStatusLabel}
-                        className="hidden sm:inline-flex"
-                    />
-                    <Select value={user.id} onValueChange={loginAs}>
-                        <SelectTrigger
-                            size="sm"
-                            className="w-44"
-                            aria-label="Preview member state (demo data)"
-                        >
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {personas.map((p) => (
-                                <SelectItem key={p.id} value={p.id}>
-                                    {p.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    {status && (
+                        <StatusBadge
+                            status={status}
+                            labelMap={membershipStatusLabel}
+                            className="hidden sm:inline-flex"
+                        />
+                    )}
                 </>
             )}
             <Button asChild variant="outline" size="sm">
@@ -74,13 +90,13 @@ export function PortalHeaderActions() {
                 variant="ghost"
                 size="icon"
                 className="relative"
-                aria-label="Notifications"
+                aria-label={`Notifications (${unread} unread)`}
             >
                 <Link href={`/${portal}/notifications`}>
                     <Bell className="size-5" />
                     {unread > 0 && (
                         <span className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-error px-1 py-0.5 text-center text-[9px] font-bold text-white">
-                            {unread}
+                            {unread > 99 ? '99+' : unread}
                         </span>
                     )}
                 </Link>

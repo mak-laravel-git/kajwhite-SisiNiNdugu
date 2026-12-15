@@ -93,6 +93,16 @@ export default function AdminCampaignShowPage() {
                             Close
                         </Button>
                     )}
+                    {(campaign.status === 'draft' ||
+                        campaign.status === 'published') && (
+                        <ButtonLink
+                            href={`/admin/campaigns/${campaign.id}/edit`}
+                            size="sm"
+                            variant="outline"
+                        >
+                            Edit amount & deadline
+                        </ButtonLink>
+                    )}
                     {campaign.claimId && (
                         <ButtonLink
                             href={`/admin/claims/${campaign.claimId}`}
@@ -142,15 +152,11 @@ export default function AdminCampaignShowPage() {
                                 {campaign.expectedContributors}
                             </p>
                             <p>
-                                <span className="text-ink/60">
-                                    Collection:
-                                </span>{' '}
+                                <span className="text-ink/60">Collection:</span>{' '}
                                 {campaign.collectionMethod}
                             </p>
                             <p>
-                                <span className="text-ink/60">
-                                    Visibility:
-                                </span>{' '}
+                                <span className="text-ink/60">Visibility:</span>{' '}
                                 {campaign.visibility}
                             </p>
                         </div>
@@ -181,9 +187,7 @@ export default function AdminCampaignShowPage() {
                         <CardTitle>Member obligations</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Table
-                            headers={['Member', '#', 'Amount', 'Status']}
-                        >
+                        <Table headers={['Member', '#', 'Amount', 'Status']}>
                             {obligations.map((o) => (
                                 <TableRow key={o.id}>
                                     <TableCell className="text-sm font-medium">

@@ -8,7 +8,9 @@ use App\Models\AdminActivity;
 use App\Models\MemberProfile;
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Notifications\AdminAlertNotification;
 use App\Notifications\TestimonialReviewedNotification;
+use App\Support\AdminNotifier;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -54,11 +56,19 @@ class TestimonialService
                 throw ValidationException::withMessages(['content' => $blocked]);
             }
 
-            return Testimonial::create([
+            $testimonial = Testimonial::create([
                 'member_profile_id' => $locked->id,
                 'content' => $content,
                 'status' => TestimonialStatusEnum::PENDING,
             ]);
+
+            AdminNotifier::send(new AdminAlertNotification(
+                AdminAlertNotification::TESTIMONIAL,
+                $locked->user->name,
+                route('admin.testimonials.index', absolute: false),
+            ));
+
+            return $testimonial;
         });
     }
 

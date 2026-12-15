@@ -25,6 +25,7 @@ import {
     CardDescription,
 } from '@/components/snn/card';
 import Link from '@/components/snn/link';
+import type { PortalNotification } from '@/components/snn/notification-list';
 import { Progress } from '@/components/snn/progress';
 import { StatCard } from '@/components/snn/stat-card';
 import { useAuth } from '@/lib/auth';
@@ -48,6 +49,7 @@ type DashboardProps = {
         pendingCount: number;
     } | null;
     canReapply: boolean;
+    recentNotifications: PortalNotification[];
     recentAnnouncements: PublishedAnnouncement[];
     activeCampaigns: {
         id: string;
@@ -76,6 +78,7 @@ function DashboardContent() {
         activeCampaigns,
         canReapply,
         recentAnnouncements,
+        recentNotifications: myNotifications,
     } = usePage<DashboardProps>().props;
     const isApplicant = !isApprovedMember;
     const fixtureMember = user?.memberId
@@ -102,10 +105,6 @@ function DashboardContent() {
                 summary.overdueCount > 0
               ? 'overdue_contribution'
               : member.status;
-
-    const myNotifications = data.notifications
-        .filter((n) => n.userId === user?.id)
-        .slice(0, 5);
 
     const probationDays =
         member.probationStartDate && member.probationEndDate

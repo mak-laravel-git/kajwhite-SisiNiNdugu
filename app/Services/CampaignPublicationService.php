@@ -10,10 +10,12 @@ use App\Enums\ClaimStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\Campaign;
+use App\Models\CampaignObligation;
 use App\Models\Claim;
 use App\Models\MemberProfile;
 use App\Models\User;
 use App\Notifications\CampaignPublishedNotification;
+use App\Notifications\CampaignUpdatedNotification;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -132,6 +134,94 @@ class CampaignPublicationService
             ]);
 
             return $locked->fresh(['obligations', 'claim']);
+        });
+    }
+
+    /**
+     * Change the amount or deadline of a campaign. Payments already sent keep
+     * the amount they were for; refunds and top-ups are not decided, and nor
+     * is undoing a suspension that already happened.
+     *
+     * A draft only takes a new amount: its deadline follows from the
+     * announcement date when it is published.
+     *
+     * @return bool false when nothing was different
+     */
+    public function updateTerms(Campaign $campaign, User $admin, int $amountCents, ?CarbonInterface $dueDate = null, ?string $reason = null): bool
+    {
+        return DB::transaction(function () use ($campaign, $admin, $amountCents, $dueDate, $reason): bool {
+            $locked = Campaign::query()->whereKey($campaign->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! in_array($locked->status, [CampaignStatusEnum::Draft, CampaignStatusEnum::Published], true)) {
+                throw ValidationException::withMessages([
+                    'campaign' => 'A closed campaign cannot be changed.',
+                ]);
+            }
+
+            $published = $locked->status === CampaignStatusEnum::Published;
+            $oldAmount = $locked->amount_per_member_cents;
+            $oldDueAt = $locked->due_at;
+            $newDueAt = $published && $dueDate !== null && $dueDate->toDateString() !== $oldDueAt?->toDateString()
+                ? $dueDate->copy()->endOfDay()->startOfSecond()
+                : null;
+
+            if ($newDueAt !== null && ($newDueAt->isPast() || $newDueAt->lt($locked->announcement_at ?? $newDueAt))) {
+                throw ValidationException::withMessages([
+                    'dueDate' => 'The new deadline cannot be before today or before the announcement date.',
+                ]);
+            }
+
+            if ($amountCents === $oldAmount && $newDueAt === null) {
+                return false;
+            }
+
+            $locked->update([
+                'amount_per_member_cents' => $amountCents,
+                'due_at' => $newDueAt ?? $oldDueAt,
+            ]);
+
+            if (! $published) {
+                return true;
+            }
+
+            $locked->obligations()
+                ->whereIn('status', CampaignObligation::owedStatuses())
+                ->update(['amount_due_cents' => $amountCents]);
+
+            if ($newDueAt !== null) {
+                $locked->obligations()
+                    ->where('status', CampaignObligationStatusEnum::Overdue)
+                    ->whereNotNull('rejection_reason')
+                    ->update(['status' => CampaignObligationStatusEnum::Rejected]);
+                $locked->obligations()
+                    ->where('status', CampaignObligationStatusEnum::Overdue)
+                    ->update(['status' => CampaignObligationStatusEnum::Unpaid]);
+                $locked->obligations()->update([
+                    'due_soon_reminded_at' => null,
+                    'overdue_reminded_at' => null,
+                ]);
+            }
+
+            $locked->revisions()->create([
+                'changed_by' => $admin->id,
+                'old_amount_cents' => $oldAmount,
+                'new_amount_cents' => $amountCents,
+                'old_due_at' => $oldDueAt,
+                'new_due_at' => $newDueAt ?? $oldDueAt,
+                'reason' => $reason,
+            ]);
+
+            AdminActivity::create([
+                'admin_id' => $admin->id,
+                'action' => 'Changed campaign amount or deadline',
+                'target' => $locked->title,
+            ]);
+
+            foreach ($locked->obligations()->with(['campaign', 'memberProfile.user'])->get() as $obligation) {
+                $obligation->memberProfile->user->notify(new CampaignUpdatedNotification($obligation));
+            }
+
+            return true;
         });
     }
 

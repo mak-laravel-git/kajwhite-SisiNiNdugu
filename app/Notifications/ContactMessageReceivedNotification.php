@@ -2,33 +2,20 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /**
  * Tells the admins a website inquiry arrived. Plain text, because the name and
  * subject are typed by strangers and must not turn into links or markup.
  */
-class ContactMessageReceivedNotification extends Notification implements ShouldQueue
+class ContactMessageReceivedNotification extends PortalNotification
 {
-    use Queueable;
-
     public function __construct(
         public int $contactMessageId,
         public string $senderName,
         public string $messageSubject,
     ) {
-        $this->afterCommit();
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
-    {
-        return ['mail'];
+        parent::__construct();
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -43,11 +30,13 @@ class ContactMessageReceivedNotification extends Notification implements ShouldQ
             ]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
+    protected function portalData(object $notifiable): array
     {
-        return ['contact_message_id' => $this->contactMessageId];
+        return [
+            'category' => self::CATEGORY_GENERAL,
+            'title' => __('New contact message'),
+            'message' => __(':name wrote: :subject', ['name' => $this->senderName, 'subject' => $this->messageSubject]),
+            'url' => route('admin.contact-messages.show', $this->contactMessageId, false),
+        ];
     }
 }

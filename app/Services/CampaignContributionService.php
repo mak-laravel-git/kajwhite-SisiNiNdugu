@@ -12,8 +12,11 @@ use App\Models\CampaignObligationSubmission;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
 use App\Models\User;
+use App\Notifications\AdminAlertNotification;
 use App\Notifications\MembershipStatusNotification;
+use App\Notifications\PaymentRejectedNotification;
 use App\Notifications\PaymentVerifiedNotification;
+use App\Support\AdminNotifier;
 use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -98,7 +101,7 @@ class CampaignContributionService
             ]);
         }
 
-        return DB::transaction(function () use ($obligation, $reference, $paidAt, $proof): CampaignObligation {
+        return DB::transaction(function () use ($profile, $obligation, $reference, $paidAt, $proof): CampaignObligation {
             $obligation->submissions()
                 ->where('status', CampaignObligationSubmission::STATUS_SUBMITTED)
                 ->update(['status' => CampaignObligationSubmission::STATUS_SUPERSEDED]);
@@ -125,6 +128,12 @@ class CampaignContributionService
                 'verified_by' => null,
                 'verified_at' => null,
             ]);
+
+            AdminNotifier::send(new AdminAlertNotification(
+                AdminAlertNotification::CONTRIBUTION_SUBMITTED,
+                $profile->user->name,
+                route('admin.payment-verification.show', $obligation, false),
+            ));
 
             return $obligation->fresh(['submissions', 'campaign', 'receipt']);
         });
@@ -266,6 +275,8 @@ class CampaignContributionService
         $current = $profile->probation_start_date;
         $start = $current !== null && $current->gt($paidOn) ? $current->copy() : $paidOn->copy();
 
+        $wasSuspended = $profile->membership_status === MembershipStatusEnum::SUSPENDED;
+
         $profile->update([
             'membership_status' => MembershipStatusEnum::APPROVED,
             'eligibility_status' => EligibilityStatusEnum::PROBATIONARY,
@@ -277,6 +288,10 @@ class CampaignContributionService
 
         $this->recordEvent($profile, $admin, MembershipEvent::TYPE_PROBATION_RESTARTED, 'late_contribution_verified');
         $profile->user->notify(new MembershipStatusNotification(MembershipStatusNotification::PROBATION_RESTARTED));
+
+        if ($wasSuspended) {
+            $profile->user->notify(new MembershipStatusNotification(MembershipStatusNotification::REINSTATED));
+        }
     }
 
     private function reinstate(MemberProfile $profile, User $admin): void
@@ -333,7 +348,11 @@ class CampaignContributionService
                 return false;
             }
 
+            $submittedCents = $locked->amount_due_cents;
+
+            // A payment that was not accepted is owed at the campaign's current amount.
             $locked->update([
+                'amount_due_cents' => $locked->campaign->amount_per_member_cents,
                 'status' => CampaignObligationStatusEnum::Rejected,
                 'rejection_reason' => $reason,
                 'verified_by' => null,
@@ -346,6 +365,12 @@ class CampaignContributionService
                 'action' => 'Rejected campaign contribution',
                 'target' => $locked->memberProfile->user->name,
             ]);
+
+            $locked->memberProfile->user->notify(new PaymentRejectedNotification(
+                $submittedCents,
+                route('member.contributions.show', $locked),
+                $locked->campaign->title,
+            ));
 
             return true;
         });

@@ -188,6 +188,7 @@ class MembershipEligibilityService
             ]);
 
             $locked->loadMissing('user');
+            $locked->user->notify(new MembershipStatusNotification(MembershipStatusNotification::ELIGIBLE));
 
             if ($admin !== null) {
                 $this->recordActivity(

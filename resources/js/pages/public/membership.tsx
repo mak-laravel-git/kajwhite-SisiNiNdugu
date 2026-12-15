@@ -266,12 +266,12 @@ export default function MembershipPage() {
             </section>
 
             {/* CTA */}
-            <section className="bg-sage/30 py-16 text-white">
+            <section className="bg-sage/30 py-16 text-ink">
                 <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-                    <h2 className="text-3xl font-bold md:text-4xl">
+                    <h2 className="text-3xl font-bold text-brand md:text-4xl">
                         Ready to join?
                     </h2>
-                    <p className="mx-auto mt-3 max-w-xl text-ivory/80">
+                    <p className="mx-auto mt-3 max-w-xl text-ink/70">
                         Become a member of Sisi Ni Ndugu and stand with our
                         community.
                     </p>
@@ -279,12 +279,7 @@ export default function MembershipPage() {
                         <ButtonLink href="/register" size="lg" variant="gold">
                             Become a Member
                         </ButtonLink>
-                        <ButtonLink
-                            href="/login"
-                            size="lg"
-                            variant="outline"
-                            className="border-white/30 text-white hover:bg-white/10"
-                        >
+                        <ButtonLink href="/login" size="lg" variant="outline">
                             Member Login
                         </ButtonLink>
                     </div>

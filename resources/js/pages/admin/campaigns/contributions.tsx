@@ -1,11 +1,13 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { AlertCircle, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { StatusBadge } from '@/components/snn/badge';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import { AdminPage } from '@/components/snn/page';
+import { Pagination } from '@/components/snn/pagination';
 import { StatCard } from '@/components/snn/stat-card';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
+import type { PageMeta } from '@/lib/types';
 import {
     contributionStatusLabel,
     formatCurrency,
@@ -28,6 +30,7 @@ type ContributionItem = {
 type Props = {
     campaign: { id: string; title: string };
     contributions: ContributionItem[];
+    pagination: PageMeta;
     stats: {
         paid: number;
         unpaid: number;
@@ -38,7 +41,8 @@ type Props = {
 };
 
 export default function CampaignContributionsPage() {
-    const { campaign, contributions, stats } = usePage<Props>().props;
+    const { campaign, contributions, pagination, stats } =
+        usePage<Props>().props;
 
     return (
         <AdminPage
@@ -131,6 +135,19 @@ export default function CampaignContributionsPage() {
                             </TableRow>
                         ))}
                     </Table>
+                    <Pagination
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.lastPage}
+                        onPageChange={(page) =>
+                            router.get(
+                                `/admin/campaigns/${campaign.id}/contributions`,
+                                { page },
+                                { preserveScroll: true },
+                            )
+                        }
+                        totalItems={pagination.total}
+                        pageSize={pagination.perPage}
+                    />
                 </CardContent>
             </Card>
         </AdminPage>

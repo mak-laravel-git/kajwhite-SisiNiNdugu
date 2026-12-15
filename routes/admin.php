@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\OutstandingContributionController;
 use App\Http\Controllers\Admin\OutstandingReportController;
 use App\Http\Controllers\Admin\PaymentVerificationController;
 use App\Http\Controllers\Admin\ReceiptController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\PortalPageController;
@@ -90,12 +91,15 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('payment-verification/{obligation}/reject', [PaymentVerificationController::class, 'reject'])->name('payment-verification.reject');
         Route::get('payment-verification/{obligation}/proof/{submission}', [PaymentVerificationController::class, 'proof'])->name('payment-verification.proof');
         Route::get('receipts', [ReceiptController::class, 'index'])->name('receipts.index');
-        Route::inertia('reports', 'admin/reports/index')->name('reports.index');
-        Route::inertia('reports/campaigns', 'admin/reports/campaigns')->name('reports.campaigns');
-        Route::inertia('reports/contributions', 'admin/reports/contributions')->name('reports.contributions');
-        Route::inertia('reports/distributions', 'admin/reports/distributions')->name('reports.distributions');
-        Route::inertia('reports/joining-fees', 'admin/reports/joining-fees')->name('reports.joining-fees');
-        Route::inertia('reports/members', 'admin/reports/members')->name('reports.members');
+        Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/campaigns', [ReportController::class, 'show'])->defaults('report', 'campaigns')->name('reports.campaigns');
+        Route::get('reports/contributions', [ReportController::class, 'show'])->defaults('report', 'contributions')->name('reports.contributions');
+        Route::get('reports/distributions', [ReportController::class, 'show'])->defaults('report', 'distributions')->name('reports.distributions');
+        Route::get('reports/joining-fees', [ReportController::class, 'show'])->defaults('report', 'joining-fees')->name('reports.joining-fees');
+        Route::get('reports/members', [ReportController::class, 'show'])->defaults('report', 'members')->name('reports.members');
+        Route::get('reports/{report}/export', [ReportController::class, 'export'])
+            ->whereIn('report', array_keys(ReportController::REPORTS))
+            ->name('reports.export');
         Route::get('reports/outstanding', OutstandingReportController::class)->name('reports.outstanding');
         Route::inertia('settings', 'admin/settings/index')->name('settings.index');
         Route::get('settings/accounts', [SettingsController::class, 'accounts'])->name('settings.accounts');

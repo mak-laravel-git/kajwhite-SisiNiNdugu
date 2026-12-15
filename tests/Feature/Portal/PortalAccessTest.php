@@ -41,6 +41,7 @@ function portalUrl(string $name): string
             'announcement' => Announcement::factory()->published()->create()->id,
             'contactMessage' => ContactMessage::factory()->create()->id,
             'testimonial' => Testimonial::factory()->create()->id,
+            'report' => 'members',
             default => 'm-001',
         };
     }

@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { DollarSign, Receipt, TrendingUp } from 'lucide-react';
 import {
     Card,
@@ -8,8 +8,10 @@ import {
 } from '@/components/snn/card';
 import { EmptyState } from '@/components/snn/empty-state';
 import { AdminPage } from '@/components/snn/page';
+import { Pagination } from '@/components/snn/pagination';
 import { StatCard } from '@/components/snn/stat-card';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
+import type { PageMeta } from '@/lib/types';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
 type Item = {
@@ -24,17 +26,20 @@ type Item = {
 
 type Props = {
     items: Item[];
+    pagination: PageMeta;
+    verifiedContributionsTotal: number;
     feePerContributionCents: number;
     totalFeeCents: number;
 };
 
 export default function AdministrativeFeesPage() {
-    const { items, feePerContributionCents, totalFeeCents } =
-        usePage<Props>().props;
-    const verifiedTotal = items.reduce(
-        (sum, row) => sum + row.verifiedContributionsCount,
-        0,
-    );
+    const {
+        items,
+        pagination,
+        feePerContributionCents,
+        totalFeeCents,
+        verifiedContributionsTotal,
+    } = usePage<Props>().props;
 
     return (
         <AdminPage
@@ -50,7 +55,7 @@ export default function AdministrativeFeesPage() {
                 />
                 <StatCard
                     label="Verified Contributions"
-                    value={verifiedTotal.toString()}
+                    value={verifiedContributionsTotal.toString()}
                     icon={Receipt}
                     accent="brand"
                 />
@@ -68,37 +73,56 @@ export default function AdministrativeFeesPage() {
                 </CardHeader>
                 <CardContent>
                     {items.length > 0 ? (
-                        <Table
-                            headers={[
-                                'Campaign',
-                                'Verified Contributions',
-                                'Administrative Fee',
-                                'Settlement',
-                                'Date',
-                            ]}
-                        >
-                            {items.map((row) => (
-                                <TableRow key={row.id}>
-                                    <TableCell className="text-sm font-medium text-brand">
-                                        {row.campaignTitle}
-                                    </TableCell>
-                                    <TableCell>
-                                        {row.verifiedContributionsCount}
-                                    </TableCell>
-                                    <TableCell className="font-medium">
-                                        {formatCurrency(
-                                            row.administrativeFeeCents / 100,
-                                        )}
-                                    </TableCell>
-                                    <TableCell className="text-xs text-ink/60 capitalize">
-                                        {row.feeSettlement.replace(/_/g, ' ')}
-                                    </TableCell>
-                                    <TableCell className="text-xs text-ink/60">
-                                        {formatDate(row.distributionDate)}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </Table>
+                        <>
+                            <Table
+                                headers={[
+                                    'Campaign',
+                                    'Verified Contributions',
+                                    'Administrative Fee',
+                                    'Settlement',
+                                    'Date',
+                                ]}
+                            >
+                                {items.map((row) => (
+                                    <TableRow key={row.id}>
+                                        <TableCell className="text-sm font-medium text-brand">
+                                            {row.campaignTitle}
+                                        </TableCell>
+                                        <TableCell>
+                                            {row.verifiedContributionsCount}
+                                        </TableCell>
+                                        <TableCell className="font-medium">
+                                            {formatCurrency(
+                                                row.administrativeFeeCents /
+                                                    100,
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="text-xs text-ink/60 capitalize">
+                                            {row.feeSettlement.replace(
+                                                /_/g,
+                                                ' ',
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="text-xs text-ink/60">
+                                            {formatDate(row.distributionDate)}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </Table>
+                            <Pagination
+                                currentPage={pagination.currentPage}
+                                totalPages={pagination.lastPage}
+                                onPageChange={(page) =>
+                                    router.get(
+                                        '/admin/administrative-fees',
+                                        { page },
+                                        { preserveScroll: true },
+                                    )
+                                }
+                                totalItems={pagination.total}
+                                pageSize={pagination.perPage}
+                            />
+                        </>
                     ) : (
                         <EmptyState
                             title="No fee records yet"

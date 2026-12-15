@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CampaignObligation;
 use App\Services\ContributionReminderService;
 use App\Services\OutstandingContributionService;
+use App\Support\CsvExport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -43,14 +44,13 @@ class OutstandingContributionController extends Controller
     {
         [$search, $status, $campaignId] = $this->filters($request);
 
-        return response()->streamDownload(function () use ($search, $status, $campaignId): void {
-            $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['Member', 'Membership #', 'Membership status', 'Campaign', 'Amount (USD)', 'Status', 'Deadline', 'Days overdue'], escape: '');
-
-            foreach ($this->outstanding->all($search, $status, $campaignId) as $obligation) {
+        return CsvExport::download(
+            'snn-outstanding-'.now()->toDateString().'.csv',
+            ['Member', 'Membership #', 'Membership status', 'Campaign', 'Amount (USD)', 'Status', 'Deadline', 'Days overdue'],
+            $this->outstanding->all($search, $status, $campaignId)->map(function (CampaignObligation $obligation): array {
                 $row = $this->outstanding->row($obligation);
 
-                fputcsv($handle, array_map($this->escapeFormula(...), [
+                return [
                     $row['memberName'],
                     (string) $row['membershipNumber'],
                     $row['membershipStatusLabel'],
@@ -59,11 +59,9 @@ class OutstandingContributionController extends Controller
                     $row['statusLabel'],
                     $obligation->campaign?->due_at?->toDateString() ?? '',
                     (string) $row['daysOverdue'],
-                ]), escape: '');
-            }
-
-            fclose($handle);
-        }, 'snn-outstanding-'.now()->toDateString().'.csv', ['Content-Type' => 'text/csv']);
+                ];
+            }),
+        );
     }
 
     public function remind(Request $request, CampaignObligation $obligation, ContributionReminderService $reminders): RedirectResponse
@@ -89,13 +87,5 @@ class OutstandingContributionController extends Controller
             $this->outstanding->normalizeFilter((string) $request->query('status', '')),
             $campaignId > 0 ? $campaignId : null,
         ];
-    }
-
-    /**
-     * Stop spreadsheet apps from running a member-supplied value as a formula.
-     */
-    private function escapeFormula(string $value): string
-    {
-        return preg_match('/^[=+\-@\t\r]/', $value) === 1 ? "'".$value : $value;
     }
 }

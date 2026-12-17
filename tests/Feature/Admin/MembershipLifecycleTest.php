@@ -173,7 +173,7 @@ test('an existing member is added approved, eligible and fee exempt', function (
         ->and($profile->probation_end_date)->toBeNull()
         ->and($profile->joiningFeeObligation->status)->toBe(JoiningFeeStatusEnum::EXEMPT)
         ->and(app(MembershipApprovalService::class)->nextMembershipNumber())->toBe(13)
-        ->and(app(CampaignPublicationService::class)->cohortProfiles(now())->pluck('id'))->toContain($profile->id);
+        ->and(app(CampaignPublicationService::class)->cohortProfiles()->pluck('id'))->toContain($profile->id);
 
     Notification::assertSentTo($profile->user, MemberAccountCreatedNotification::class,
         fn (MemberAccountCreatedNotification $mail) => $mail->existingMember);

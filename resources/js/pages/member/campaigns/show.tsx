@@ -20,6 +20,7 @@ type Props = {
         title: string;
         deceasedName: string;
         publicDescription: string;
+        goalAmountCents: number | null;
         amountPerMemberCents: number;
         dateOfLoss: string | null;
         announcementAt: string | null;
@@ -57,7 +58,11 @@ export default function MemberCampaignShowPage() {
                 { label: campaign.title },
             ]}
             actions={
-                <ButtonLink href="/member/campaigns" variant="outline" size="sm">
+                <ButtonLink
+                    href="/member/campaigns"
+                    variant="outline"
+                    size="sm"
+                >
                     Back
                 </ButtonLink>
             }
@@ -83,6 +88,14 @@ export default function MemberCampaignShowPage() {
                             <span className="text-ink/60">Deadline:</span>{' '}
                             {formatDate(campaign.dueAt)}
                         </p>
+                        {campaign.goalAmountCents !== null && (
+                            <p>
+                                <span className="text-ink/60">
+                                    Campaign goal:
+                                </span>{' '}
+                                {formatCurrency(campaign.goalAmountCents / 100)}
+                            </p>
+                        )}
                         <p>
                             <span className="text-ink/60">
                                 Required amount:

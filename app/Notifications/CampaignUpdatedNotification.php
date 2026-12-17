@@ -6,7 +6,7 @@ use App\Models\CampaignObligation;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /**
- * The amount or deadline of a published campaign changed.
+ * The deadline of a published campaign changed.
  */
 class CampaignUpdatedNotification extends PortalNotification
 {
@@ -39,20 +39,10 @@ class CampaignUpdatedNotification extends PortalNotification
         return __('Campaign updated: :campaign', ['campaign' => $this->plain($this->obligation->campaign->title)]);
     }
 
-    /**
-     * Someone who already paid, or whose payment is waiting to be verified,
-     * keeps the amount they paid.
-     */
     private function line(): string
     {
-        $campaign = $this->obligation->campaign;
-        $values = [
-            'amount' => number_format($campaign->amount_per_member_cents / 100, 2),
-            'date' => $campaign->due_at?->toFormattedDateString() ?? '-',
-        ];
-
-        return in_array($this->obligation->status, CampaignObligation::owedStatuses(), true)
-            ? __('The contribution is now $:amount and the deadline is :date.', $values)
-            : __('The contribution is now $:amount and the deadline is :date. The payment you already sent is not changed.', $values);
+        return __('The deadline is now :date.', [
+            'date' => $this->obligation->campaign->due_at?->toFormattedDateString() ?? '-',
+        ]);
     }
 }

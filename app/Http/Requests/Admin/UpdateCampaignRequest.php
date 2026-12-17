@@ -17,8 +17,7 @@ class UpdateCampaignRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'amountPerMemberCents' => ['required', 'integer', 'min:100', 'max:100000'],
-            'dueDate' => ['nullable', 'date_format:Y-m-d'],
+            'dueDate' => ['required', 'date_format:Y-m-d'],
             'reason' => ['nullable', 'string', 'max:500'],
         ];
     }

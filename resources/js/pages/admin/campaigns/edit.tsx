@@ -46,9 +46,7 @@ const day = (iso: string | null) =>
 
 export default function EditCampaignPage() {
     const { campaign, history, today } = usePage<Props>().props;
-    const published = campaign.status === 'published';
     const form = useForm({
-        amount: (campaign.amountPerMemberCents / 100).toString(),
         dueDate: campaign.dueAt?.slice(0, 10) ?? '',
         reason: '',
     });
@@ -57,8 +55,7 @@ export default function EditCampaignPage() {
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         form.transform((data) => ({
-            amountPerMemberCents: Math.round(Number(data.amount) * 100),
-            dueDate: published && data.dueDate ? data.dueDate : null,
+            dueDate: data.dueDate,
             reason: data.reason,
         }));
         form.put(`/admin/campaigns/${campaign.id}`);
@@ -66,7 +63,7 @@ export default function EditCampaignPage() {
 
     return (
         <AdminPage
-            title="Edit amount and deadline"
+            title="Edit deadline"
             description={campaign.title}
             breadcrumbs={[
                 { label: 'Dashboard', href: '/admin/dashboard' },
@@ -81,7 +78,7 @@ export default function EditCampaignPage() {
             <form onSubmit={submit} className="max-w-2xl">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Contribution terms</CardTitle>
+                        <CardTitle>Payment deadline</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {errors.campaign && (
@@ -89,37 +86,17 @@ export default function EditCampaignPage() {
                                 {errors.campaign}
                             </p>
                         )}
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <Input
-                                label="Amount per member ($)"
-                                type="number"
-                                min="1"
-                                max="1000"
-                                step="0.01"
-                                required
-                                value={form.data.amount}
-                                onChange={(e) =>
-                                    form.setData('amount', e.target.value)
-                                }
-                                error={errors.amountPerMemberCents}
-                            />
-                            <Input
-                                label="Payment deadline"
-                                type="date"
-                                min={today}
-                                disabled={!published}
-                                value={form.data.dueDate}
-                                onChange={(e) =>
-                                    form.setData('dueDate', e.target.value)
-                                }
-                                error={errors.dueDate}
-                                hint={
-                                    published
-                                        ? undefined
-                                        : 'Set from the announcement date when published.'
-                                }
-                            />
-                        </div>
+                        <Input
+                            label="Payment deadline"
+                            type="date"
+                            min={today}
+                            required
+                            value={form.data.dueDate}
+                            onChange={(e) =>
+                                form.setData('dueDate', e.target.value)
+                            }
+                            error={errors.dueDate}
+                        />
                         <Textarea
                             label="Reason for the change (optional)"
                             rows={2}
@@ -130,13 +107,12 @@ export default function EditCampaignPage() {
                             }
                             error={errors.reason}
                         />
-                        {published && (
-                            <p className="rounded-md bg-sage/40 p-3 text-xs text-ink/70">
-                                Members of this campaign are notified. Payments
-                                already sent keep their amount, and suspensions
-                                that already happened are not reversed.
-                            </p>
-                        )}
+                        <p className="rounded-md bg-sage/40 p-3 text-xs text-ink/70">
+                            The campaign goal and each member&apos;s amount
+                            cannot be changed. Members are notified of a new
+                            deadline, and suspensions that already happened are
+                            not reversed.
+                        </p>
                         <div className="flex justify-end gap-2 border-t border-sage/70 pt-4">
                             <ButtonLink
                                 href={`/admin/campaigns/${campaign.id}`}

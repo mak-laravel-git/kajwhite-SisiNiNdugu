@@ -19,6 +19,7 @@ use App\Services\SettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -68,10 +69,9 @@ class CampaignController extends Controller
                 'family' => $this->familyAccount($claim),
             ],
             'defaults' => [
-                'amountPerMemberCents' => Campaign::DEFAULT_AMOUNT_CENTS,
                 'announcementAt' => now()->toDateString(),
                 'campaignDeadlineDays' => Campaign::deadlineDays(),
-                'expectedContributors' => $claim === null ? 0 : $this->publication->cohortProfiles($claim->date_of_death)->count(),
+                'expectedContributors' => $claim === null ? 0 : $this->publication->cohortProfiles($claim->member_profile_id)->count(),
             ],
             'collectionMethods' => array_map(
                 fn (CampaignCollectionMethodEnum $method): array => ['value' => $method->value, 'label' => $method->label()],
@@ -89,10 +89,14 @@ class CampaignController extends Controller
         $claim = Claim::query()->findOrFail($request->integer('claimId'));
         $data = $request->safe()->except(['claimId', 'publish']);
 
-        $campaign = $this->publication->createDraftFromClaim($claim, $request->user(), $data);
+        // Together, so a publish that fails leaves no draft with a locked goal.
+        $campaign = DB::transaction(function () use ($claim, $request, $data): Campaign {
+            $draft = $this->publication->createDraftFromClaim($claim, $request->user(), $data);
+
+            return $request->boolean('publish') ? $this->publication->publish($draft, $request->user()) : $draft;
+        });
 
         if ($request->boolean('publish')) {
-            $campaign = $this->publication->publish($campaign, $request->user());
             Inertia::flash('toast', ['type' => 'success', 'message' => "Campaign \"{$campaign->title}\" published with {$campaign->expected_contributors} obligations."]);
         } else {
             Inertia::flash('toast', ['type' => 'success', 'message' => "Draft campaign \"{$campaign->title}\" saved."]);
@@ -105,8 +109,17 @@ class CampaignController extends Controller
     {
         $campaign->load(['claim.memberProfile.user', 'obligations.memberProfile.user']);
 
+        $data = CampaignResource::make($campaign)->forAdmin()->resolve();
+
+        // A draft's share is not fixed yet, so show what publishing now would give.
+        if ($campaign->status === CampaignStatusEnum::Draft && $campaign->goal_amount_cents !== null) {
+            $contributors = $this->publication->cohortProfiles($campaign->claim?->member_profile_id)->count();
+            $data['expectedContributors'] = $contributors;
+            $data['amountPerMemberCents'] = Campaign::shareCents($campaign->goal_amount_cents, $contributors);
+        }
+
         return Inertia::render('admin/campaigns/show', [
-            'campaign' => CampaignResource::make($campaign)->forAdmin()->resolve(),
+            'campaign' => $data,
             // Status only: the details themselves stay on the claim page.
             'zelleStatus' => $campaign->claim === null ? 'missing' : $this->zelleStatus($campaign->claim),
             'snnAccountSetUp' => $this->snnAccount() !== null,
@@ -122,7 +135,7 @@ class CampaignController extends Controller
 
     public function edit(Campaign $campaign): Response
     {
-        abort_unless(in_array($campaign->status, [CampaignStatusEnum::Draft, CampaignStatusEnum::Published], true), 404);
+        abort_unless($campaign->status === CampaignStatusEnum::Published, 404);
 
         return Inertia::render('admin/campaigns/edit', [
             'campaign' => CampaignResource::make($campaign)->forAdmin()->resolve(),
@@ -144,13 +157,10 @@ class CampaignController extends Controller
 
     public function update(UpdateCampaignRequest $request, Campaign $campaign): RedirectResponse
     {
-        $dueDate = $request->validated('dueDate');
-
-        $changed = $this->publication->updateTerms(
+        $changed = $this->publication->updateDeadline(
             $campaign,
             $request->user(),
-            $request->integer('amountPerMemberCents'),
-            $dueDate === null ? null : Carbon::parse($dueDate),
+            Carbon::parse($request->validated('dueDate')),
             $request->validated('reason'),
         );
 

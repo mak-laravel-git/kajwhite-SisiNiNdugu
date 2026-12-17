@@ -47,38 +47,37 @@ function termsObligation(Campaign $campaign, CampaignObligationStatusEnum $statu
     ]);
 }
 
-test('changing the amount leaves sent payments alone, keeps history and notifies the members', function () {
-    $campaign = termsCampaign();
+test('moving the deadline keeps every amount, records history and notifies the members', function () {
+    $campaign = termsCampaign(['goal_amount_cents' => 6000]);
     $overdue = termsObligation($campaign, CampaignObligationStatusEnum::Overdue);
     $paid = termsObligation($campaign, CampaignObligationStatusEnum::Paid);
-    $submitted = termsObligation($campaign, CampaignObligationStatusEnum::Submitted);
+    termsObligation($campaign, CampaignObligationStatusEnum::Submitted);
 
     $this->actingAs($this->admin)
         ->put(route('admin.campaigns.update', $campaign), [
             'amountPerMemberCents' => 3000,
-            'dueDate' => $campaign->due_at->toDateString(),
-            'reason' => 'Fewer members',
+            'goalAmountCents' => 9000,
+            'dueDate' => now()->addDays(5)->toDateString(),
+            'reason' => 'Holiday',
         ])
         ->assertRedirect(route('admin.campaigns.show', $campaign));
 
-    expect($campaign->refresh()->amount_per_member_cents)->toBe(3000)
-        ->and($overdue->refresh()->amount_due_cents)->toBe(3000)
-        ->and($overdue->status)->toBe(CampaignObligationStatusEnum::Overdue)
-        ->and($paid->refresh()->amount_due_cents)->toBe(2000)
-        ->and($submitted->refresh()->amount_due_cents)->toBe(2000);
+    // The goal and the share cannot be changed, whatever is sent.
+    expect($campaign->refresh()->goal_amount_cents)->toBe(6000)
+        ->and($campaign->amount_per_member_cents)->toBe(2000)
+        ->and($overdue->refresh()->amount_due_cents)->toBe(2000)
+        ->and($paid->refresh()->amount_due_cents)->toBe(2000);
 
     $revision = $campaign->revisions()->sole();
 
-    expect($revision->old_amount_cents)->toBe(2000)
-        ->and($revision->new_amount_cents)->toBe(3000)
-        ->and($revision->reason)->toBe('Fewer members')
+    expect($revision->new_amount_cents)->toBe(2000)
+        ->and($revision->reason)->toBe('Holiday')
         ->and($revision->changed_by)->toBe($this->admin->id);
 
     Notification::assertSentTimes(CampaignUpdatedNotification::class, 3);
 
-    // Money already collected is still counted at what was paid.
     expect(app(FundDistributionService::class)->totalsForCampaign($campaign))
-        ->toMatchArray(['totalCollectedCents' => 2000, 'totalExpectedCents' => 7000]);
+        ->toMatchArray(['totalCollectedCents' => 2000, 'totalExpectedCents' => 6000]);
 });
 
 test('a later deadline takes overdue members back and re-arms the reminders', function () {
@@ -98,35 +97,30 @@ test('a later deadline takes overdue members back and re-arms the reminders', fu
         ->and($rejected->refresh()->status)->toBe(CampaignObligationStatusEnum::Rejected);
 });
 
-test('bad or unchanged terms save nothing', function () {
+test('a bad or unchanged deadline saves nothing', function () {
     $campaign = termsCampaign();
     termsObligation($campaign, CampaignObligationStatusEnum::Unpaid);
     $this->actingAs($this->admin);
 
-    $this->put(route('admin.campaigns.update', $campaign), ['amountPerMemberCents' => 2000, 'dueDate' => now()->subDay()->toDateString()])
+    $this->put(route('admin.campaigns.update', $campaign), ['dueDate' => now()->subDay()->toDateString()])
         ->assertSessionHasErrors('dueDate');
-    $this->put(route('admin.campaigns.update', $campaign), ['amountPerMemberCents' => 0])
-        ->assertSessionHasErrors('amountPerMemberCents');
-    $this->put(route('admin.campaigns.update', $campaign), ['amountPerMemberCents' => 2000, 'dueDate' => $campaign->due_at->toDateString()])
+    $this->put(route('admin.campaigns.update', $campaign), [])
+        ->assertSessionHasErrors('dueDate');
+    $this->put(route('admin.campaigns.update', $campaign), ['dueDate' => $campaign->due_at->toDateString()])
         ->assertSessionHasNoErrors();
 
     expect($campaign->revisions()->count())->toBe(0);
     Notification::assertNothingSent();
 });
 
-test('a draft takes a new amount quietly and a closed campaign cannot be changed', function () {
-    $draft = termsCampaign(['status' => CampaignStatusEnum::Draft]);
-    $closed = termsCampaign(['status' => CampaignStatusEnum::Closed]);
+test('draft and closed campaigns cannot be changed', function (CampaignStatusEnum $status) {
+    $campaign = termsCampaign(['status' => $status]);
     $this->actingAs($this->admin);
 
-    $this->put(route('admin.campaigns.update', $draft), ['amountPerMemberCents' => 4000])->assertSessionHasNoErrors();
-    $this->put(route('admin.campaigns.update', $closed), ['amountPerMemberCents' => 4000])->assertSessionHasErrors('campaign');
-    $this->get(route('admin.campaigns.edit', $closed))->assertNotFound();
-
-    expect($draft->refresh()->amount_per_member_cents)->toBe(4000)
-        ->and($closed->refresh()->amount_per_member_cents)->toBe(2000);
-    Notification::assertNothingSent();
-});
+    $this->put(route('admin.campaigns.update', $campaign), ['dueDate' => now()->addDays(5)->toDateString()])
+        ->assertSessionHasErrors('campaign');
+    $this->get(route('admin.campaigns.edit', $campaign))->assertNotFound();
+})->with([CampaignStatusEnum::Draft, CampaignStatusEnum::Closed]);
 
 test('the edit page shows the campaign and only admins may use it', function () {
     $campaign = termsCampaign();
@@ -141,6 +135,6 @@ test('the edit page shows the campaign and only admins may use it', function () 
     $member = termsObligation($campaign, CampaignObligationStatusEnum::Unpaid)->memberProfile->user;
 
     $this->actingAs($member)
-        ->put(route('admin.campaigns.update', $campaign), ['amountPerMemberCents' => 100])
+        ->put(route('admin.campaigns.update', $campaign), ['dueDate' => now()->addDays(5)->toDateString()])
         ->assertForbidden();
 });

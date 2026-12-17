@@ -15,6 +15,7 @@ use App\Models\CampaignRevision;
 use App\Models\Claim;
 use App\Services\CampaignDirectoryService;
 use App\Services\CampaignPublicationService;
+use App\Services\SettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -26,6 +27,7 @@ class CampaignController extends Controller
     public function __construct(
         private CampaignDirectoryService $directory,
         private CampaignPublicationService $publication,
+        private SettingsService $settings,
     ) {}
 
     public function index(Request $request): Response
@@ -60,6 +62,10 @@ class CampaignController extends Controller
                 'nextOfKinName' => $claim->next_of_kin_name,
                 'nextOfKinContact' => $claim->next_of_kin_phone,
                 'zelleStatus' => $this->zelleStatus($claim),
+            ],
+            'accounts' => [
+                'snn' => $this->snnAccount(),
+                'family' => $this->familyAccount($claim),
             ],
             'defaults' => [
                 'amountPerMemberCents' => Campaign::DEFAULT_AMOUNT_CENTS,
@@ -103,6 +109,7 @@ class CampaignController extends Controller
             'campaign' => CampaignResource::make($campaign)->forAdmin()->resolve(),
             // Status only: the details themselves stay on the claim page.
             'zelleStatus' => $campaign->claim === null ? 'missing' : $this->zelleStatus($campaign->claim),
+            'snnAccountSetUp' => $this->snnAccount() !== null,
             'obligations' => $campaign->obligations->map(fn ($obligation): array => [
                 'id' => (string) $obligation->id,
                 'memberName' => $obligation->memberProfile?->user?->name ?? 'Member',
@@ -173,6 +180,44 @@ class CampaignController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Campaign closed.']);
 
         return redirect()->route('admin.campaigns.show', $campaign);
+    }
+
+    /**
+     * SNN's own receiving account, or null when none has been set up.
+     *
+     * @return array{recipientName: string|null, handle: string|null, bankName: string|null, hasQr: bool}|null
+     */
+    private function snnAccount(): ?array
+    {
+        $zelle = $this->settings->zelle();
+
+        if (blank($zelle['recipientName']) && blank($zelle['handle']) && $zelle['qrPath'] === null) {
+            return null;
+        }
+
+        return [
+            'recipientName' => $zelle['recipientName'],
+            'handle' => $zelle['handle'],
+            'bankName' => $zelle['bankName'],
+            'hasQr' => $zelle['qrPath'] !== null,
+        ];
+    }
+
+    /**
+     * The family's account on the claim, for the admin to check before publishing.
+     *
+     * @return array{recipientName: string, handle: string, bankName: string|null, hasQr: bool}|null
+     */
+    private function familyAccount(?Claim $claim): ?array
+    {
+        $detail = $claim?->paymentDetail;
+
+        return $detail === null ? null : [
+            'recipientName' => $detail->account_holder_name,
+            'handle' => $detail->zelle_contact,
+            'bankName' => $detail->bank_name,
+            'hasQr' => $detail->qr_path !== null,
+        ];
     }
 
     /**

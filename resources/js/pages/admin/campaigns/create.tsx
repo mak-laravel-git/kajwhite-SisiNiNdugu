@@ -21,7 +21,15 @@ type ClaimPrefill = {
     nextOfKinContact: string;
 };
 
+type Account = {
+    recipientName: string | null;
+    handle: string | null;
+    bankName: string | null;
+    hasQr: boolean;
+};
+
 type Props = {
+    accounts: { snn: Account | null; family: Account | null };
     claim: ClaimPrefill | null;
     defaults: {
         amountPerMemberCents: number;
@@ -46,8 +54,74 @@ type FormData = {
     publish: boolean;
 };
 
+/** What members will be shown once the campaign is published. */
+function PayerAccountPreview({
+    direct,
+    account,
+    verified,
+    claimId,
+}: {
+    direct: boolean;
+    account: Account | null;
+    verified: boolean;
+    claimId: string;
+}) {
+    const warning = direct
+        ? account === null
+            ? 'The claim has no family Zelle details. Add and verify them on the claim page, or members will not see where to pay.'
+            : verified
+              ? null
+              : 'Not verified yet. Members will not see these details until you verify them on the claim page.'
+        : account === null
+          ? "SNN's account is not set up yet, so members will not see where to pay. Add it in payment settings."
+          : null;
+
+    return (
+        <div className="space-y-2 rounded-md border border-sage/70 p-3 text-sm">
+            <p className="font-medium text-ink">
+                Members will pay into{' '}
+                {direct ? "the family's account" : "SNN's account"}
+            </p>
+            {account && (
+                <dl className="space-y-1">
+                    {[
+                        ['Name', account.recipientName],
+                        ['Zelle', account.handle],
+                        ['Bank', account.bankName],
+                        ['QR code', account.hasQr ? 'Added' : null],
+                    ].map(
+                        ([label, value]) =>
+                            value && (
+                                <div key={label} className="flex gap-2">
+                                    <dt className="text-ink/60">{label}:</dt>
+                                    <dd className="break-all">{value}</dd>
+                                </div>
+                            ),
+                    )}
+                </dl>
+            )}
+            {warning && (
+                <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                    {warning}
+                </p>
+            )}
+            <ButtonLink
+                href={
+                    direct
+                        ? `/admin/claims/${claimId}`
+                        : '/admin/settings/payment'
+                }
+                size="sm"
+                variant="outline"
+            >
+                {direct ? 'Open claim' : 'Payment settings'}
+            </ButtonLink>
+        </div>
+    );
+}
+
 export default function CreateCampaignPage() {
-    const { claim, defaults, collectionMethods, visibilities } =
+    const { accounts, claim, defaults, collectionMethods, visibilities } =
         usePage<Props>().props;
 
     const form = useForm<FormData>({
@@ -237,14 +311,18 @@ export default function CreateCampaignPage() {
                             }
                             error={form.errors.authorizedDestination}
                         />
-                        {form.data.collectionMethod === 'direct_family' &&
-                            claim.zelleStatus !== 'verified' && (
-                                <p className="rounded-md bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
-                                    Members will not see where to pay until the
-                                    family&apos;s Zelle details are added and
-                                    verified on the claim page.
-                                </p>
-                            )}
+                        <PayerAccountPreview
+                            direct={
+                                form.data.collectionMethod === 'direct_family'
+                            }
+                            account={
+                                form.data.collectionMethod === 'direct_family'
+                                    ? accounts.family
+                                    : accounts.snn
+                            }
+                            verified={claim.zelleStatus === 'verified'}
+                            claimId={claim.id}
+                        />
                         {form.errors.claim && (
                             <p className="text-sm text-destructive">
                                 {form.errors.claim}

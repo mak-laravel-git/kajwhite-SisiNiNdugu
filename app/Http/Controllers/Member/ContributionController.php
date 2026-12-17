@@ -11,6 +11,7 @@ use App\Models\MemberProfile;
 use App\Services\CampaignContributionDirectoryService;
 use App\Services\CampaignContributionService;
 use App\Services\ClaimPaymentDetailService;
+use App\Services\SettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -89,6 +90,11 @@ class ContributionController extends Controller
             ],
             'suspended' => $profile->membership_status === MembershipStatusEnum::SUSPENDED,
         ]);
+    }
+
+    public function snnQr(SettingsService $settings): StreamedResponse
+    {
+        return $settings->zelleQrResponse();
     }
 
     public function paymentHistory(Request $request): Response

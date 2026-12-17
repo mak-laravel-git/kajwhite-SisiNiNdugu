@@ -334,7 +334,9 @@ class CampaignContributionService
             return $this->familyInstructions($destination, $obligation);
         }
 
-        ['recipientName' => $name, 'handle' => $handle, 'instructions' => $instructions] = app(SettingsService::class)->zelle();
+        $settings = app(SettingsService::class);
+        ['recipientName' => $name, 'handle' => $handle, 'instructions' => $instructions, 'bankName' => $bankName] = $settings->zelle();
+        $qrUrl = $settings->zelleQrUrl('member.payments.snn-qr');
 
         $payment = [
             'destination' => $destination,
@@ -342,16 +344,16 @@ class CampaignContributionService
             'handle' => is_string($handle) && $handle !== '' ? $handle : null,
             'instructions' => $destination,
             'pending' => false,
-            'bankName' => null,
+            'bankName' => $bankName,
             'note' => null,
-            'qrUrl' => null,
+            'qrUrl' => $qrUrl,
         ];
 
         if ($destination !== null) {
             return $payment;
         }
 
-        $pending = blank($name) && blank($handle);
+        $pending = blank($name) && blank($handle) && $qrUrl === null;
 
         return [
             ...$payment,

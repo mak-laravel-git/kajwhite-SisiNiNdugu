@@ -26,6 +26,8 @@ class EnsureApplicantRouteAccess
         'member.next-of-kin',
         'member.membership',
         'member.joining-fee',
+        // The joining fee is paid into the same SNN account as campaigns.
+        'member.payments.snn-qr',
         'member.change-requests',
         'member.settings',
         'member.security',

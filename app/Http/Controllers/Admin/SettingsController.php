@@ -18,10 +18,12 @@ use App\Services\SettingsService;
 use App\Support\PortalAdmin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class SettingsController extends Controller
@@ -98,13 +100,21 @@ class SettingsController extends Controller
     public function payment(): Response
     {
         return Inertia::render('admin/settings/payment', [
-            'settings' => $this->settings->zelle(),
+            'settings' => [
+                ...Arr::except($this->settings->zelle(), 'qrPath'),
+                'qrUrl' => $this->settings->zelleQrUrl('admin.settings.payment.qr'),
+            ],
         ]);
+    }
+
+    public function paymentQr(): StreamedResponse
+    {
+        return $this->settings->zelleQrResponse();
     }
 
     public function updatePayment(UpdatePaymentSettingsRequest $request): RedirectResponse
     {
-        $this->settings->updateZelle($request->validated(), $request->user());
+        $this->settings->updateZelle($request->safe()->except('qr'), $request->user(), $request->file('qr'));
 
         return $this->saved('admin.settings.payment', 'Payment details saved.');
     }

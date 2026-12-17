@@ -127,6 +127,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::put('settings/membership', [SettingsController::class, 'updateMembership'])->name('settings.membership.update');
         Route::get('settings/payment', [SettingsController::class, 'payment'])->name('settings.payment');
         Route::put('settings/payment', [SettingsController::class, 'updatePayment'])->name('settings.payment.update');
+        Route::get('settings/payment/qr', [SettingsController::class, 'paymentQr'])->name('settings.payment.qr');
         Route::inertia('settings/privacy', 'admin/settings/privacy')->name('settings.privacy');
         Route::get('testimonials', [TestimonialController::class, 'index'])->name('testimonials.index');
         Route::inertia('website-content', 'admin/website-content/index')->name('website-content.index');

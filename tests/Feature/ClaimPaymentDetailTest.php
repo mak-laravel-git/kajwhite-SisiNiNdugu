@@ -3,13 +3,16 @@
 use App\Enums\CampaignCollectionMethodEnum;
 use App\Enums\CampaignObligationStatusEnum;
 use App\Enums\CampaignStatusEnum;
+use App\Enums\ClaimStatusEnum;
 use App\Enums\RoleEnum;
 use App\Models\Campaign;
 use App\Models\CampaignObligation;
 use App\Models\Claim;
 use App\Models\ClaimPaymentDetail;
 use App\Models\MemberProfile;
+use App\Models\Setting;
 use App\Models\User;
+use App\Services\SettingsService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Http\UploadedFile;
@@ -172,7 +175,7 @@ test('verifying locks the details for the claimant, and an admin change must be 
 });
 
 test('a member who still owes sees the family zelle details, never SNN\'s', function () {
-    config(['services.zelle.recipient_name' => 'SNN Treasury', 'services.zelle.handle' => 'snn@example.com']);
+    config(['snn.zelle.recipient_name' => 'SNN Treasury', 'snn.zelle.handle' => 'snn@example.com']);
     [$obligation, $payer] = zelleCampaign();
 
     $this->actingAs($payer)->get(route('member.contributions.show', $obligation))
@@ -219,4 +222,63 @@ test('campaign pages never carry the zelle details', function () {
     $this->actingAs($this->admin)->get(route('admin.campaigns.show', $campaign))
         ->assertDontSee('neema.family@example.com')
         ->assertInertia(fn (Assert $page) => $page->where('zelleStatus', 'verified'));
+});
+
+test('admin sets up SNN\'s account with a QR code, replaces and removes it', function () {
+    $save = fn (array $data) => $this->actingAs($this->admin)->put(route('admin.settings.payment.update'), [
+        'recipient_name' => 'SNN Treasury',
+        'handle' => 'snn@example.com',
+        'bank_name' => 'Wells Fargo',
+        'current_password' => 'password',
+        ...$data,
+    ])->assertSessionHasNoErrors();
+    $path = fn (): ?string => app(SettingsService::class)->zelle()['qrPath'];
+
+    $save(['qr' => UploadedFile::fake()->create('qr.png', 20, 'image/png')]);
+    $first = $path();
+    Storage::disk('local')->assertExists($first);
+    $this->actingAs($this->admin)->get(route('admin.settings.payment.qr'))->assertOk();
+
+    $save([]);
+    expect($path())->toBe($first);
+
+    $save(['qr' => UploadedFile::fake()->create('new.png', 20, 'image/png')]);
+    $second = $path();
+    Storage::disk('local')->assertMissing($first);
+
+    $save(['remove_qr' => true]);
+    expect($path())->toBeNull();
+    Storage::disk('local')->assertMissing($second);
+});
+
+test('an SNN collected campaign shows SNN\'s account, not the family\'s', function () {
+    Storage::disk('local')->put('settings/zelle/qr.png', 'image');
+    Setting::query()->create(['key' => 'zelle', 'value' => [
+        'recipientName' => 'SNN Treasury', 'handle' => 'snn@example.com',
+        'bankName' => 'Wells Fargo', 'qrPath' => 'settings/zelle/qr.png',
+    ]]);
+    [$obligation, $payer] = zelleCampaign(['collection_method' => CampaignCollectionMethodEnum::Snn]);
+
+    $this->actingAs($payer)->get(route('member.contributions.show', $obligation))
+        ->assertDontSee('neema.family@example.com')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('contribution.payment.handle', 'snn@example.com')
+            ->where('contribution.payment.bankName', 'Wells Fargo')
+            ->where('contribution.payment.qrUrl', fn (string $url) => str_contains($url, 'snn-qr')));
+    $this->actingAs($payer)->get(route('member.payments.snn-qr'))->assertOk();
+
+    auth()->logout();
+    $this->get(route('member.payments.snn-qr'))->assertRedirect(route('login'));
+});
+
+test('the create campaign page shows both accounts to the admin', function () {
+    config(['snn.zelle.recipient_name' => 'SNN Treasury', 'snn.zelle.handle' => 'snn@example.com']);
+    $claim = Claim::factory()->create(['member_profile_id' => zelleMember()->id, 'status' => ClaimStatusEnum::APPROVED]);
+    ClaimPaymentDetail::factory()->create(['claim_id' => $claim->id, 'zelle_contact' => 'kin@example.com']);
+
+    $this->actingAs($this->admin)->get(route('admin.campaigns.create', ['claim' => $claim->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('accounts.snn.handle', 'snn@example.com')
+            ->where('accounts.family.handle', 'kin@example.com')
+            ->where('claim.zelleStatus', 'unverified'));
 });

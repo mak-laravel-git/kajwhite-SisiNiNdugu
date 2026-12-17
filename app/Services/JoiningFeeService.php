@@ -48,7 +48,7 @@ class JoiningFeeService
      *     amountDollars: float,
      *     status: string|null,
      *     rejectionReason: string|null,
-     *     zelle: array{recipientName: string|null, handle: string|null, instructions: string|null, pending: bool},
+     *     zelle: array{recipientName: string|null, handle: string|null, bankName: string|null, qrUrl: string|null, instructions: string|null, pending: bool},
      *     submission: array{paidAt: string|null, reference: string|null, originalName: string|null, submittedAt: string|null}|null,
      *     canSubmit: bool
      * }
@@ -336,16 +336,20 @@ class JoiningFeeService
     }
 
     /**
-     * @return array{recipientName: string|null, handle: string|null, instructions: string|null, pending: bool}
+     * @return array{recipientName: string|null, handle: string|null, bankName: string|null, qrUrl: string|null, instructions: string|null, pending: bool}
      */
     private function zelleInstructions(): array
     {
-        ['recipientName' => $name, 'handle' => $handle, 'instructions' => $instructions] = app(SettingsService::class)->zelle();
-        $pending = blank($name) && blank($handle);
+        $settings = app(SettingsService::class);
+        ['recipientName' => $name, 'handle' => $handle, 'instructions' => $instructions, 'bankName' => $bankName] = $settings->zelle();
+        $qrUrl = $settings->zelleQrUrl('member.payments.snn-qr');
+        $pending = blank($name) && blank($handle) && $qrUrl === null;
 
         return [
             'recipientName' => $name ?: null,
             'handle' => $handle ?: null,
+            'bankName' => $bankName,
+            'qrUrl' => $qrUrl,
             'instructions' => $instructions ?: ($pending
                 ? 'Authorized Zelle payment instructions are not published yet. Contact SNN admin for payment details, then submit your confirmation here.'
                 : null),

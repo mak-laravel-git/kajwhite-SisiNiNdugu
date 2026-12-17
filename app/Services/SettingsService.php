@@ -7,8 +7,11 @@ use App\Models\JoiningFeeObligation;
 use App\Models\MembershipFeeChange;
 use App\Models\Setting;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Settings an admin can change from the panel. Values are read from the
@@ -20,6 +23,8 @@ class SettingsService
     private const ORGANIZATION = 'organization';
 
     private const ZELLE = 'zelle';
+
+    private const ZELLE_DISK = 'local';
 
     private const SMTP = 'smtp';
 
@@ -52,7 +57,9 @@ class SettingsService
     }
 
     /**
-     * @return array{recipientName: string|null, handle: string|null, instructions: string|null}
+     * SNN's own receiving account.
+     *
+     * @return array{recipientName: string|null, handle: string|null, bankName: string|null, instructions: string|null, qrPath: string|null}
      */
     public function zelle(): array
     {
@@ -65,19 +72,54 @@ class SettingsService
             'recipientName' => $value('recipientName', 'recipient_name'),
             'handle' => $value('handle', 'handle'),
             'instructions' => $value('instructions', 'instructions'),
+            'bankName' => ($saved['bankName'] ?? null) ?: null,
+            'qrPath' => ($saved['qrPath'] ?? null) ?: null,
         ];
     }
 
     /**
-     * @param  array{recipient_name?: string|null, handle?: string|null, instructions?: string|null}  $data
+     * A new QR image replaces the saved one; otherwise it is kept unless the
+     * admin removes it.
+     *
+     * @param  array{recipient_name?: string|null, handle?: string|null, bank_name?: string|null, instructions?: string|null, remove_qr?: bool|string|null}  $data
      */
-    public function updateZelle(array $data, User $admin): void
+    public function updateZelle(array $data, User $admin, ?UploadedFile $qr = null): void
     {
+        $oldPath = $this->zelle()['qrPath'];
+        $path = match (true) {
+            $qr !== null => $qr->store('settings/zelle', self::ZELLE_DISK),
+            (bool) ($data['remove_qr'] ?? false) => null,
+            default => $oldPath,
+        };
+
         $this->put(self::ZELLE, [
             'recipientName' => $data['recipient_name'] ?? null,
             'handle' => $data['handle'] ?? null,
+            'bankName' => $data['bank_name'] ?? null,
             'instructions' => $data['instructions'] ?? null,
+            'qrPath' => $path,
         ], $admin, 'Updated Zelle payment details');
+
+        if ($oldPath !== null && $oldPath !== $path) {
+            Storage::disk(self::ZELLE_DISK)->delete($oldPath);
+        }
+    }
+
+    /** Link to SNN's QR image, or null when none is saved. */
+    public function zelleQrUrl(string $routeName): ?string
+    {
+        $path = $this->zelle()['qrPath'];
+
+        return $path === null ? null : route($routeName, ['v' => substr(md5($path), 0, 8)], false);
+    }
+
+    public function zelleQrResponse(): StreamedResponse
+    {
+        $path = $this->zelle()['qrPath'];
+
+        abort_if($path === null || ! Storage::disk(self::ZELLE_DISK)->exists($path), 404);
+
+        return Storage::disk(self::ZELLE_DISK)->response($path, null, ['Cache-Control' => 'private, no-store']);
     }
 
     /** The annual membership fee charged on fees issued from now on. */

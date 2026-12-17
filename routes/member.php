@@ -66,6 +66,7 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
         Route::get('outstanding', [ContributionController::class, 'outstanding'])->name('outstanding');
         Route::get('payment-history', [ContributionController::class, 'paymentHistory'])->name('payment-history');
+        Route::get('payments/snn-qr', [ContributionController::class, 'snnQr'])->name('payments.snn-qr');
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
         Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::post('profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');

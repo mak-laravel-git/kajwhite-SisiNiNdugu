@@ -37,6 +37,8 @@ type JoiningFeePageProps = {
         zelle: {
             recipientName: string | null;
             handle: string | null;
+            bankName: string | null;
+            qrUrl: string | null;
             instructions: string | null;
             pending: boolean;
         };
@@ -234,6 +236,23 @@ export default function JoiningFeePage() {
                                             {joiningFee.zelle.handle}
                                         </span>
                                     </p>
+                                )}
+                                {joiningFee.zelle.bankName && (
+                                    <p>
+                                        <span className="text-ink/50">
+                                            Bank:{' '}
+                                        </span>
+                                        <span className="font-medium">
+                                            {joiningFee.zelle.bankName}
+                                        </span>
+                                    </p>
+                                )}
+                                {joiningFee.zelle.qrUrl && (
+                                    <img
+                                        src={joiningFee.zelle.qrUrl}
+                                        alt="Zelle QR code"
+                                        className="max-h-56 rounded-md border border-sage/70"
+                                    />
                                 )}
                                 {joiningFee.zelle.instructions && (
                                     <p className="text-ink/70">

@@ -4,16 +4,11 @@ import React from 'react';
 import { store } from '@/actions/App/Http/Controllers/Admin/ClaimController';
 import {
     ClaimEvidenceField,
-    emptyClaimEvidenceFiles
-    
+    emptyClaimEvidenceFiles,
 } from '@/components/claims/claim-evidence-field';
-import type {ClaimEvidenceFiles} from '@/components/claims/claim-evidence-field';
-import {
-    emptyZelleForm,
-    ZelleFields
-    
-} from '@/components/claims/zelle-fields';
-import type {ZelleFormData} from '@/components/claims/zelle-fields';
+import type { ClaimEvidenceFiles } from '@/components/claims/claim-evidence-field';
+import { emptyZelleForm, ZelleFields } from '@/components/claims/zelle-fields';
+import type { ZelleFormData } from '@/components/claims/zelle-fields';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -96,7 +91,7 @@ export default function CreateClaimPage() {
                 { label: 'Create' },
             ]}
         >
-            <div className="max-w-2xl">
+            <div className="w-full">
                 <Card>
                     <CardHeader>
                         <CardTitle>New Claim</CardTitle>

@@ -54,7 +54,7 @@ export default function PaymentSettingsPage() {
                 { label: 'Payment' },
             ]}
         >
-            <form onSubmit={handleSave} className="max-w-2xl space-y-4">
+            <form onSubmit={handleSave} className="space-y-4">
                 <Card className="bg-sage/40">
                     <CardContent>
                         <div className="flex items-start gap-2">

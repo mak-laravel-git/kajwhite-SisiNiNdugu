@@ -45,7 +45,7 @@ export default function GeneralSettingsPage() {
                 { label: 'General' },
             ]}
         >
-            <form onSubmit={handleSave} className="max-w-2xl">
+            <form onSubmit={handleSave} className="w-full">
                 <Card>
                     <CardHeader>
                         <CardTitle>Organization Information</CardTitle>

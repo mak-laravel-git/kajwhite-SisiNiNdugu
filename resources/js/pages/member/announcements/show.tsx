@@ -25,7 +25,7 @@ export default function MemberAnnouncementDetailPage() {
                 { label: 'Details' },
             ]}
         >
-            <div className="max-w-3xl">
+            <div className="w-full">
                 <Card>
                     <CardContent>
                         <div className="mb-6 flex flex-col items-center gap-6 sm:flex-row sm:items-start">

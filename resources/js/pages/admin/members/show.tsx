@@ -11,7 +11,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
-import { Textarea } from '@/components/snn/input';
+import { Input, Textarea } from '@/components/snn/input';
 import Link from '@/components/snn/link';
 import { Modal } from '@/components/snn/modal';
 import { AdminPage } from '@/components/snn/page';
@@ -28,44 +28,56 @@ import {
 } from '@/lib/utils';
 
 export default function AdminMemberDetailPage() {
-    const { member, feeHistory, contributions, receipts, claims } = usePage<{
-        member: Member | null;
-        feeHistory: {
-            id: string;
-            label: string;
-            dueDate: string | null;
-            amountCents: number;
-            status: string;
-            paymentReference: string | null;
-            verifiedAt: string | null;
-        }[];
-        contributions: {
-            id: string;
-            campaignTitle: string;
-            amountCents: number;
-            status: string;
-            submittedAt: string | null;
-            verifiedAt: string | null;
-        }[];
-        receipts: {
-            id: string;
-            receiptNumber: string;
-            type: string;
-            amountCents: number;
-            paidAt: string | null;
-            createdAt: string | null;
-        }[];
-        claims: {
-            id: string;
-            claimReference: string;
-            deceasedName: string;
-            relationship: string;
-            status: string;
-            submittedAt: string;
-        }[];
-    }>().props;
+    const { member, restore, feeHistory, contributions, receipts, claims } =
+        usePage<{
+            member: Member | null;
+            restore: {
+                fees: { label: string; amountCents: number }[];
+                totalCents: number;
+                hasUnpaidContributions: boolean;
+            } | null;
+            feeHistory: {
+                id: string;
+                label: string;
+                isOverdue: boolean;
+                dueDate: string | null;
+                amountCents: number;
+                status: string;
+                paymentReference: string | null;
+                verifiedAt: string | null;
+            }[];
+            contributions: {
+                id: string;
+                campaignTitle: string;
+                amountCents: number;
+                status: string;
+                submittedAt: string | null;
+                verifiedAt: string | null;
+            }[];
+            receipts: {
+                id: string;
+                receiptNumber: string;
+                type: string;
+                amountCents: number;
+                paidAt: string | null;
+                createdAt: string | null;
+            }[];
+            claims: {
+                id: string;
+                claimReference: string;
+                deceasedName: string;
+                relationship: string;
+                status: string;
+                submittedAt: string;
+            }[];
+        }>().props;
     const [ending, setEnding] = useState<'remove' | 'terminate' | null>(null);
     const endForm = useForm({ reason: '' });
+    const restoreForm = useForm<{
+        paidAt: string;
+        reference: string;
+        proof: File | null;
+    }>({ paidAt: '', reference: '', proof: null });
 
     if (!member) {
         return (
@@ -183,6 +195,95 @@ export default function AdminMemberDetailPage() {
                     error={endForm.errors.reason}
                 />
             </Modal>
+            {restore && (
+                <Card className="mb-6 border-l-4 border-l-error">
+                    <CardHeader>
+                        <CardTitle>Removed for an unpaid annual fee</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4 text-sm">
+                        <div className="max-w-md space-y-1">
+                            {restore.fees.map((fee) => (
+                                <div
+                                    key={fee.label}
+                                    className="flex justify-between"
+                                >
+                                    <span>{fee.label}</span>
+                                    <span>
+                                        {formatCurrency(fee.amountCents / 100)}
+                                    </span>
+                                </div>
+                            ))}
+                            <div className="flex justify-between border-t border-sage pt-1 font-semibold text-brand">
+                                <span>To collect</span>
+                                <span>
+                                    {formatCurrency(restore.totalCents / 100)}
+                                </span>
+                            </div>
+                        </div>
+                        {restore.hasUnpaidContributions ? (
+                            <p className="text-destructive">
+                                Record the outstanding campaign contributions
+                                first. Then this member can be restored.
+                            </p>
+                        ) : (
+                            <form
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    restoreForm.post(
+                                        `/admin/members/${member.id}/restore`,
+                                        { forceFormData: true },
+                                    );
+                                }}
+                                className="max-w-md space-y-3"
+                            >
+                                <Input
+                                    label="Payment date"
+                                    type="date"
+                                    required
+                                    value={restoreForm.data.paidAt}
+                                    onChange={(e) =>
+                                        restoreForm.setData(
+                                            'paidAt',
+                                            e.target.value,
+                                        )
+                                    }
+                                    error={restoreForm.errors.paidAt}
+                                />
+                                <Input
+                                    label="Zelle reference"
+                                    required
+                                    value={restoreForm.data.reference}
+                                    onChange={(e) =>
+                                        restoreForm.setData(
+                                            'reference',
+                                            e.target.value,
+                                        )
+                                    }
+                                    error={restoreForm.errors.reference}
+                                />
+                                <Input
+                                    label="Proof (optional)"
+                                    type="file"
+                                    accept=".pdf,.jpg,.jpeg"
+                                    onChange={(e) =>
+                                        restoreForm.setData(
+                                            'proof',
+                                            e.target.files?.[0] ?? null,
+                                        )
+                                    }
+                                    error={restoreForm.errors.proof}
+                                />
+                                <Button
+                                    type="submit"
+                                    disabled={restoreForm.processing}
+                                >
+                                    Record payment and restore member
+                                </Button>
+                            </form>
+                        )}
+                    </CardContent>
+                </Card>
+            )}
             <Tabs
                 tabs={[
                     {
@@ -415,7 +516,11 @@ export default function AdminMemberDetailPage() {
                                                     </p>
                                                 </div>
                                                 <StatusBadge
-                                                    status={fee.status}
+                                                    status={
+                                                        fee.isOverdue
+                                                            ? 'overdue'
+                                                            : fee.status
+                                                    }
                                                     labelMap={
                                                         joiningFeeStatusLabel
                                                     }

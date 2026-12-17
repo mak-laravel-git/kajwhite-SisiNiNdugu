@@ -32,6 +32,8 @@ class MembershipStatusNotification extends PortalNotification
 
     public const TERMINATED = 'terminated';
 
+    public const REMOVED_FOR_FEE = 'removed_for_fee';
+
     /**
      * @param  string|null  $note  a question the admin wrote for the applicant
      */
@@ -108,11 +110,15 @@ class MembershipStatusNotification extends PortalNotification
             ],
             self::PROBATION_RESTARTED => [
                 __('Your probation period has restarted'),
-                __('A contribution was paid after its deadline, so a new probationary period starts from the payment date.'),
+                __('A payment was made after its deadline, so a new probationary period starts from the payment date.'),
             ],
             self::REMOVED => [
                 __('Your membership has been removed'),
                 __('Sign in to see the details and the date you may reapply.'),
+            ],
+            self::REMOVED_FOR_FEE => [
+                __('Your membership has been permanently removed'),
+                __('The annual membership fee was not paid. Contact Sisi Ni Ndugu if you want to return.'),
             ],
             default => [
                 __('Your membership has been terminated'),

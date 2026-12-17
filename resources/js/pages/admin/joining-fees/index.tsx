@@ -18,6 +18,7 @@ type JoiningFeeListItem = {
     memberName: string;
     label: string;
     dueDate: string | null;
+    isOverdue: boolean;
     amountCents: number;
     status: string;
     paymentReference: string | null;
@@ -64,7 +65,8 @@ export default function AdminJoiningFeesPage() {
                         <option value="all">All Statuses</option>
                         <option value="unpaid">Unpaid</option>
                         <option value="submitted">Pending</option>
-                        <option value="verified">Verified</option>
+                        <option value="verified">Paid</option>
+                        <option value="overdue">Overdue</option>
                         <option value="rejected">Rejected</option>
                         <option value="exempt">Exempt</option>
                     </Select>
@@ -82,7 +84,7 @@ export default function AdminJoiningFeesPage() {
                             'Reference',
                             'Status',
                             'Submitted',
-                            'Verified',
+                            'Paid on',
                             '',
                         ]}
                     >
@@ -105,7 +107,9 @@ export default function AdminJoiningFeesPage() {
                                 </TableCell>
                                 <TableCell>
                                     <StatusBadge
-                                        status={j.status}
+                                        status={
+                                            j.isOverdue ? 'overdue' : j.status
+                                        }
                                         labelMap={joiningFeeStatusLabel}
                                     />
                                 </TableCell>

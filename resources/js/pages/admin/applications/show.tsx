@@ -411,8 +411,8 @@ export default function ApplicationDetailPage() {
                                     <div className="rounded-md border border-success/20 bg-success-soft p-3 text-xs text-success">
                                         Approving will assign membership number
                                         #{nextMembershipNumber} and start the{' '}
-                                        {probationDays}-day probation from the
-                                        verified payment date.
+                                        {probationDays}-day probation from
+                                        today.
                                     </div>
                                 )}
                                 <Textarea

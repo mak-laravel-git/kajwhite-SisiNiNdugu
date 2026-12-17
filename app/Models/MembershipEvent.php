@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable([
     'member_profile_id', 'type', 'actor_id', 'reason', 'note', 'reapply_after',
+    'probation_start_date', 'probation_end_date',
 ])]
 class MembershipEvent extends Model
 {
@@ -60,6 +61,8 @@ class MembershipEvent extends Model
     {
         return [
             'reapply_after' => 'datetime',
+            'probation_start_date' => 'date',
+            'probation_end_date' => 'date',
             'created_at' => 'datetime',
         ];
     }

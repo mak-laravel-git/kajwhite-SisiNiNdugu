@@ -3,17 +3,14 @@
 namespace App\Services;
 
 use App\Enums\CampaignObligationStatusEnum;
-use App\Enums\EligibilityStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\Campaign;
 use App\Models\CampaignObligation;
 use App\Models\CampaignObligationSubmission;
 use App\Models\MemberProfile;
-use App\Models\MembershipEvent;
 use App\Models\User;
 use App\Notifications\AdminAlertNotification;
-use App\Notifications\MembershipStatusNotification;
 use App\Notifications\PaymentRejectedNotification;
 use App\Notifications\PaymentVerifiedNotification;
 use App\Support\AdminNotifier;
@@ -238,8 +235,8 @@ class CampaignContributionService
     /**
      * A payment is late when the date the member paid is after the campaign
      * deadline, however long verification takes. A late payment restarts
-     * probation from that date and lifts a suspension. An on-time payment only
-     * lifts a suspension once nothing else is past the grace period.
+     * probation from that date. A suspension is lifted only once nothing else
+     * is outstanding.
      */
     private function applyPaymentToMembership(
         CampaignObligation $obligation,
@@ -259,62 +256,12 @@ class CampaignContributionService
         $dueAt = $obligation->campaign?->due_at;
 
         if ($dueAt !== null && $paidOn->gt($dueAt->copy()->startOfDay())) {
-            $this->restartProbation($profile, $admin, $paidOn);
-
-            return;
+            app(MembershipProbationService::class)->restart($profile, $admin, $paidOn, 'late_contribution_verified');
         }
 
-        if ($profile->membership_status === MembershipStatusEnum::SUSPENDED) {
-            $this->reinstate($profile, $admin);
-        }
-    }
-
-    private function restartProbation(MemberProfile $profile, User $admin, CarbonInterface $paidOn): void
-    {
-        // Verifying an older payment must never shorten a newer probation.
-        $current = $profile->probation_start_date;
-        $start = $current !== null && $current->gt($paidOn) ? $current->copy() : $paidOn->copy();
-
-        $wasSuspended = $profile->membership_status === MembershipStatusEnum::SUSPENDED;
-
-        // An unpaid annual fee keeps the account suspended.
-        $feeOwed = $wasSuspended && $profile->joiningFeeObligation()->first()?->isPastDue();
-
-        $profile->update([
-            'probation_start_date' => $start,
-            'probation_end_date' => $start->copy()->addDays(MemberProfile::probationDays()),
-            ...$feeOwed ? [] : [
-                'membership_status' => MembershipStatusEnum::APPROVED,
-                'eligibility_status' => EligibilityStatusEnum::PROBATIONARY,
-                'suspended_at' => null,
-                'suspension_reason' => null,
-            ],
-        ]);
-
-        $this->recordEvent($profile, $admin, MembershipEvent::TYPE_PROBATION_RESTARTED, 'late_contribution_verified');
-        $profile->user->notify(new MembershipStatusNotification(MembershipStatusNotification::PROBATION_RESTARTED));
-
-        if ($wasSuspended && ! $feeOwed) {
-            $profile->user->notify(new MembershipStatusNotification(MembershipStatusNotification::REINSTATED));
-        }
-    }
-
-    private function reinstate(MemberProfile $profile, User $admin): void
-    {
+        // Stays suspended while anything else is outstanding.
         app(MembershipReinstatementService::class)
-            ->reinstateIfSettled($profile, $admin, 'on_time_contribution_verified');
-    }
-
-    private function recordEvent(MemberProfile $profile, User $admin, string $type, string $reason): void
-    {
-        MembershipEvent::create([
-            'member_profile_id' => $profile->id,
-            'type' => $type,
-            'actor_id' => $admin->id,
-            'reason' => $reason,
-            'note' => null,
-            'reapply_after' => null,
-        ]);
+            ->reinstateIfSettled($profile, $admin, 'contribution_verified');
     }
 
     public function reject(CampaignObligation $obligation, User $admin, string $reason): bool

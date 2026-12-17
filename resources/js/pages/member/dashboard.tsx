@@ -625,7 +625,9 @@ function StatusBanner({
             body: (
                 <>
                     Membership is suspended while the annual fee is unpaid. It
-                    is restored once an administrator verifies your payment.
+                    is restored once an administrator verifies your payment,
+                    with a new probationary period. A fee still unpaid 30 days
+                    after its due date removes your membership permanently.
                     <div className="mt-3">
                         <ButtonLink
                             href="/member/joining-fee"

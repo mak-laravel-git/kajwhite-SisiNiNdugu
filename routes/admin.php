@@ -156,6 +156,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('joining-fees/{joining_fee}', [JoiningFeeController::class, 'show'])->name('joining-fees.show');
         Route::get('members/{member}', [MemberController::class, 'show'])->name('members.show');
         Route::post('members/{member}/terminate', [MemberController::class, 'terminate'])->name('members.terminate');
+        Route::post('members/{member}/restore', [MemberController::class, 'restore'])->name('members.restore');
         Route::post('contributions/{obligation}/record-payment', [ContributionController::class, 'recordPayment'])->name('contributions.record-payment');
         Route::get('members/{member}/edit', [MemberController::class, 'edit'])->name('members.edit');
         Route::put('members/{member}', [MemberController::class, 'update'])->name('members.update');

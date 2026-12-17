@@ -69,12 +69,12 @@ export default function MembershipSettingsPage() {
                             {
                                 label: 'Annual membership fee',
                                 value: `${formatCurrency(rules.annualFee)} per year`,
-                                note: 'Due by January 31. New members pay at registration, then renew yearly.',
+                                note: 'Due by January 31. New members pay at registration, then renew yearly. Unpaid 30 days after the due date removes the member.',
                             },
                             {
                                 label: 'Probation period',
                                 value: days(rules.probationDays),
-                                note: 'Counted from the first fee payment date.',
+                                note: 'Counted from approval. A late fee or contribution starts it again.',
                             },
                             {
                                 label: 'Reapplication wait',

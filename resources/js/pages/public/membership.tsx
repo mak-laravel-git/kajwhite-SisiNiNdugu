@@ -30,7 +30,7 @@ export default function MembershipPage() {
         'Member of the Tanzanian community',
         'Resident of Washington DC, Maryland, or Virginia only',
         `Pay the $${annualFee} annual membership fee before administrative approval, then renew it every year`,
-        'Complete a 90-day probationary period starting from the first fee payment date',
+        'Complete a 90-day probationary period starting from the approval date',
         'Commitment to making all required campaign contributions',
     ];
 

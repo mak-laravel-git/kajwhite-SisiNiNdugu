@@ -22,12 +22,14 @@ type JoiningFeePageProps = {
         amountDollars: number;
         label: string;
         dueDate: string | null;
+        isOverdue: boolean;
         history: {
             id: string;
             label: string;
             amountCents: number;
             status: string;
             dueDate: string | null;
+            isOverdue: boolean;
             verifiedAt: string | null;
         }[];
         status: string | null;
@@ -102,7 +104,11 @@ export default function JoiningFeePage() {
                         <CardTitle>{joiningFee.label}</CardTitle>
                         {joiningFee.status && (
                             <StatusBadge
-                                status={joiningFee.status}
+                                status={
+                                    joiningFee.isOverdue
+                                        ? 'overdue'
+                                        : joiningFee.status
+                                }
                                 labelMap={joiningFeeStatusLabel}
                             />
                         )}
@@ -126,6 +132,17 @@ export default function JoiningFeePage() {
                                 </div>
                             )}
                         </div>
+                        {joiningFee.isOverdue && (
+                            <Alert>
+                                <Info />
+                                <AlertDescription className="text-destructive">
+                                    This fee is overdue. Paying late starts a
+                                    new probationary period, and a fee still
+                                    unpaid 30 days after the due date removes
+                                    your membership permanently.
+                                </AlertDescription>
+                            </Alert>
+                        )}
                         {joiningFee.rejectionReason && (
                             <Alert>
                                 <Info />
@@ -341,7 +358,11 @@ export default function JoiningFeePage() {
                                         </p>
                                     </div>
                                     <StatusBadge
-                                        status={fee.status}
+                                        status={
+                                            fee.isOverdue
+                                                ? 'overdue'
+                                                : fee.status
+                                        }
                                         labelMap={joiningFeeStatusLabel}
                                     />
                                 </div>

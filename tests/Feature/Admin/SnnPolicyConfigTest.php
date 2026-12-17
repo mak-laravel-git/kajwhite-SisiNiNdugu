@@ -7,7 +7,6 @@ use App\Services\MembershipApprovalService;
 use App\Services\MembershipEligibilityService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
-use Illuminate\Support\Carbon;
 
 beforeEach(function () {
     $this->seed([PermissionSeeder::class, RoleSeeder::class]);
@@ -28,7 +27,7 @@ test('probation end date uses configured probation days', function () {
     $profile->refresh();
 
     expect($profile->probation_end_date->toDateString())
-        ->toBe(Carbon::parse($paidAt)->addDays(30)->toDateString());
+        ->toBe(now()->addDays(30)->toDateString());
 });
 
 test('removal reapplication wait uses configured days', function () {

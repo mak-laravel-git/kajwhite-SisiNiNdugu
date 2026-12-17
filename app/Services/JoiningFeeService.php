@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\JoiningFeeStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\JoiningFeeObligation;
 use App\Models\JoiningFeeSubmission;
@@ -61,6 +62,7 @@ class JoiningFeeService
 
         return [
             'hasObligation' => $obligation !== null,
+            'isOverdue' => $obligation?->isPastDue() ?? false,
             'label' => $obligation?->label() ?? 'Annual Membership Fee',
             'dueDate' => $obligation?->due_date?->toDateString(),
             'history' => $profile === null ? [] : $profile->feeObligations()
@@ -71,6 +73,7 @@ class JoiningFeeService
                     'label' => $fee->label(),
                     'amountCents' => $fee->amount_cents,
                     'status' => $fee->status->value,
+                    'isOverdue' => $fee->isPastDue(),
                     'dueDate' => $fee->due_date?->toDateString(),
                     'verifiedAt' => $fee->verified_at?->toIso8601String(),
                 ])
@@ -228,6 +231,8 @@ class JoiningFeeService
                 route('member.joining-fee'),
             ));
 
+            $this->restartProbationIfLate($locked, $submission, $admin);
+
             app(MembershipReinstatementService::class)
                 ->reinstateIfSettled($locked->memberProfile, $admin, 'annual_fee_verified');
 
@@ -239,6 +244,23 @@ class JoiningFeeService
 
             return true;
         });
+    }
+
+    /**
+     * A fee paid after its due date restarts probation. A first fee has no due
+     * date, so it is never late.
+     */
+    private function restartProbationIfLate(JoiningFeeObligation $fee, JoiningFeeSubmission $submission, User $admin): void
+    {
+        $profile = $fee->memberProfile;
+        $paidOn = $submission->paid_at?->copy()->startOfDay();
+
+        if ($fee->due_date === null || $paidOn === null || ! $paidOn->gt($fee->due_date)
+            || ! in_array($profile->membership_status, [MembershipStatusEnum::APPROVED, MembershipStatusEnum::SUSPENDED], true)) {
+            return;
+        }
+
+        app(MembershipProbationService::class)->restart($profile, $admin, $paidOn, 'late_annual_fee_verified');
     }
 
     /**

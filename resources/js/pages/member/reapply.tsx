@@ -39,7 +39,10 @@ const NAME_LISTS = [
 ] as const;
 
 export default function ReapplyPage() {
-    const { application, snnPolicy } = usePage<{ application: Member }>().props;
+    const { application, snnPolicy, feeAlreadyPaid } = usePage<{
+        application: Member;
+        feeAlreadyPaid: boolean;
+    }>().props;
     const { annualFee } = snnPolicy;
 
     const namesOf = (relationship: string) =>
@@ -272,9 +275,11 @@ export default function ReapplyPage() {
                 <Card>
                     <CardContent className="space-y-3 text-sm">
                         <p className="text-ink/70">
-                            A new ${annualFee} annual membership fee applies,
-                            and a new probationary period starts from the date
-                            you pay it. Your membership number stays the same.
+                            {feeAlreadyPaid
+                                ? 'This year’s membership fee is already paid, so it is not charged again.'
+                                : `A new $${annualFee} annual membership fee applies.`}{' '}
+                            A new probationary period starts when you are
+                            approved. Your membership number stays the same.
                         </p>
                         {(
                             [

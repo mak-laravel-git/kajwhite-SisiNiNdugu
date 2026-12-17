@@ -15,6 +15,8 @@ use Illuminate\Validation\ValidationException;
 
 class MembershipApprovalService
 {
+    public function __construct(private MembershipProbationService $probation) {}
+
     /**
      * The membership number the next approved application will receive.
      */
@@ -25,8 +27,8 @@ class MembershipApprovalService
 
     /**
      * Approve a pending application after joining fee verification: assign the
-     * next sequential membership number and start probation from the fee
-     * payment date. Returns false when the application is no longer pending.
+     * next sequential membership number and start probation from the
+     * approval date. Returns false when the application is no longer pending.
      */
     public function approve(MemberProfile $profile, User $admin, ?string $notes = null): bool
     {
@@ -118,15 +120,14 @@ class MembershipApprovalService
 
             // A reapplying member keeps their number.
             $number = $locked->membership_number ?? ((int) $highest) + 1;
-            $probationStart = $paidAt->copy()->startOfDay();
 
             $locked->update([
                 'membership_status' => MembershipStatusEnum::APPROVED,
                 'eligibility_status' => EligibilityStatusEnum::PROBATIONARY,
                 'membership_number' => $number,
                 'approved_at' => now(),
-                'probation_start_date' => $probationStart,
-                'probation_end_date' => $probationStart->copy()->addDays(MemberProfile::probationDays()),
+                // Probation is counted from the approval date.
+                ...$this->probation->period(now()),
                 'reviewed_by' => $admin->id,
                 'admin_notes' => $notes !== null && $notes !== '' ? $notes : $locked->admin_notes,
                 'rejected_at' => null,

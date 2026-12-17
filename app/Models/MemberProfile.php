@@ -134,9 +134,19 @@ class MemberProfile extends Model
             return $this->eligibility_status;
         }
 
-        return ($hasPastDue ?? $this->hasPastDueContributions()) || $this->joiningFeeObligation?->isPastDue()
+        return ($hasPastDue ?? $this->hasPastDueContributions()) || $this->pastDueFee !== null
             ? EligibilityStatusEnum::NOT_ELIGIBLE
             : EligibilityStatusEnum::ELIGIBLE;
+    }
+
+    /**
+     * Any fee that is owed past its date, not only the newest one.
+     *
+     * @return HasOne<JoiningFeeObligation, $this>
+     */
+    public function pastDueFee(): HasOne
+    {
+        return $this->hasOne(JoiningFeeObligation::class)->pastDue();
     }
 
     /**

@@ -3,11 +3,12 @@
 namespace App\Notifications;
 
 use App\Models\JoiningFeeObligation;
+use App\Services\AnnualFeeService;
 use Illuminate\Notifications\Messages\MailMessage;
 
 class AnnualFeeReminderNotification extends PortalNotification
 {
-    public function __construct(public JoiningFeeObligation $fee)
+    public function __construct(public JoiningFeeObligation $fee, public bool $beforeRemoval = false)
     {
         parent::__construct();
     }
@@ -34,12 +35,18 @@ class AnnualFeeReminderNotification extends PortalNotification
 
     private function subject(): string
     {
-        return __('Your annual membership fee is due');
+        return $this->beforeRemoval
+            ? __('Your membership will be permanently removed')
+            : __('Your annual membership fee is due');
     }
 
     private function owed(): string
     {
-        return __('Your annual membership fee of $:amount is due by :date.', [
+        $message = $this->beforeRemoval
+            ? 'Your annual membership fee of $:amount was due on :date and is still unpaid.'
+            : 'Your annual membership fee of $:amount is due by :date.';
+
+        return __($message, [
             'amount' => number_format($this->fee->amount_cents / 100, 2),
             'date' => $this->fee->due_date?->toFormattedDateString() ?? '-',
         ]);
@@ -47,6 +54,14 @@ class AnnualFeeReminderNotification extends PortalNotification
 
     private function consequence(): string
     {
-        return __('A membership with an unpaid annual fee is suspended after that date.');
+        if ($this->beforeRemoval) {
+            return __('Your membership is permanently removed on :date unless the fee is paid.', [
+                'date' => $this->fee->due_date?->copy()->addDays(AnnualFeeService::REMOVAL_AFTER_DAYS)->toFormattedDateString() ?? '-',
+            ]);
+        }
+
+        return __('A membership with an unpaid annual fee is suspended after that date, and permanently removed :days days later.', [
+            'days' => AnnualFeeService::REMOVAL_AFTER_DAYS,
+        ]);
     }
 }

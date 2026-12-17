@@ -52,6 +52,7 @@ class MembershipStatusService
             'joiningFee' => $profile->joiningFeeObligation === null ? null : [
                 'status' => $profile->joiningFeeObligation->status->value,
                 'dueDate' => $profile->joiningFeeObligation->due_date?->toDateString(),
+                'isOverdue' => $profile->joiningFeeObligation->isPastDue(),
                 'amountCents' => $profile->joiningFeeObligation->amount_cents,
             ],
         ];
@@ -162,7 +163,7 @@ class MembershipStatusService
                 EligibilityStatusEnum::PROBATIONARY => [
                     'isEligible' => false,
                     'label' => 'Probationary',
-                    'message' => 'Complete the 90-day probation (from your first fee payment date) and all required contributions to become eligible.',
+                    'message' => 'Complete the 90-day probation (from your approval date) and all required contributions to become eligible.',
                 ],
                 EligibilityStatusEnum::NOT_ELIGIBLE => [
                     'isEligible' => false,

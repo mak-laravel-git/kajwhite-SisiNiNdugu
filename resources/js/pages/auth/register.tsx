@@ -80,8 +80,8 @@ const policyPoints = (annualFee: number) => [
         and renewed every year
     </>,
     <>
-        <strong>90-day probationary period</strong> starts from the first fee
-        payment date
+        <strong>90-day probationary period</strong> starts from the approval
+        date, and starts again after any late payment
     </>,
     <>
         <strong>Mandatory campaign contributions</strong> when losses occur

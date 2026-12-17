@@ -19,6 +19,7 @@ type JoiningFeeProp = {
     status: string;
     label: string;
     dueDate: string | null;
+    isOverdue: boolean;
     amountCents: number;
     rejectionReason: string | null;
     verifiedAt: string | null;
@@ -105,7 +106,11 @@ export default function JoiningFeeDetailPage() {
                     <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle>Payment Details</CardTitle>
                         <StatusBadge
-                            status={joiningFee.status}
+                            status={
+                                joiningFee.isOverdue
+                                    ? 'overdue'
+                                    : joiningFee.status
+                            }
                             labelMap={joiningFeeStatusLabel}
                         />
                     </CardHeader>

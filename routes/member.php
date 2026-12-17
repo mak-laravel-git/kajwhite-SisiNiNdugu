@@ -41,12 +41,15 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::get('claims/{claim}', [ClaimController::class, 'show'])->name('claims.show');
         Route::post('claims/{claim}/information', [ClaimController::class, 'information'])->name('claims.information');
         Route::get('claims/{claim}/documents/{document}', [ClaimController::class, 'document'])->name('claims.documents.show');
+        Route::put('claims/{claim}/payment-details', [ClaimController::class, 'updatePaymentDetail'])->name('claims.payment-details.update');
+        Route::get('claims/{claim}/payment-details/qr', [ClaimController::class, 'paymentDetailQr'])->name('claims.payment-details.qr');
         Route::get('change-requests', [ChangeRequestController::class, 'index'])->name('change-requests.index');
         Route::get('change-requests/create', [ChangeRequestController::class, 'create'])->name('change-requests.create');
         Route::post('change-requests', [ChangeRequestController::class, 'store'])->name('change-requests.store');
         Route::get('contributions', [ContributionController::class, 'index'])->name('contributions');
         Route::get('contributions/{obligation}', [ContributionController::class, 'show'])->name('contributions.show');
         Route::post('contributions/{obligation}', [ContributionController::class, 'submit'])->name('contributions.submit');
+        Route::get('contributions/{obligation}/zelle-qr', [ContributionController::class, 'zelleQr'])->name('contributions.zelle-qr');
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::get('distributions', [FundDistributionController::class, 'index'])->name('distributions.index');
         Route::get('family', [FamilyController::class, 'index'])->name('family');

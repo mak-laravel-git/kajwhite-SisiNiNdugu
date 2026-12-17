@@ -6,11 +6,13 @@ use App\Enums\ClaimRelationshipEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Member\AnswerClaimInformationRequest;
 use App\Http\Requests\Member\StoreClaimRequest;
+use App\Http\Requests\Member\UpdateClaimPaymentDetailRequest;
 use App\Http\Resources\ClaimResource;
 use App\Models\Claim;
 use App\Models\ClaimDocument;
 use App\Models\MemberProfile;
 use App\Services\ClaimDirectoryService;
+use App\Services\ClaimPaymentDetailService;
 use App\Services\ClaimSubmissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +26,7 @@ class ClaimController extends Controller
     public function __construct(
         private ClaimDirectoryService $directory,
         private ClaimSubmissionService $submissions,
+        private ClaimPaymentDetailService $paymentDetails,
     ) {}
 
     public function index(Request $request): Response
@@ -75,12 +78,36 @@ class ClaimController extends Controller
     {
         $this->owned($request, $claim);
 
-        $claim->load(['memberProfile.user', 'documents', 'events.actor']);
+        $claim->load(['memberProfile.user', 'documents', 'events.actor', 'paymentDetail']);
 
         return Inertia::render('member/claims/show', [
             'claim' => ClaimResource::make($claim)->asMember()->resolve(),
             'canAddInformation' => $claim->status->acceptsInformation(),
+            'paymentDetail' => $claim->paymentDetail === null
+                ? null
+                : $this->paymentDetails->present($claim->paymentDetail, route('member.claims.payment-details.qr', $claim, false)),
+            'canEditPaymentDetail' => $this->paymentDetails->canMemberEdit($claim),
         ]);
+    }
+
+    public function updatePaymentDetail(UpdateClaimPaymentDetailRequest $request, Claim $claim): RedirectResponse
+    {
+        $this->owned($request, $claim);
+
+        $saved = $this->paymentDetails->updateByMember($claim, $request->safe()->except('zelleQr'), $request->file('zelleQr'));
+
+        Inertia::flash('toast', $saved
+            ? ['type' => 'success', 'message' => 'Zelle details saved. SNN will verify them.']
+            : ['type' => 'error', 'message' => 'These details can no longer be changed here. Contact SNN admin.']);
+
+        return back();
+    }
+
+    public function paymentDetailQr(Request $request, Claim $claim): StreamedResponse
+    {
+        $this->owned($request, $claim);
+
+        return $this->paymentDetails->qrResponse($claim->paymentDetail);
     }
 
     public function information(AnswerClaimInformationRequest $request, Claim $claim): RedirectResponse

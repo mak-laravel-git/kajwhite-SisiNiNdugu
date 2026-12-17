@@ -11,6 +11,7 @@ import { Input, Select, Textarea } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
 
 type ClaimPrefill = {
+    zelleStatus: 'missing' | 'unverified' | 'verified';
     id: string;
     reference: string;
     deceasedName: string;
@@ -236,6 +237,14 @@ export default function CreateCampaignPage() {
                             }
                             error={form.errors.authorizedDestination}
                         />
+                        {form.data.collectionMethod === 'direct_family' &&
+                            claim.zelleStatus !== 'verified' && (
+                                <p className="rounded-md bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                                    Members will not see where to pay until the
+                                    family&apos;s Zelle details are added and
+                                    verified on the claim page.
+                                </p>
+                            )}
                         {form.errors.claim && (
                             <p className="text-sm text-destructive">
                                 {form.errors.claim}

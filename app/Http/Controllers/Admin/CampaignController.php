@@ -59,6 +59,7 @@ class CampaignController extends Controller
                 'memberName' => $claim->memberProfile->user->name,
                 'nextOfKinName' => $claim->next_of_kin_name,
                 'nextOfKinContact' => $claim->next_of_kin_phone,
+                'zelleStatus' => $this->zelleStatus($claim),
             ],
             'defaults' => [
                 'amountPerMemberCents' => Campaign::DEFAULT_AMOUNT_CENTS,
@@ -100,6 +101,8 @@ class CampaignController extends Controller
 
         return Inertia::render('admin/campaigns/show', [
             'campaign' => CampaignResource::make($campaign)->forAdmin()->resolve(),
+            // Status only: the details themselves stay on the claim page.
+            'zelleStatus' => $campaign->claim === null ? 'missing' : $this->zelleStatus($campaign->claim),
             'obligations' => $campaign->obligations->map(fn ($obligation): array => [
                 'id' => (string) $obligation->id,
                 'memberName' => $obligation->memberProfile?->user?->name ?? 'Member',
@@ -170,5 +173,19 @@ class CampaignController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Campaign closed.']);
 
         return redirect()->route('admin.campaigns.show', $campaign);
+    }
+
+    /**
+     * @return 'missing'|'unverified'|'verified'
+     */
+    private function zelleStatus(Claim $claim): string
+    {
+        $detail = $claim->paymentDetail;
+
+        return match (true) {
+            $detail === null => 'missing',
+            $detail->isVerified() => 'verified',
+            default => 'unverified',
+        };
     }
 }

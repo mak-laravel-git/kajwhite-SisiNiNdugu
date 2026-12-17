@@ -32,7 +32,7 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
 
         Telescope::avatar(function (?string $id, ?string $email) {
             return ! is_null($id)
-                ? '/avatars/' . User::find($id)->avatar_path
+                ? '/avatars/'.User::find($id)->avatar_path
                 : '/generic-avatar.jpg';
         });
     }
@@ -42,6 +42,11 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     protected function hideSensitiveRequestDetails(): void
     {
+        // Families' Zelle details are never recorded, in any environment.
+        Telescope::hideRequestParameters([
+            'zelleHolderName', 'zelleContact', 'zelleBankName', 'zelleRelationship', 'zelleNote',
+        ]);
+
         if ($this->app->environment('local')) {
             return;
         }

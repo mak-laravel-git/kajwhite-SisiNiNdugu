@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Member;
 
 use App\Concerns\ClaimDocumentRules;
+use App\Concerns\ClaimPaymentDetailRules;
 use App\Enums\ClaimRelationshipEnum;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -10,6 +11,7 @@ use Illuminate\Validation\Rule;
 class StoreClaimRequest extends FormRequest
 {
     use ClaimDocumentRules;
+    use ClaimPaymentDetailRules;
 
     public function authorize(): bool
     {
@@ -29,6 +31,7 @@ class StoreClaimRequest extends FormRequest
             'nextOfKinName' => ['required', 'string', 'max:255'],
             'nextOfKinContact' => ['required', 'string', 'max:30'],
             ...$this->documentRules(required: true),
+            ...$this->paymentDetailRules(['required'], ['required']),
         ];
     }
 
@@ -41,6 +44,7 @@ class StoreClaimRequest extends FormRequest
             'dateOfDeath.before_or_equal' => 'The date of death cannot be in the future.',
             'relationship.enum' => 'Choose a covered relationship: spouse, child, brother, sister, mother or father.',
             ...$this->documentMessages(),
+            ...$this->paymentDetailMessages(),
         ];
     }
 
@@ -54,7 +58,7 @@ class StoreClaimRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        foreach (['deceasedName', 'description', 'nextOfKinName', 'nextOfKinContact'] as $field) {
+        foreach (['deceasedName', 'description', 'nextOfKinName', 'nextOfKinContact', 'zelleHolderName', 'zelleContact', 'zelleBankName', 'zelleRelationship', 'zelleNote'] as $field) {
             if (is_string($this->input($field))) {
                 $this->merge([$field => trim($this->input($field))]);
             }

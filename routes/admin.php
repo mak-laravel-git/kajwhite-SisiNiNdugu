@@ -61,6 +61,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('claims/{claim}/reject', [ClaimController::class, 'reject'])->name('claims.reject');
         Route::post('claims/{claim}/request-info', [ClaimController::class, 'requestInfo'])->name('claims.request-info');
         Route::get('claims/{claim}/documents/{document}', [ClaimController::class, 'document'])->name('claims.documents.show');
+        Route::put('claims/{claim}/payment-details', [ClaimController::class, 'updatePaymentDetail'])->name('claims.payment-details.update');
+        Route::post('claims/{claim}/payment-details/verify', [ClaimController::class, 'verifyPaymentDetail'])->name('claims.payment-details.verify');
+        Route::get('claims/{claim}/payment-details/qr', [ClaimController::class, 'paymentDetailQr'])->name('claims.payment-details.qr');
         Route::get('contact-messages', [ContactMessageController::class, 'index'])->name('contact-messages.index');
         Route::get('contributions', [ContributionController::class, 'index'])->name('contributions.index');
         Route::get('dashboard', DashboardController::class)->name('dashboard');

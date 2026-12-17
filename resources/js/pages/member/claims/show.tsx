@@ -4,14 +4,21 @@ import React from 'react';
 import {
     document as documentRoute,
     information,
+    updatePaymentDetail,
 } from '@/actions/App/Http/Controllers/Member/ClaimController';
 import { ClaimDocuments } from '@/components/claims/claim-documents';
 import {
     ClaimEvidenceField,
-    emptyClaimEvidenceFiles,
-    type ClaimEvidenceFiles,
+    emptyClaimEvidenceFiles
+    
 } from '@/components/claims/claim-evidence-field';
+import type {ClaimEvidenceFiles} from '@/components/claims/claim-evidence-field';
 import { ClaimTimeline } from '@/components/claims/claim-timeline';
+import {
+    ZelleDetailsCard
+    
+} from '@/components/claims/zelle-details-card';
+import type {ZelleDetails} from '@/components/claims/zelle-details-card';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button } from '@/components/snn/button';
 import {
@@ -26,7 +33,12 @@ import type { Claim } from '@/lib/types';
 import { submitMultipart } from '@/lib/uploads';
 import { formatDate, claimStatusLabel } from '@/lib/utils';
 
-type Props = { claim: Claim; canAddInformation: boolean };
+type Props = {
+    claim: Claim;
+    canAddInformation: boolean;
+    paymentDetail: ZelleDetails | null;
+    canEditPaymentDetail: boolean;
+};
 
 function Row({
     label,
@@ -44,7 +56,8 @@ function Row({
 }
 
 export default function ClaimDetailPage() {
-    const { claim, canAddInformation } = usePage<Props>().props;
+    const { claim, canAddInformation, paymentDetail, canEditPaymentDetail } =
+        usePage<Props>().props;
     const form = useForm<{ note: string; documents: ClaimEvidenceFiles }>({
         note: '',
         documents: emptyClaimEvidenceFiles(),
@@ -172,6 +185,12 @@ export default function ClaimDetailPage() {
                             <Row label="Contact">{claim.nextOfKinContact}</Row>
                         </CardContent>
                     </Card>
+
+                    <ZelleDetailsCard
+                        details={paymentDetail}
+                        updateUrl={updatePaymentDetail.url(Number(claim.id))}
+                        canEdit={canEditPaymentDetail}
+                    />
 
                     <Card>
                         <CardHeader>

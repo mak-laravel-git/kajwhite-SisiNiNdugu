@@ -25,6 +25,8 @@ use Throwable;
 
 class ClaimSubmissionService
 {
+    public function __construct(private ClaimPaymentDetailService $paymentDetails = new ClaimPaymentDetailService) {}
+
     /**
      * Why this member cannot file a claim, or null when they can. Bereavement
      * support starts once the probationary period is over (status "eligible").
@@ -175,6 +177,11 @@ class ClaimSubmissionService
                     ClaimDocumentSourceEnum::Initial,
                 );
                 $claim->events()->create(['actor_id' => $actor->id, 'event' => $event]);
+
+                // Last step: nothing after it can roll back and orphan the QR file.
+                if (filled($data['zelleContact'] ?? null)) {
+                    $this->paymentDetails->save($claim, $data, $data['zelleQr'] ?? null);
+                }
 
                 return $claim;
             });

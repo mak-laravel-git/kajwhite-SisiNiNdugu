@@ -40,6 +40,7 @@ type Obligation = {
 type Props = {
     campaign: Campaign;
     obligations: Obligation[];
+    zelleStatus: 'missing' | 'unverified' | 'verified';
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -55,7 +56,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export default function AdminCampaignShowPage() {
-    const { campaign, obligations } = usePage<Props>().props;
+    const { campaign, obligations, zelleStatus } = usePage<Props>().props;
 
     return (
         <AdminPage
@@ -115,6 +116,17 @@ export default function AdminCampaignShowPage() {
                 </div>
             }
         >
+            {campaign.collectionMethod === 'direct_family' &&
+                zelleStatus !== 'verified' && (
+                    <p
+                        className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+                        role="alert"
+                    >
+                        {zelleStatus === 'missing'
+                            ? 'The claim has no family Zelle details, so members cannot see where to pay. Add them on the claim page.'
+                            : "The family's Zelle details are not verified, so members cannot see where to pay. Verify them on the claim page."}
+                    </p>
+                )}
             <div className="grid gap-6 lg:grid-cols-3">
                 <Card className="lg:col-span-2">
                     <CardHeader className="flex flex-row items-center justify-between">

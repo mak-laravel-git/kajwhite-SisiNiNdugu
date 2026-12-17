@@ -6,11 +6,13 @@ use App\Enums\ClaimRelationshipEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReviewClaimRequest;
 use App\Http\Requests\Admin\StoreClaimRequest;
+use App\Http\Requests\Member\UpdateClaimPaymentDetailRequest;
 use App\Http\Resources\ClaimResource;
 use App\Models\Claim;
 use App\Models\ClaimDocument;
 use App\Models\MemberProfile;
 use App\Services\ClaimDirectoryService;
+use App\Services\ClaimPaymentDetailService;
 use App\Services\ClaimReviewService;
 use App\Services\ClaimSubmissionService;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +28,7 @@ class ClaimController extends Controller
         private ClaimDirectoryService $directory,
         private ClaimSubmissionService $submissions,
         private ClaimReviewService $reviews,
+        private ClaimPaymentDetailService $paymentDetails,
     ) {}
 
     public function index(Request $request): Response
@@ -79,14 +82,42 @@ class ClaimController extends Controller
 
     public function show(Claim $claim): Response
     {
-        $claim->load(['memberProfile.user', 'documents', 'events.actor']);
+        $claim->load(['memberProfile.user', 'documents', 'events.actor', 'paymentDetail']);
 
         return Inertia::render('admin/claims/show', [
             'claim' => [
                 ...ClaimResource::make($claim)->resolve(),
                 ...$this->directory->reviewFlags($claim),
             ],
+            'paymentDetail' => $claim->paymentDetail === null
+                ? null
+                : $this->paymentDetails->present($claim->paymentDetail, route('admin.claims.payment-details.qr', $claim, false)),
         ]);
+    }
+
+    public function updatePaymentDetail(UpdateClaimPaymentDetailRequest $request, Claim $claim): RedirectResponse
+    {
+        $this->paymentDetails->updateByAdmin($claim, $request->user(), $request->safe()->except('zelleQr'), $request->file('zelleQr'));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Zelle details saved. Verify them so payers can see them.']);
+
+        return back();
+    }
+
+    public function verifyPaymentDetail(Request $request, Claim $claim): RedirectResponse
+    {
+        $data = $request->validate(['fingerprint' => ['required', 'string']]);
+
+        Inertia::flash('toast', $this->paymentDetails->verify($claim, $request->user(), $data['fingerprint'])
+            ? ['type' => 'success', 'message' => 'Zelle details verified.']
+            : ['type' => 'error', 'message' => 'The details changed or are already verified. Check them again.']);
+
+        return back();
+    }
+
+    public function paymentDetailQr(Claim $claim): StreamedResponse
+    {
+        return $this->paymentDetails->qrResponse($claim->paymentDetail);
     }
 
     public function approve(ReviewClaimRequest $request, Claim $claim): RedirectResponse

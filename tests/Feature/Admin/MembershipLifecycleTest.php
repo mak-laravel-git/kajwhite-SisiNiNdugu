@@ -87,11 +87,15 @@ test('a removed member cannot reapply early, with money unsettled, or once termi
     lifecycleObligation($owing, -100, CampaignObligationStatusEnum::Submitted);
     $terminated = lifecycleMember('eligible', ['membership_status' => MembershipStatusEnum::TERMINATED]);
 
-    foreach ([$early, $owing, $terminated, lifecycleMember()] as $profile) {
+    foreach ([$early, $owing, lifecycleMember()] as $profile) {
         $this->actingAs($profile->user)->get(route('member.reapply'))->assertRedirect(route('member.membership'));
         $this->actingAs($profile->user)->post(route('member.reapply.store'), reapplyPayload())
             ->assertSessionHasErrors('reapply');
     }
+
+    // A terminated member is signed out before reaching any member page.
+    $this->actingAs($terminated->user)->get(route('member.reapply'))->assertRedirect(route('login'));
+    $this->assertGuest();
 });
 
 test('reapplying keeps the account, number and history and charges a new fee', function () {
@@ -214,7 +218,8 @@ test('an admin can terminate a member, who then cannot reapply', function () {
     expect($profile->fresh()->membership_status)->toBe(MembershipStatusEnum::TERMINATED);
     Notification::assertSentTo($profile->user, MembershipStatusNotification::class);
 
-    $this->actingAs($profile->user->fresh())->get(route('member.reapply'))->assertRedirect(route('member.membership'));
+    $this->actingAs($profile->user->fresh())->get(route('member.reapply'))->assertRedirect(route('login'));
+    $this->assertGuest();
 });
 
 test('an eligible member with money past its deadline shows as not eligible', function () {

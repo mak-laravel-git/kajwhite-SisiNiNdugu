@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\CampaignCollectionMethodEnum;
 use App\Enums\CampaignObligationStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
@@ -34,7 +35,7 @@ class CampaignContributionService
      *     status: string,
      *     dueAt: string|null,
      *     rejectionReason: string|null,
-     *     payment: array{destination: string|null, recipientName: string|null, handle: string|null, instructions: string|null, pending: bool},
+     *     payment: array{destination: string|null, recipientName: string|null, handle: string|null, instructions: string|null, pending: bool, bankName: string|null, note: string|null, qrUrl: string|null},
      *     submission: array{paidAt: string|null, reference: string|null, originalName: string|null, submittedAt: string|null}|null,
      *     canSubmit: bool,
      *     receiptId: string|null
@@ -54,7 +55,7 @@ class CampaignContributionService
             'status' => $obligation->status->value,
             'dueAt' => $obligation->campaign?->due_at?->toIso8601String(),
             'rejectionReason' => $obligation->rejection_reason,
-            'payment' => $this->paymentInstructions($obligation->campaign),
+            'payment' => $this->paymentInstructions($obligation->campaign, $obligation),
             'submission' => $submission === null ? null : [
                 'paidAt' => $submission->paid_at?->toDateString(),
                 'reference' => $submission->reference,
@@ -318,38 +319,80 @@ class CampaignContributionService
     }
 
     /**
-     * @return array{destination: string|null, recipientName: string|null, handle: string|null, instructions: string|null, pending: bool}
+     * Where to send money. A direct-to-family campaign never shows SNN's own
+     * Zelle account, and only shows the family's to a member who still owes it.
+     *
+     * @return array{destination: string|null, recipientName: string|null, handle: string|null, instructions: string|null, pending: bool, bankName: string|null, note: string|null, qrUrl: string|null}
      */
-    public function paymentInstructions(?Campaign $campaign): array
+    public function paymentInstructions(?Campaign $campaign, ?CampaignObligation $obligation = null): array
     {
         $destination = filled($campaign?->authorized_destination)
             ? trim((string) $campaign->authorized_destination)
             : null;
 
+        if ($campaign?->collection_method === CampaignCollectionMethodEnum::DirectFamily) {
+            return $this->familyInstructions($destination, $obligation);
+        }
+
         ['recipientName' => $name, 'handle' => $handle, 'instructions' => $instructions] = app(SettingsService::class)->zelle();
 
+        $payment = [
+            'destination' => $destination,
+            'recipientName' => is_string($name) && $name !== '' ? $name : null,
+            'handle' => is_string($handle) && $handle !== '' ? $handle : null,
+            'instructions' => $destination,
+            'pending' => false,
+            'bankName' => null,
+            'note' => null,
+            'qrUrl' => null,
+        ];
+
         if ($destination !== null) {
-            return [
-                'destination' => $destination,
-                'recipientName' => is_string($name) && $name !== '' ? $name : null,
-                'handle' => is_string($handle) && $handle !== '' ? $handle : null,
-                'instructions' => $destination,
-                'pending' => false,
-            ];
+            return $payment;
         }
 
         $pending = blank($name) && blank($handle);
 
         return [
-            'destination' => null,
-            'recipientName' => is_string($name) && $name !== '' ? $name : null,
-            'handle' => is_string($handle) && $handle !== '' ? $handle : null,
+            ...$payment,
             'instructions' => is_string($instructions) && $instructions !== ''
                 ? $instructions
                 : ($pending
                     ? 'Authorized Zelle payment instructions are not published yet. Contact SNN admin for payment details, then submit your confirmation here.'
                     : null),
             'pending' => $pending,
+        ];
+    }
+
+    /**
+     * @return array{destination: string|null, recipientName: string|null, handle: string|null, instructions: string|null, pending: bool, bankName: string|null, note: string|null, qrUrl: string|null}
+     */
+    private function familyInstructions(?string $destination, ?CampaignObligation $obligation): array
+    {
+        $detail = $obligation === null ? null : app(ClaimPaymentDetailService::class)->forPayer($obligation);
+
+        if ($obligation === null || $detail === null) {
+            return [
+                'destination' => null,
+                'recipientName' => null,
+                'handle' => null,
+                'instructions' => "The family's payment details are not available here. Contact SNN admin if you still need to pay.",
+                'pending' => true,
+                'bankName' => null,
+                'note' => null,
+                'qrUrl' => null,
+            ];
+        }
+
+        return [
+            'destination' => $destination,
+            'recipientName' => $detail->account_holder_name,
+            'handle' => $detail->zelle_contact,
+            'instructions' => null,
+            'pending' => false,
+            'bankName' => $detail->bank_name,
+            'note' => $detail->note,
+            'qrUrl' => $detail->qr_path === null ? null : route('member.contributions.zelle-qr', $obligation, false),
         ];
     }
 }

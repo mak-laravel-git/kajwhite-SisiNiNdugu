@@ -45,6 +45,10 @@ function claimPayload(array $overrides = []): array
         'nextOfKinName' => 'Neema Juma',
         'nextOfKinContact' => '+255700111222',
         'documents' => claimEvidenceDocuments(),
+        'zelleHolderName' => 'Neema Juma',
+        'zelleContact' => 'neema@example.com',
+        'zelleBankName' => 'Chase',
+        'zelleRelationship' => 'Sister',
     ], $overrides);
 }
 

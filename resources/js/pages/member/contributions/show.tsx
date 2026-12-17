@@ -45,6 +45,7 @@ type ContributionProp = {
     } | null;
     canSubmit: boolean;
     receiptId: string | null;
+    reviewedBy: string | null;
 };
 
 type Props = {
@@ -120,6 +121,11 @@ export default function MemberContributionShowPage() {
                                     {formatDate(contribution.dueAt)}
                                 </p>
                             </div>
+                        )}
+                        {contribution.reviewedBy && (
+                            <p className="font-medium">
+                                {contribution.reviewedBy}
+                            </p>
                         )}
                         {contribution.rejectionReason && (
                             <Alert>

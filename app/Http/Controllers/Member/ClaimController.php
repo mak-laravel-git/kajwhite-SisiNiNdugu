@@ -14,6 +14,7 @@ use App\Models\MemberProfile;
 use App\Services\ClaimDirectoryService;
 use App\Services\ClaimPaymentDetailService;
 use App\Services\ClaimSubmissionService;
+use App\Services\FamilyPaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -87,6 +88,7 @@ class ClaimController extends Controller
                 ? null
                 : $this->paymentDetails->present($claim->paymentDetail, route('member.claims.payment-details.qr', $claim, false)),
             'canEditPaymentDetail' => $this->paymentDetails->canMemberEdit($claim),
+            'familyPayments' => app(FamilyPaymentService::class)->listFor($claim),
         ]);
     }
 

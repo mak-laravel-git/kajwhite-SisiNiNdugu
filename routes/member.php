@@ -7,6 +7,7 @@ use App\Http\Controllers\Member\ClaimController;
 use App\Http\Controllers\Member\ContributionController;
 use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\FamilyController;
+use App\Http\Controllers\Member\FamilyPaymentController;
 use App\Http\Controllers\Member\FundDistributionController;
 use App\Http\Controllers\Member\JoiningFeeController;
 use App\Http\Controllers\Member\MembershipController;
@@ -43,6 +44,10 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::get('claims/{claim}/documents/{document}', [ClaimController::class, 'document'])->name('claims.documents.show');
         Route::put('claims/{claim}/payment-details', [ClaimController::class, 'updatePaymentDetail'])->name('claims.payment-details.update');
         Route::get('claims/{claim}/payment-details/qr', [ClaimController::class, 'paymentDetailQr'])->name('claims.payment-details.qr');
+        Route::get('claims/{claim}/payments/{obligation}', [FamilyPaymentController::class, 'show'])->name('claims.payments.show');
+        Route::post('claims/{claim}/payments/{obligation}/verify', [FamilyPaymentController::class, 'verify'])->name('claims.payments.verify');
+        Route::post('claims/{claim}/payments/{obligation}/reject', [FamilyPaymentController::class, 'reject'])->name('claims.payments.reject');
+        Route::get('claims/{claim}/payments/{obligation}/proof/{submission}', [FamilyPaymentController::class, 'proof'])->name('claims.payments.proof');
         Route::get('change-requests', [ChangeRequestController::class, 'index'])->name('change-requests.index');
         Route::get('change-requests/create', [ChangeRequestController::class, 'create'])->name('change-requests.create');
         Route::post('change-requests', [ChangeRequestController::class, 'store'])->name('change-requests.store');

@@ -1,6 +1,8 @@
 import { router, usePage } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
 import { useState } from 'react';
+import { ReviewHistory } from '@/components/payments/review-history';
+import type { Review } from '@/components/payments/review-history';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
@@ -40,6 +42,7 @@ type ContributionProp = {
         originalName: string | null;
         submittedAt: string | null;
     } | null;
+    reviews: Review[];
     receiptId: string | null;
 };
 
@@ -209,6 +212,7 @@ export default function PaymentVerificationDetailPage() {
                                 {contribution.rejectionReason}
                             </p>
                         )}
+                        <ReviewHistory reviews={contribution.reviews} />
                         {contribution.receiptId && (
                             <div className="pt-2">
                                 <ButtonLink

@@ -53,7 +53,8 @@ class CampaignContributionResource extends JsonResource
      *     submission: array{id: string, paidAt: string|null, reference: string|null, originalName: string|null, submittedAt: string|null}|null,
      *     note: string|null,
      *     receiptId: string|null,
-     *     canRecordPayment: bool
+     *     canRecordPayment: bool,
+     *     reviews: list<array{action: string, role: string, name: string, at: string|null, reason: string|null}>
      * }
      */
     public function detail(): array
@@ -89,6 +90,7 @@ class CampaignContributionResource extends JsonResource
                 ? (string) $obligation->receipt->id
                 : null,
             'canRecordPayment' => in_array($obligation->status, CampaignObligation::owedStatuses(), true),
+            'reviews' => $obligation->reviewHistory(),
         ];
     }
 

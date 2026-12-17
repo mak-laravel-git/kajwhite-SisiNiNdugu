@@ -1,6 +1,8 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { recordPayment } from '@/actions/App/Http/Controllers/Admin/ContributionController';
+import { ReviewHistory } from '@/components/payments/review-history';
+import type { Review } from '@/components/payments/review-history';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
@@ -39,6 +41,7 @@ type ContributionProp = {
         submittedAt: string | null;
     } | null;
     note: string | null;
+    reviews: Review[];
     receiptId: string | null;
     canRecordPayment: boolean;
 };
@@ -221,6 +224,7 @@ export default function ContributionDetailPage() {
                             {contribution.rejectionReason}
                         </p>
                     )}
+                    <ReviewHistory reviews={contribution.reviews} />
                     {contribution.receiptId && (
                         <ButtonLink
                             href={`/admin/receipts/${contribution.receiptId}`}

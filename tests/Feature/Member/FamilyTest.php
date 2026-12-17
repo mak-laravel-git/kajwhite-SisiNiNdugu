@@ -31,7 +31,7 @@ test('a member sees only their own family on the page as view-only', function ()
             ->where('canEditMembershipInfo', false));
 });
 
-test('a pending applicant cannot add, edit, or remove family members', function () {
+test('a pending applicant cannot add or edit family members, and nobody can delete them', function () {
     $row = FamilyMember::factory()->create([
         'member_profile_id' => $this->profile->id,
         'name' => 'Neema Mwanga',
@@ -47,8 +47,8 @@ test('a pending applicant cannot add, edit, or remove family members', function 
         ->assertForbidden();
 
     $this->actingAs($this->member)
-        ->delete(route('member.family.destroy', $row))
-        ->assertForbidden();
+        ->delete("/member/family/{$row->id}")
+        ->assertMethodNotAllowed();
 
     expect($this->profile->familyMembers()->count())->toBe(1)
         ->and($row->refresh()->name)->toBe('Neema Mwanga')
@@ -74,21 +74,17 @@ test('an approved member cannot mutate family information', function () {
         ->assertForbidden();
 
     $this->actingAs($profile->user)
-        ->delete(route('member.family.destroy', $row))
-        ->assertForbidden();
+        ->delete("/member/family/{$row->id}")
+        ->assertMethodNotAllowed();
 
     expect($profile->familyMembers()->count())->toBe(1);
 });
 
-test('a member cannot edit or remove another member\'s family', function () {
+test('a member cannot edit another member\'s family', function () {
     $other = FamilyMember::factory()->create(['name' => 'Keep Me', 'relationship' => 'child']);
 
     $this->actingAs($this->member)
         ->patch(route('member.family.update', $other), ['name' => 'Hacked', 'relationship' => 'child'])
-        ->assertForbidden();
-
-    $this->actingAs($this->member)
-        ->delete(route('member.family.destroy', $other))
         ->assertForbidden();
 
     expect($other->refresh()->name)->toBe('Keep Me');
@@ -100,7 +96,6 @@ test('admins and guests cannot use the family endpoints', function () {
     $admin->assignRole(RoleEnum::ADMIN->value);
 
     $this->actingAs($admin)->post(route('member.family.store'), ['name' => 'X', 'relationship' => 'child'])->assertForbidden();
-    $this->actingAs($admin)->delete(route('member.family.destroy', $row))->assertForbidden();
 
     auth()->logout();
 

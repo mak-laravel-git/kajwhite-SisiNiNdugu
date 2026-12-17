@@ -98,7 +98,7 @@ test('the directory flags relationship and eligibility mismatches', function () 
     ]);
 
     expect((new ClaimDirectoryService)->reviewFlags($claim->refresh()->load('memberProfile.user')))
-        ->toBe(['familyRecordMatch' => false, 'memberEligible' => false, 'nextOfKinMatch' => false]);
+        ->toBe(['familyRecordMatch' => false, 'memberEligible' => false, 'nextOfKinMatch' => false, 'familyChanges' => []]);
 });
 
 test('a self claim matches the member\'s own name', function () {

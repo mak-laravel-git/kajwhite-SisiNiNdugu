@@ -26,25 +26,16 @@ class FamilyController extends Controller
 
     public function store(StoreFamilyMemberRequest $request): RedirectResponse
     {
-        $this->family->add($this->profile($request), $request->relationship(), $request->validated('name'));
+        $this->family->add($this->profile($request), $request->relationship(), $request->validated('name'), ['changed_by' => $request->user()->id]);
 
         return $this->saved('Family member added.');
     }
 
     public function update(UpdateFamilyMemberRequest $request, FamilyMember $familyMember): RedirectResponse
     {
-        $this->family->update($this->owned($request, $familyMember), $request->relationship(), $request->validated('name'));
+        $this->family->update($this->owned($request, $familyMember), $request->relationship(), $request->validated('name'), ['changed_by' => $request->user()->id]);
 
         return $this->saved('Family member updated.');
-    }
-
-    public function destroy(Request $request, FamilyMember $familyMember): RedirectResponse
-    {
-        abort_unless($request->user()?->canEditMembershipInfo() ?? false, 403);
-
-        $this->family->remove($this->owned($request, $familyMember));
-
-        return $this->saved('Family member removed.');
     }
 
     private function profile(Request $request): MemberProfile

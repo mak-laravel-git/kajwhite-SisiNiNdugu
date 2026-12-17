@@ -64,7 +64,7 @@ function portalRouteNames(string $portal): array
     preg_match_all("/->name\\('([^']+)'\\)/", file_get_contents(dirname(__DIR__, 3)."/routes/{$portal}.php"), $matches);
 
     return collect($matches[1])
-        ->reject(fn (string $name) => str_ends_with($name, '.') || preg_match('/\.(approve|reject|request-info|store|update|destroy|information|mark-eligible|remove|submit|remind|verify-fee|reject-fee|joining-fee-proof|email-change\.(verify|resend|cancel)|apply|decline|terminate|restore|record-payment|hide|unpublish|archive|test-send|read|read-all|confirm|activation|verify)$/', $name) || in_array($name, ['claims.show', 'claims.documents.show', 'claims.payment-details.qr', 'contributions.zelle-qr', 'payments.snn-qr', 'claims.payments.show', 'claims.payments.proof', 'settings.payment.qr', 'reapply', 'testimonials.edit', 'announcements.publish', 'contact-messages.reply'], true))
+        ->reject(fn (string $name) => str_ends_with($name, '.') || preg_match('/\.(approve|reject|request-info|store|update|destroy|information|mark-eligible|remove|submit|remind|verify-fee|reject-fee|joining-fee-proof|email-change\.(verify|resend|cancel)|apply|decline|terminate|restore|record-payment|hide|unpublish|archive|test-send|read|read-all|confirm|activation|verify|deactivate|reactivate)$/', $name) || in_array($name, ['claims.show', 'claims.documents.show', 'claims.payment-details.qr', 'contributions.zelle-qr', 'payments.snn-qr', 'claims.payments.show', 'claims.payments.proof', 'settings.payment.qr', 'reapply', 'testimonials.edit', 'announcements.publish', 'contact-messages.reply'], true))
         ->mapWithKeys(fn (string $name) => ["{$portal}.{$name}" => ["{$portal}.{$name}"]])
         ->all();
 }

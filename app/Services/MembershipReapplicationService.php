@@ -7,6 +7,7 @@ use App\Enums\EligibilityStatusEnum;
 use App\Enums\JoiningFeeStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\CampaignObligation;
+use App\Models\FamilyMemberChange;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
 use App\Notifications\AdminAlertNotification;
@@ -108,7 +109,7 @@ class MembershipReapplicationService
                 'reviewed_by' => null,
             ]);
 
-            $this->registration->replaceHousehold($locked, $data);
+            $this->registration->replaceHousehold($locked, $data, FamilyMemberChange::SOURCE_REAPPLICATION);
             // A year that is already paid for is never charged twice.
             if (! $this->hasPaidCurrentFee($locked)) {
                 $this->joiningFees->createUnpaid($locked);

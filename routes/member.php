@@ -60,7 +60,6 @@ Route::middleware(['auth', 'portal:member', 'applicant'])
         Route::get('family', [FamilyController::class, 'index'])->name('family');
         Route::post('family', [FamilyController::class, 'store'])->name('family.store');
         Route::patch('family/{familyMember}', [FamilyController::class, 'update'])->name('family.update');
-        Route::delete('family/{familyMember}', [FamilyController::class, 'destroy'])->name('family.destroy');
         Route::get('joining-fee', [JoiningFeeController::class, 'show'])->name('joining-fee');
         Route::post('joining-fee', [JoiningFeeController::class, 'submit'])->name('joining-fee.submit');
         Route::get('membership', [MembershipController::class, 'show'])->name('membership');

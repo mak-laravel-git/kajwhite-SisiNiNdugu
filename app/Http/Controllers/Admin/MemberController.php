@@ -14,6 +14,7 @@ use App\Models\AdminActivity;
 use App\Models\MemberProfile;
 use App\Services\CampaignContributionDirectoryService;
 use App\Services\ClaimDirectoryService;
+use App\Services\FamilyMemberService;
 use App\Services\MemberDirectoryService;
 use App\Services\MemberRegistrationService;
 use App\Services\MembershipEligibilityService;
@@ -143,6 +144,8 @@ class MemberController extends Controller
         return Inertia::render('admin/members/show', [
             'member' => MemberProfileResource::make($member)->resolve(),
             'membershipHistory' => app(MembershipPeriodService::class)->history($member),
+            'familyRecords' => app(FamilyMemberService::class)->records($member),
+            'familyHistory' => app(FamilyMemberService::class)->history($member),
             'joiningFee' => $member->joiningFeeObligation === null
                 ? null
                 : JoiningFeeResource::make($member->joiningFeeObligation)->resolve(),

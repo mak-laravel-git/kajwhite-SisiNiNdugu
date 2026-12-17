@@ -17,11 +17,9 @@ import {
 } from '@/actions/App/Http/Controllers/Admin/ClaimController';
 import { ClaimDocuments } from '@/components/claims/claim-documents';
 import { ClaimTimeline } from '@/components/claims/claim-timeline';
-import {
-    ZelleDetailsCard
-    
-} from '@/components/claims/zelle-details-card';
-import type {ZelleDetails} from '@/components/claims/zelle-details-card';
+import { ZelleDetailsCard } from '@/components/claims/zelle-details-card';
+import type { ZelleDetails } from '@/components/claims/zelle-details-card';
+import { FamilyChangeList } from '@/components/family-change-list';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
@@ -213,6 +211,26 @@ export default function AdminClaimDetailPage() {
                 </div>
 
                 <div className="space-y-4">
+                    {(claim.familyChanges?.length ?? 0) > 0 && (
+                        <Card className="border-l-4 border-l-gold">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <AlertTriangle className="h-4 w-4 text-amber-600" />
+                                    Family record changed
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <p className="text-sm text-ink/70">
+                                    A record with this name was added or changed
+                                    after registration. Check the relationship
+                                    against the documents.
+                                </p>
+                                <FamilyChangeList
+                                    changes={claim.familyChanges ?? []}
+                                />
+                            </CardContent>
+                        </Card>
+                    )}
                     <Card>
                         <CardHeader>
                             <CardTitle>Verification</CardTitle>

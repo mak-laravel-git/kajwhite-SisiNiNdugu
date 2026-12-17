@@ -1,3 +1,4 @@
+import type { FamilyChange } from '@/components/family-change-list';
 // SNN — Type definitions
 
 export type Role = 'admin' | 'member';
@@ -200,6 +201,7 @@ export interface Claim {
     membershipNumber?: number | null;
     /** Admin review context (server-backed claims only). */
     familyRecordMatch?: boolean;
+    familyChanges?: FamilyChange[];
     memberEligible?: boolean;
     nextOfKinMatch?: boolean;
     deceasedName: string;

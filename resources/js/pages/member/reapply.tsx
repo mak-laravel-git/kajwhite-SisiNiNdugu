@@ -1,6 +1,7 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import React from 'react';
+import { FamilyPermanenceNote } from '@/components/member/family-permanence-note';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
     Card,
@@ -196,6 +197,7 @@ export default function ReapplyPage() {
                         <CardTitle>Family Information</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
+                        <FamilyPermanenceNote />
                         {SINGLE_NAMES.map(({ field, label }) => (
                             <Input
                                 key={field}
@@ -216,6 +218,12 @@ export default function ReapplyPage() {
                                     <div key={index} className="flex gap-2">
                                         <div className="flex-1">
                                             <Input
+                                                readOnly={
+                                                    index <
+                                                    namesOf(
+                                                        singular.toLowerCase(),
+                                                    ).length
+                                                }
                                                 aria-label={`${singular} ${index + 1} name`}
                                                 value={name}
                                                 onChange={(e) =>
@@ -235,22 +243,27 @@ export default function ReapplyPage() {
                                                 }
                                             />
                                         </div>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            aria-label={`Remove ${singular}`}
-                                            onClick={() =>
-                                                form.setData(
-                                                    field,
-                                                    form.data[field].filter(
-                                                        (_, i) => i !== index,
-                                                    ),
-                                                )
-                                            }
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
+                                        {index >=
+                                            namesOf(singular.toLowerCase())
+                                                .length && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                aria-label={`Remove ${singular}`}
+                                                onClick={() =>
+                                                    form.setData(
+                                                        field,
+                                                        form.data[field].filter(
+                                                            (_, i) =>
+                                                                i !== index,
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                        )}
                                     </div>
                                 ))}
                                 <Button

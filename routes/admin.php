@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContributionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EmailNotificationController;
+use App\Http\Controllers\Admin\FamilyMemberController;
 use App\Http\Controllers\Admin\FundDistributionController;
 use App\Http\Controllers\Admin\JoiningFeeController;
 use App\Http\Controllers\Admin\MemberController;
@@ -162,6 +163,8 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('members/{member}/terminate', [MemberController::class, 'terminate'])->name('members.terminate');
         Route::post('members/{member}/restore', [MemberController::class, 'restore'])->name('members.restore');
         Route::post('contributions/{obligation}/record-payment', [ContributionController::class, 'recordPayment'])->name('contributions.record-payment');
+        Route::post('members/{member}/family/{familyMember}/deactivate', [FamilyMemberController::class, 'deactivate'])->name('members.family.deactivate');
+        Route::post('members/{member}/family/{familyMember}/reactivate', [FamilyMemberController::class, 'reactivate'])->name('members.family.reactivate');
         Route::get('members/{member}/edit', [MemberController::class, 'edit'])->name('members.edit');
         Route::put('members/{member}', [MemberController::class, 'update'])->name('members.update');
         Route::get('payment-verification/{obligation}', [PaymentVerificationController::class, 'show'])->name('payment-verification.show');

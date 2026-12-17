@@ -15,6 +15,7 @@ import {
     User,
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { FamilyPermanenceNote } from '@/components/member/family-permanence-note';
 import { Button } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
@@ -652,6 +653,7 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
                                     include family members you have. You can add
                                     multiple children, brothers, and sisters.
                                 </p>
+                                <FamilyPermanenceNote />
                                 <Input
                                     label="Spouse's Name"
                                     value={data.spouse}

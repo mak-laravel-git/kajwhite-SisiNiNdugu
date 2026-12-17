@@ -3,6 +3,9 @@ import { Edit } from 'lucide-react';
 import React, { useState } from 'react';
 import { terminate } from '@/actions/App/Http/Controllers/Admin/MemberController';
 import { remove } from '@/actions/App/Http/Controllers/Admin/MembershipEligibilityController';
+import { FamilyHistoryPanel } from '@/components/admin/family-history-panel';
+import type { FamilyRecord } from '@/components/admin/family-history-panel';
+import type { FamilyChange } from '@/components/family-change-list';
 import { MembershipHistory } from '@/components/membership-history';
 import type { MembershipPeriod } from '@/components/membership-history';
 import { StatusBadge } from '@/components/snn/badge';
@@ -33,6 +36,8 @@ export default function AdminMemberDetailPage() {
     const {
         member,
         membershipHistory,
+        familyRecords,
+        familyHistory,
         restore,
         feeHistory,
         contributions,
@@ -41,6 +46,8 @@ export default function AdminMemberDetailPage() {
     } = usePage<{
         member: Member | null;
         membershipHistory: MembershipPeriod[];
+        familyRecords: FamilyRecord[];
+        familyHistory: FamilyChange[];
         restore: {
             fees: { label: string; amountCents: number }[];
             totalCents: number;
@@ -503,6 +510,17 @@ export default function AdminMemberDetailPage() {
                                     </CardContent>
                                 </Card>
                             </div>
+                        ),
+                    },
+                    {
+                        label: 'Family History',
+                        value: 'family-history',
+                        content: (
+                            <FamilyHistoryPanel
+                                memberId={member.id}
+                                records={familyRecords}
+                                history={familyHistory}
+                            />
                         ),
                     },
                     {

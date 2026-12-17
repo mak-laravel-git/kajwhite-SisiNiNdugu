@@ -53,8 +53,7 @@ class StoreMembershipChangeRequest extends FormRequest
             'proposed.family.update.*.id' => ['required'],
             'proposed.family.update.*.name' => ['required', 'string', 'max:255'],
             'proposed.family.update.*.relationship' => ['required', Rule::enum(FamilyRelationshipEnum::class)],
-            'proposed.family.remove' => ['sometimes', 'array'],
-            'proposed.family.remove.*' => ['required'],
+            'proposed.family.remove' => ['prohibited'],
         ];
     }
 

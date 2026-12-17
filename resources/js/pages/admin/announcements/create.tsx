@@ -35,7 +35,7 @@ export default function CreateAnnouncementPage() {
                 { label: 'Create' },
             ]}
         >
-            <div className="max-w-2xl">
+            <div className="w-full">
                 <Card>
                     <CardHeader>
                         <CardTitle>Announcement Details</CardTitle>

@@ -104,7 +104,7 @@ export function UserForm({
                 </Alert>
             )}
 
-            <div className="mx-auto grid w-full max-w-md gap-2">
+            <div className="grid w-full gap-2">
                 <Label className="text-center">Profile photo</Label>
                 <FileUpload
                     accept={AVATAR_ACCEPT}

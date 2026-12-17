@@ -68,7 +68,7 @@ export default function Security({
 
             <AccountTabs />
 
-            <div className="max-w-2xl space-y-6">
+            <div className="space-y-6">
                 <Card>
                     <CardHeader>
                         <CardTitle>Update password</CardTitle>

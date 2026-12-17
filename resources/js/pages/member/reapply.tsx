@@ -39,7 +39,8 @@ const NAME_LISTS = [
 ] as const;
 
 export default function ReapplyPage() {
-    const { application } = usePage<{ application: Member }>().props;
+    const { application, snnPolicy } = usePage<{ application: Member }>().props;
+    const { annualFee } = snnPolicy;
 
     const namesOf = (relationship: string) =>
         application.family
@@ -271,9 +272,9 @@ export default function ReapplyPage() {
                 <Card>
                     <CardContent className="space-y-3 text-sm">
                         <p className="text-ink/70">
-                            A new $20 joining fee applies, and a new
-                            probationary period starts from the date you pay it.
-                            Your membership number stays the same.
+                            A new ${annualFee} annual membership fee applies,
+                            and a new probationary period starts from the date
+                            you pay it. Your membership number stays the same.
                         </p>
                         {(
                             [

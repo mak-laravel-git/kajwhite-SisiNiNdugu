@@ -275,7 +275,7 @@ function DashboardContent() {
                 <StatCard
                     label="Total Collected"
                     value={formatCurrency(totalMoney)}
-                    hint={`campaigns ${formatCurrency(overview.verifiedTotalCents / 100)} · joining fees ${formatCurrency(joiningFeeStats.verifiedTotalCents / 100)}`}
+                    hint={`campaigns ${formatCurrency(overview.verifiedTotalCents / 100)} · membership fees ${formatCurrency(joiningFeeStats.verifiedTotalCents / 100)}`}
                     icon={DollarSign}
                     accent="success"
                 />
@@ -598,14 +598,14 @@ function DashboardContent() {
                                                     {j.memberName}
                                                 </p>
                                                 <p className="text-xs text-ink/50">
-                                                    Joining Fee ·{' '}
+                                                    Membership Fee ·{' '}
                                                     {formatCurrency(
                                                         j.amountCents / 100,
                                                     )}
                                                 </p>
                                             </div>
                                             <span className="text-xs text-info">
-                                                Joining Fee
+                                                Membership Fee
                                             </span>
                                         </Link>
                                     </li>

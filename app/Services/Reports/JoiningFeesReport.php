@@ -8,13 +8,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Joining fees are kept apart from campaign money.
+ * Membership fees are kept apart from campaign money.
  */
 class JoiningFeesReport extends Report
 {
     public function headers(): array
     {
-        return ['Member', 'Amount', 'Status', 'Reference', 'Submitted', 'Verified'];
+        return ['Member', 'Fee', 'Amount', 'Status', 'Reference', 'Submitted', 'Verified'];
     }
 
     /**
@@ -26,6 +26,7 @@ class JoiningFeesReport extends Report
 
         return [
             $model->memberProfile?->user?->name ?? '—',
+            $model->label(),
             $this->money($model->amount_cents),
             ucfirst($model->status->value),
             $submission?->reference ?? '—',

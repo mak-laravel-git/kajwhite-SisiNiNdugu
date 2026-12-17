@@ -21,6 +21,12 @@ declare module '@inertiajs/core' {
             isApprovedMember?: boolean;
             canEditMembershipInfo?: boolean;
             hasPendingChangeRequest?: boolean;
+            snnPolicy: {
+                probationDays: number;
+                reapplicationWaitDays: number;
+                campaignDeadlineDays: number;
+                annualFee: number;
+            };
             [key: string]: unknown;
         };
     }

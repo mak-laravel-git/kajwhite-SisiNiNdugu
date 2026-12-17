@@ -10,5 +10,6 @@ Artisan::command('inspire', function () {
 
 Schedule::command('campaigns:mark-overdue')->daily();
 Schedule::command('members:suspend-overdue')->daily();
+Schedule::command('membership:annual-fees')->daily();
 // Mid-morning on the US east coast (the app runs in UTC).
 Schedule::command('campaigns:send-reminders')->dailyAt('14:00');

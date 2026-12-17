@@ -77,10 +77,11 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'organization' => fn (): array => app(SettingsService::class)->organization(),
-            'snnPolicy' => [
+            'snnPolicy' => fn (): array => [
                 'probationDays' => MemberProfile::probationDays(),
                 'reapplicationWaitDays' => MemberProfile::reapplicationWaitDays(),
                 'campaignDeadlineDays' => Campaign::deadlineDays(),
+                'annualFee' => app(SettingsService::class)->membershipFeeCents() / 100,
             ],
             'auth' => [
                 'user' => $user ? array_merge($user->toArray(), [

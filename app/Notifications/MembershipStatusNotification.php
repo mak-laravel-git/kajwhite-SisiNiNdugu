@@ -76,11 +76,11 @@ class MembershipStatusNotification extends PortalNotification
         return match ($this->event) {
             self::APPLICATION_RECEIVED => [
                 __('We received your membership application'),
-                __('Your application is pending approval. Pay the $20 joining fee so it can be reviewed.'),
+                __('Your application is pending approval. Pay the annual membership fee so it can be reviewed.'),
             ],
             self::REAPPLICATION_RECEIVED => [
                 __('We received your reapplication'),
-                __('Your reapplication is pending approval. Pay the $20 joining fee so it can be reviewed.'),
+                __('Your reapplication is pending approval. Pay the annual membership fee so it can be reviewed.'),
             ],
             self::INFO_REQUESTED => [
                 __('We need more information about your application'),
@@ -100,7 +100,7 @@ class MembershipStatusNotification extends PortalNotification
             ],
             self::SUSPENDED => [
                 __('Your membership is suspended'),
-                __('Your membership is suspended because a required contribution is overdue. Pay it to restore your standing.'),
+                __('Your membership is suspended because a required payment is overdue. Pay it to restore your standing.'),
             ],
             self::REINSTATED => [
                 __('Your membership is active again'),

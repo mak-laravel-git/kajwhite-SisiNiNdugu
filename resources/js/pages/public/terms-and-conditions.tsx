@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
 import React from 'react';
 import { PublicLayout } from '@/components/public/public-layout';
@@ -6,13 +7,14 @@ import { useOrganization } from '@/hooks/use-organization';
 
 export default function TermsPage() {
     const organization = useOrganization();
+    const { annualFee } = usePage().props.snnPolicy;
 
     const sections = [
         {
             title: 'Membership and Eligibility',
             body: `Membership in Sisi Ni Ndugu is open to members of the Tanzanian community residing in Washington DC, Maryland, and Virginia. Specific geographic eligibility restrictions are being finalized.
 
-To become a member, you must complete the registration form, pay a one-time $20 joining fee, and complete a 90-day probationary period. During the probationary period, new members must make all required campaign contributions to become fully eligible.
+To become a member, you must complete the registration form, pay the annual membership fee of $${annualFee}, and complete a 90-day probationary period. During the probationary period, new members must make all required campaign contributions to become fully eligible.
 
 Membership numbers are assigned sequentially after administrative approval. Pending applicants can access their dashboards but do not receive membership numbers or eligible-member benefits until approved.`,
         },

@@ -12,6 +12,7 @@ import {
     CardTitle,
 } from '@/components/snn/card';
 import { Textarea } from '@/components/snn/input';
+import Link from '@/components/snn/link';
 import { Modal } from '@/components/snn/modal';
 import { AdminPage } from '@/components/snn/page';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
@@ -27,14 +28,17 @@ import {
 } from '@/lib/utils';
 
 export default function AdminMemberDetailPage() {
-    const { member, joiningFee, contributions, receipts, claims } = usePage<{
+    const { member, feeHistory, contributions, receipts, claims } = usePage<{
         member: Member | null;
-        joiningFee: {
+        feeHistory: {
+            id: string;
+            label: string;
+            dueDate: string | null;
             amountCents: number;
             status: string;
             paymentReference: string | null;
             verifiedAt: string | null;
-        } | null;
+        }[];
         contributions: {
             id: string;
             campaignTitle: string;
@@ -378,66 +382,49 @@ export default function AdminMemberDetailPage() {
                         ),
                     },
                     {
-                        label: 'Joining Fee',
+                        label: 'Membership Fee',
                         value: 'jf',
                         content: (
                             <Card>
                                 <CardHeader>
-                                    <CardTitle>Joining Fee</CardTitle>
+                                    <CardTitle>Membership Fees</CardTitle>
                                 </CardHeader>
-                                <CardContent className="space-y-2 text-sm">
-                                    {joiningFee ? (
-                                        <>
-                                            <div className="flex justify-between">
-                                                <span className="text-ink/60">
-                                                    Amount
-                                                </span>
-                                                <span className="font-medium">
-                                                    {formatCurrency(
-                                                        joiningFee.amountCents /
-                                                            100,
-                                                    )}
-                                                </span>
-                                            </div>
-                                            <div className="flex justify-between">
-                                                <span className="text-ink/60">
-                                                    Status
-                                                </span>
+                                <CardContent className="divide-y divide-sage/70 text-sm">
+                                    {feeHistory.length > 0 ? (
+                                        feeHistory.map((fee) => (
+                                            <Link
+                                                key={fee.id}
+                                                href={`/admin/joining-fees/${fee.id}`}
+                                                className="flex items-center justify-between gap-3 py-3"
+                                            >
+                                                <div>
+                                                    <p className="font-medium">
+                                                        {fee.label}
+                                                    </p>
+                                                    <p className="text-ink/60">
+                                                        {formatCurrency(
+                                                            fee.amountCents /
+                                                                100,
+                                                        )}
+                                                        {fee.dueDate &&
+                                                            ` · Due ${formatDate(fee.dueDate)}`}
+                                                        {fee.verifiedAt &&
+                                                            ` · Verified ${formatDate(fee.verifiedAt)}`}
+                                                        {fee.paymentReference &&
+                                                            ` · Ref ${fee.paymentReference}`}
+                                                    </p>
+                                                </div>
                                                 <StatusBadge
-                                                    status={joiningFee.status}
+                                                    status={fee.status}
                                                     labelMap={
                                                         joiningFeeStatusLabel
                                                     }
                                                 />
-                                            </div>
-                                            {joiningFee.paymentReference && (
-                                                <div className="flex justify-between">
-                                                    <span className="text-ink/60">
-                                                        Reference
-                                                    </span>
-                                                    <span className="font-medium">
-                                                        {
-                                                            joiningFee.paymentReference
-                                                        }
-                                                    </span>
-                                                </div>
-                                            )}
-                                            {joiningFee.verifiedAt && (
-                                                <div className="flex justify-between">
-                                                    <span className="text-ink/60">
-                                                        Verified
-                                                    </span>
-                                                    <span className="font-medium">
-                                                        {formatDate(
-                                                            joiningFee.verifiedAt,
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            )}
-                                        </>
+                                            </Link>
+                                        ))
                                     ) : (
                                         <p className="text-ink/50">
-                                            No joining fee record.
+                                            No membership fee record.
                                         </p>
                                     )}
                                 </CardContent>

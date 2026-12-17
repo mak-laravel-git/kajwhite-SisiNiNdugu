@@ -277,43 +277,32 @@ class CampaignContributionService
 
         $wasSuspended = $profile->membership_status === MembershipStatusEnum::SUSPENDED;
 
+        // An unpaid annual fee keeps the account suspended.
+        $feeOwed = $wasSuspended && $profile->joiningFeeObligation()->first()?->isPastDue();
+
         $profile->update([
-            'membership_status' => MembershipStatusEnum::APPROVED,
-            'eligibility_status' => EligibilityStatusEnum::PROBATIONARY,
             'probation_start_date' => $start,
             'probation_end_date' => $start->copy()->addDays(MemberProfile::probationDays()),
-            'suspended_at' => null,
-            'suspension_reason' => null,
+            ...$feeOwed ? [] : [
+                'membership_status' => MembershipStatusEnum::APPROVED,
+                'eligibility_status' => EligibilityStatusEnum::PROBATIONARY,
+                'suspended_at' => null,
+                'suspension_reason' => null,
+            ],
         ]);
 
         $this->recordEvent($profile, $admin, MembershipEvent::TYPE_PROBATION_RESTARTED, 'late_contribution_verified');
         $profile->user->notify(new MembershipStatusNotification(MembershipStatusNotification::PROBATION_RESTARTED));
 
-        if ($wasSuspended) {
+        if ($wasSuspended && ! $feeOwed) {
             $profile->user->notify(new MembershipStatusNotification(MembershipStatusNotification::REINSTATED));
         }
     }
 
     private function reinstate(MemberProfile $profile, User $admin): void
     {
-        $cutoff = now()->subDays(MemberProfile::suspensionGraceDays());
-
-        if ($profile->campaignObligations()->pastDue($cutoff)->exists()) {
-            return;
-        }
-
-        $profile->update([
-            'membership_status' => MembershipStatusEnum::APPROVED,
-            // Members added from before this system never had a probation.
-            'eligibility_status' => $profile->probation_end_date === null
-                ? EligibilityStatusEnum::ELIGIBLE
-                : EligibilityStatusEnum::PROBATIONARY,
-            'suspended_at' => null,
-            'suspension_reason' => null,
-        ]);
-
-        $this->recordEvent($profile, $admin, MembershipEvent::TYPE_REINSTATED, 'on_time_contribution_verified');
-        $profile->user->notify(new MembershipStatusNotification(MembershipStatusNotification::REINSTATED));
+        app(MembershipReinstatementService::class)
+            ->reinstateIfSettled($profile, $admin, 'on_time_contribution_verified');
     }
 
     private function recordEvent(MemberProfile $profile, User $admin, string $type, string $reason): void

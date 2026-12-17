@@ -98,7 +98,7 @@ class MembershipApprovalService
 
             if ($fee === null || $fee->status !== JoiningFeeStatusEnum::VERIFIED) {
                 throw ValidationException::withMessages([
-                    'joiningFee' => 'Verify the joining fee payment before approving this application.',
+                    'joiningFee' => 'Verify the membership fee payment before approving this application.',
                 ]);
             }
 
@@ -106,7 +106,7 @@ class MembershipApprovalService
 
             if ($paidAt === null) {
                 throw ValidationException::withMessages([
-                    'joiningFee' => 'A verified joining fee must include the payment date.',
+                    'joiningFee' => 'A verified membership fee must include the payment date.',
                 ]);
             }
 

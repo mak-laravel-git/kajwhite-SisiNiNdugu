@@ -133,7 +133,8 @@ export default function MemberImportPage() {
                         <p>
                             3. Confirm to add the ready rows as existing
                             members: approved and eligible, membership numbers
-                            kept, no joining fee or probation.
+                            kept, no probation. Their first annual fee is due on
+                            January 31.
                         </p>
                         <p>
                             4. Send activation emails when you are ready.

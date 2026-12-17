@@ -39,7 +39,7 @@ class ReceiptService
             'campaign_obligation_id' => null,
             'joining_fee_obligation_id' => $obligation->id,
             'campaign_id' => null,
-            'label' => 'Joining Fee',
+            'label' => $obligation->label(),
             'amount_cents' => $obligation->amount_cents,
             'zelle_reference' => $submission?->reference,
             'paid_at' => $submission?->paid_at?->toDateString(),

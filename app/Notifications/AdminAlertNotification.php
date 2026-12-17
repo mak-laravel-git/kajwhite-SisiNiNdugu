@@ -78,8 +78,8 @@ class AdminAlertNotification extends PortalNotification
                 self::CATEGORY_MEMBERSHIP,
             ],
             self::JOINING_FEE_SUBMITTED => [
-                __('Joining fee payment to verify'),
-                __(':name submitted a joining fee payment.', $values),
+                __('Membership fee payment to verify'),
+                __(':name submitted a membership fee payment.', $values),
                 self::CATEGORY_PAYMENTS,
             ],
             self::CONTRIBUTION_SUBMITTED => [

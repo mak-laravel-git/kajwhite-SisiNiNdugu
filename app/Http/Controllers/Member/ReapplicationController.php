@@ -45,7 +45,7 @@ class ReapplicationController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Your reapplication was submitted. Pay the joining fee so it can be reviewed.',
+            'message' => 'Your reapplication was submitted. Pay the membership fee so it can be reviewed.',
         ]);
 
         return redirect()->route('member.joining-fee');

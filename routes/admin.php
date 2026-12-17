@@ -75,6 +75,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('joining-fees', [JoiningFeeController::class, 'index'])->name('joining-fees.index');
         Route::post('joining-fees/{joining_fee}/verify', [JoiningFeeController::class, 'verify'])->name('joining-fees.verify');
         Route::post('joining-fees/{joining_fee}/reject', [JoiningFeeController::class, 'reject'])->name('joining-fees.reject');
+        Route::post('joining-fees/{joining_fee}/record-payment', [JoiningFeeController::class, 'recordPayment'])->name('joining-fees.record-payment');
         Route::get('joining-fees/{joining_fee}/proof/{submission}', [JoiningFeeController::class, 'proof'])->name('joining-fees.proof');
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
         Route::get('members/create', [MemberController::class, 'create'])->name('members.create');
@@ -120,6 +121,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('settings/general', [SettingsController::class, 'general'])->name('settings.general');
         Route::put('settings/general', [SettingsController::class, 'updateGeneral'])->name('settings.general.update');
         Route::get('settings/membership', [SettingsController::class, 'membership'])->name('settings.membership');
+        Route::put('settings/membership', [SettingsController::class, 'updateMembership'])->name('settings.membership.update');
         Route::get('settings/payment', [SettingsController::class, 'payment'])->name('settings.payment');
         Route::put('settings/payment', [SettingsController::class, 'updatePayment'])->name('settings.payment.update');
         Route::inertia('settings/privacy', 'admin/settings/privacy')->name('settings.privacy');

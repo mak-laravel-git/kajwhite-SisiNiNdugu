@@ -38,7 +38,9 @@ class MembersReport extends Report
         $query = $this->query($filters);
         $eligible = (clone $query)->where('eligibility_status', EligibilityStatusEnum::ELIGIBLE);
         $pastDue = (clone $eligible)
-            ->whereHas('campaignObligations', fn (Builder $obligations) => $obligations->pastDue())
+            ->where(fn (Builder $query) => $query
+                ->whereHas('campaignObligations', fn (Builder $obligations) => $obligations->pastDue())
+                ->orWhereHas('joiningFeeObligation', fn (Builder $fee) => $fee->pastDue()))
             ->count();
 
         return [
@@ -104,7 +106,7 @@ class MembersReport extends Report
     protected function ordered(array $filters): Builder
     {
         return $this->query($filters)
-            ->with('user')
+            ->with(['user', 'joiningFeeObligation'])
             ->withExists(['campaignObligations as has_past_due' => fn (Builder $obligations) => $obligations->pastDue()])
             ->orderByRaw('membership_number is null')
             ->orderBy('membership_number')

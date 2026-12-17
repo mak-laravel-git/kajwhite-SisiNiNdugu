@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\DestroyEmailSettingsRequest;
 use App\Http\Requests\Admin\UpdateEmailSettingsRequest;
+use App\Http\Requests\Admin\UpdateMembershipFeeRequest;
 use App\Http\Requests\Admin\UpdateOrganizationSettingsRequest;
 use App\Http\Requests\Admin\UpdatePaymentSettingsRequest;
 use App\Models\Campaign;
-use App\Models\JoiningFeeObligation;
 use App\Models\MemberProfile;
+use App\Models\MembershipFeeChange;
 use App\Models\User;
 use App\Notifications\TestEmailNotification;
 use App\Services\FundDistributionService;
@@ -47,12 +48,39 @@ class SettingsController extends Controller
     {
         return Inertia::render('admin/settings/membership', [
             'rules' => [
-                'joiningFee' => JoiningFeeObligation::AMOUNT_CENTS / 100,
+                'annualFee' => $this->settings->membershipFeeCents() / 100,
                 'probationDays' => MemberProfile::probationDays(),
                 'reapplicationWaitDays' => MemberProfile::reapplicationWaitDays(),
                 'suspensionGraceDays' => MemberProfile::suspensionGraceDays(),
             ],
+            'feeHistory' => MembershipFeeChange::query()
+                ->with('changedBy')
+                ->latest('id')
+                ->get()
+                ->map(fn (MembershipFeeChange $change): array => [
+                    'id' => (string) $change->id,
+                    'changedAt' => $change->created_at?->toIso8601String(),
+                    'changedBy' => $change->changedBy?->name ?? 'System',
+                    'oldAmountCents' => $change->old_amount_cents,
+                    'newAmountCents' => $change->new_amount_cents,
+                    'note' => $change->note,
+                ])
+                ->all(),
         ]);
+    }
+
+    public function updateMembership(UpdateMembershipFeeRequest $request): RedirectResponse
+    {
+        $changed = $this->settings->updateMembershipFee(
+            $request->amountCents(),
+            $request->user(),
+            $request->validated('note'),
+        );
+
+        return $this->saved(
+            'admin.settings.membership',
+            $changed ? 'Annual membership fee updated.' : 'The fee is already that amount.',
+        );
     }
 
     public function campaigns(FundDistributionService $distributions): Response

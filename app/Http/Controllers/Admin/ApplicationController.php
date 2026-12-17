@@ -111,7 +111,7 @@ class ApplicationController extends Controller
         if ($obligation === null || ! $this->joiningFees->verify($obligation, $request->user())) {
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => 'This joining fee cannot be verified from its current status.',
+                'message' => 'This membership fee cannot be verified from its current status.',
             ]);
 
             return back();
@@ -119,7 +119,7 @@ class ApplicationController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Joining fee verified. You can now approve the application.',
+            'message' => 'Membership fee verified. You can now approve the application.',
         ]);
 
         return back();
@@ -132,7 +132,7 @@ class ApplicationController extends Controller
         if ($obligation === null || ! $this->joiningFees->reject($obligation, $request->user(), $request->validated('reason'))) {
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => 'This joining fee cannot be rejected from its current status.',
+                'message' => 'This membership fee cannot be rejected from its current status.',
             ]);
 
             return back();
@@ -140,7 +140,7 @@ class ApplicationController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'info',
-            'message' => 'Joining fee rejected. The member can resubmit payment confirmation.',
+            'message' => 'Membership fee rejected. The member can resubmit payment confirmation.',
         ]);
 
         return back();

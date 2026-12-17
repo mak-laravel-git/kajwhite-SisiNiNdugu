@@ -16,6 +16,8 @@ type JoiningFeeListItem = {
     id: string;
     memberProfileId: string;
     memberName: string;
+    label: string;
+    dueDate: string | null;
     amountCents: number;
     status: string;
     paymentReference: string | null;
@@ -31,15 +33,14 @@ type Props = {
 };
 
 export default function AdminJoiningFeesPage() {
-    const { items, pagination, filters, pendingCount } =
-        usePage<Props>().props;
+    const { items, pagination, filters, pendingCount } = usePage<Props>().props;
     const list = useListFilters('/admin/joining-fees', filters);
     const search = list.values.search;
     const status = list.values.status;
 
     return (
         <AdminPage
-            title="Joining Fees"
+            title="Membership Fees"
             description={`${pendingCount} pending verification`}
         >
             <Card className="mb-6">
@@ -75,6 +76,8 @@ export default function AdminJoiningFeesPage() {
                     <Table
                         headers={[
                             'Member',
+                            'Fee',
+                            'Due',
                             'Amount',
                             'Reference',
                             'Status',
@@ -87,6 +90,12 @@ export default function AdminJoiningFeesPage() {
                             <TableRow key={j.id}>
                                 <TableCell className="text-sm font-medium">
                                     {j.memberName}
+                                </TableCell>
+                                <TableCell className="text-sm">
+                                    {j.label}
+                                </TableCell>
+                                <TableCell className="text-xs text-ink/60">
+                                    {formatDate(j.dueDate)}
                                 </TableCell>
                                 <TableCell>
                                     {formatCurrency(j.amountCents / 100)}
@@ -130,7 +139,7 @@ export default function AdminJoiningFeesPage() {
                 </>
             ) : (
                 <Card>
-                    <EmptyState title="No joining fees found" />
+                    <EmptyState title="No membership fees found" />
                 </Card>
             )}
         </AdminPage>

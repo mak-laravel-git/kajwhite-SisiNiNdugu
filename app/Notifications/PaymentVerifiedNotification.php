@@ -5,7 +5,7 @@ namespace App\Notifications;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /**
- * A joining fee (no campaign) or a campaign contribution was verified.
+ * A membership fee (no campaign) or a campaign contribution was verified.
  */
 class PaymentVerifiedNotification extends PortalNotification
 {
@@ -39,7 +39,7 @@ class PaymentVerifiedNotification extends PortalNotification
     private function subject(): string
     {
         return $this->campaignTitle === null
-            ? __('Your joining fee is verified')
+            ? __('Your membership fee is verified')
             : __('Your contribution is verified');
     }
 
@@ -48,7 +48,7 @@ class PaymentVerifiedNotification extends PortalNotification
         $amount = number_format($this->amountCents / 100, 2);
 
         return $this->campaignTitle === null
-            ? __('We verified your joining fee payment of $:amount. Thank you.', ['amount' => $amount])
+            ? __('We verified your membership fee payment of $:amount. Thank you.', ['amount' => $amount])
             : __('We verified your contribution of $:amount for ":campaign". Thank you.', [
                 'amount' => $amount,
                 'campaign' => $this->plain($this->campaignTitle),

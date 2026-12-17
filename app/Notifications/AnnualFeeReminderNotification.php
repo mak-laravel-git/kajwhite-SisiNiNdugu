@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\JoiningFeeObligation;
+use Illuminate\Notifications\Messages\MailMessage;
+
+class AnnualFeeReminderNotification extends PortalNotification
+{
+    public function __construct(public JoiningFeeObligation $fee)
+    {
+        parent::__construct();
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return (new MailMessage)
+            ->subject($this->subject())
+            ->greeting(__('Hello :name', ['name' => $notifiable->name]))
+            ->line($this->owed())
+            ->line($this->consequence())
+            ->action(__('Submit payment confirmation'), route('member.joining-fee'));
+    }
+
+    protected function portalData(object $notifiable): array
+    {
+        return [
+            'category' => self::CATEGORY_PAYMENTS,
+            'title' => $this->subject(),
+            'message' => $this->owed().' '.$this->consequence(),
+            'url' => route('member.joining-fee', absolute: false),
+        ];
+    }
+
+    private function subject(): string
+    {
+        return __('Your annual membership fee is due');
+    }
+
+    private function owed(): string
+    {
+        return __('Your annual membership fee of $:amount is due by :date.', [
+            'amount' => number_format($this->fee->amount_cents / 100, 2),
+            'date' => $this->fee->due_date?->toFormattedDateString() ?? '-',
+        ]);
+    }
+
+    private function consequence(): string
+    {
+        return __('A membership with an unpaid annual fee is suspended after that date.');
+    }
+}

@@ -123,6 +123,12 @@ class MemberController extends Controller
             'joiningFee' => $member->joiningFeeObligation === null
                 ? null
                 : JoiningFeeResource::make($member->joiningFeeObligation)->resolve(),
+            'feeHistory' => $member->feeObligations()
+                ->with(['memberProfile.user', 'submissions'])
+                ->latest('id')
+                ->get()
+                ->map(fn ($fee): array => JoiningFeeResource::make($fee)->resolve())
+                ->all(),
             'contributions' => $contributions->forMember($member),
             'receipts' => $contributions->receiptsForMember($member),
             'claims' => $claims->forMember($member)

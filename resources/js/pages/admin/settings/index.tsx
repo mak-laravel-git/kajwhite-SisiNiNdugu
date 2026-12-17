@@ -22,7 +22,7 @@ export default function AdminSettingsPage() {
         },
         {
             label: 'Membership',
-            desc: 'Membership rules (read-only)',
+            desc: 'Annual fee and membership rules',
             href: '/admin/settings/membership',
             icon: Users,
         },

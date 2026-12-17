@@ -183,17 +183,17 @@ test('joining fee payments alert the admins and the decision reaches the member'
     $service = app(JoiningFeeService::class);
 
     $service->submit($profile->fresh(), 'Z-1', now()->toDateString(), notifiedProof());
-    expect(bellTitles($this->admin))->toBe(['Joining fee payment to verify']);
+    expect(bellTitles($this->admin))->toBe(['Membership fee payment to verify']);
 
     expect($service->reject($fee->fresh(), $this->admin, 'Blurry proof'))->toBeTrue()
         ->and($service->reject($fee->fresh(), $this->admin, 'Again'))->toBeFalse()
-        ->and(bellTitles($profile->user))->toBe(['Your joining fee payment was not accepted']);
+        ->and(bellTitles($profile->user))->toBe(['Your membership fee payment was not accepted']);
 
     $service->submit($profile->fresh(), 'Z-2', now()->toDateString(), notifiedProof());
     $service->verify($fee->fresh(), $this->admin);
     $service->verify($fee->fresh(), $this->admin);
 
-    expect(bellTitles($profile->user))->toBe(['Your joining fee is verified', 'Your joining fee payment was not accepted']);
+    expect(bellTitles($profile->user))->toBe(['Your membership fee is verified', 'Your membership fee payment was not accepted']);
 });
 
 test('contribution payments alert the admins and the decision reaches the member', function () {

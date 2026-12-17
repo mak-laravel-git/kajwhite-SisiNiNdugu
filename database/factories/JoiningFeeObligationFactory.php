@@ -20,6 +20,7 @@ class JoiningFeeObligationFactory extends Factory
         return [
             'member_profile_id' => MemberProfile::factory(),
             'amount_cents' => JoiningFeeObligation::AMOUNT_CENTS,
+            'type' => JoiningFeeObligation::TYPE_ANNUAL,
             'status' => JoiningFeeStatusEnum::UNPAID,
         ];
     }

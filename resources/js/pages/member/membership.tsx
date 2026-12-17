@@ -206,19 +206,19 @@ export default function MembershipPage() {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Joining Fee</CardTitle>
+                        <CardTitle>Annual Membership Fee</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3 text-sm">
                         <p className="text-ink/60">
-                            Joining fee tracking is managed on a separate page.
-                            Payment records will appear here once available.
+                            Your yearly fee, its due date and past payments are
+                            on a separate page.
                         </p>
                         <ButtonLink
                             href="/member/joining-fee"
                             size="sm"
                             variant="outline"
                         >
-                            Open joining fee
+                            Open annual fee
                         </ButtonLink>
                     </CardContent>
                 </Card>
@@ -336,7 +336,8 @@ export default function MembershipPage() {
                             <li className="flex items-start gap-2">
                                 <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-success" />
                                 <span>
-                                    Submit application and pay $20 joining fee
+                                    Submit application and pay the annual
+                                    membership fee
                                 </span>
                             </li>
                             <li className="flex items-start gap-2">

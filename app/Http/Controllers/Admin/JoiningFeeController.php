@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\RecordContributionPaymentRequest;
 use App\Http\Requests\Admin\RejectJoiningFeeRequest;
 use App\Http\Resources\JoiningFeeResource;
 use App\Models\JoiningFeeObligation;
@@ -49,7 +50,7 @@ class JoiningFeeController extends Controller
         if (! $this->joiningFees->verify($joiningFee, $request->user())) {
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => 'This joining fee cannot be verified from its current status.',
+                'message' => 'This membership fee cannot be verified from its current status.',
             ]);
 
             return back();
@@ -57,8 +58,25 @@ class JoiningFeeController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Joining fee verified.',
+            'message' => 'Membership fee verified.',
         ]);
+
+        return redirect()->route('admin.joining-fees.show', $joiningFee);
+    }
+
+    public function recordPayment(RecordContributionPaymentRequest $request, JoiningFeeObligation $joiningFee): RedirectResponse
+    {
+        $recorded = $this->joiningFees->recordByAdmin(
+            $joiningFee,
+            $request->user(),
+            $request->validated('reference'),
+            $request->validated('paidAt'),
+            $request->file('proof'),
+        );
+
+        Inertia::flash('toast', $recorded
+            ? ['type' => 'success', 'message' => 'Payment recorded and verified.']
+            : ['type' => 'error', 'message' => 'Nothing is owed on this fee. Refresh and check its status.']);
 
         return redirect()->route('admin.joining-fees.show', $joiningFee);
     }
@@ -68,7 +86,7 @@ class JoiningFeeController extends Controller
         if (! $this->joiningFees->reject($joiningFee, $request->user(), $request->validated('reason'))) {
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => 'This joining fee cannot be rejected from its current status.',
+                'message' => 'This membership fee cannot be rejected from its current status.',
             ]);
 
             return back();
@@ -76,7 +94,7 @@ class JoiningFeeController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'info',
-            'message' => 'Joining fee rejected. The member can resubmit payment confirmation.',
+            'message' => 'Membership fee rejected. The member can resubmit payment confirmation.',
         ]);
 
         return redirect()->route('admin.joining-fees.show', $joiningFee);

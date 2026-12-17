@@ -48,8 +48,8 @@ export default function AdminReportsPage() {
             stat: `${summary.campaigns} campaigns`,
         },
         {
-            label: 'Joining Fee Reports',
-            desc: 'Joining fee collection status',
+            label: 'Membership Fee Reports',
+            desc: 'Membership fee collection status',
             href: '/admin/reports/joining-fees',
             icon: DollarSign,
             stat: formatCurrency(summary.joiningFeesCents / 100),

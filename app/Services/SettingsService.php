@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Models\AdminActivity;
+use App\Models\JoiningFeeObligation;
+use App\Models\MembershipFeeChange;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Settings an admin can change from the panel. Values are read from the
@@ -19,6 +22,8 @@ class SettingsService
     private const ZELLE = 'zelle';
 
     private const SMTP = 'smtp';
+
+    private const MEMBERSHIP_FEE = 'membership_fee';
 
     /**
      * @return array{name: string, email: string, phones: list<string>}
@@ -73,6 +78,41 @@ class SettingsService
             'handle' => $data['handle'] ?? null,
             'instructions' => $data['instructions'] ?? null,
         ], $admin, 'Updated Zelle payment details');
+    }
+
+    /** The annual membership fee charged on fees issued from now on. */
+    public function membershipFeeCents(): int
+    {
+        return (int) ($this->get(self::MEMBERSHIP_FEE)['amountCents'] ?? JoiningFeeObligation::AMOUNT_CENTS);
+    }
+
+    /**
+     * Change the annual fee and keep what it was before. Fees already issued
+     * keep their amount.
+     *
+     * @return bool false when the amount is unchanged
+     */
+    public function updateMembershipFee(int $amountCents, User $admin, ?string $note = null): bool
+    {
+        return DB::transaction(function () use ($amountCents, $admin, $note): bool {
+            Setting::query()->where('key', self::MEMBERSHIP_FEE)->lockForUpdate()->first();
+            $old = $this->membershipFeeCents();
+
+            if ($old === $amountCents) {
+                return false;
+            }
+
+            MembershipFeeChange::create([
+                'old_amount_cents' => $old,
+                'new_amount_cents' => $amountCents,
+                'changed_by' => $admin->id,
+                'note' => $note,
+            ]);
+
+            $this->put(self::MEMBERSHIP_FEE, ['amountCents' => $amountCents], $admin, 'Changed the annual membership fee');
+
+            return true;
+        });
     }
 
     /**

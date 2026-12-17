@@ -247,7 +247,7 @@ test('rule pages show the configured values', function () {
     config(['snn.probation_days' => 45, 'snn.campaign_deadline_days' => 9]);
 
     $this->actingAs($this->admin)->get(route('admin.settings.membership'))
-        ->assertInertia(fn (Assert $page) => $page->where('rules.probationDays', 45)->where('rules.joiningFee', 20));
+        ->assertInertia(fn (Assert $page) => $page->where('rules.probationDays', 45)->where('rules.annualFee', 10));
     $this->actingAs($this->admin)->get(route('admin.settings.campaigns'))
         ->assertInertia(fn (Assert $page) => $page->where('rules.deadlineDays', 9)->where('rules.administrativeFee', 1));
 });

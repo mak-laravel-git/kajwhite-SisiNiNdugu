@@ -52,7 +52,7 @@ test('a member can view the joining fee page', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('member/joining-fee')
-            ->where('joiningFee.amountCents', 2000)
+            ->where('joiningFee.amountCents', 1000)
             ->where('joiningFee.status', JoiningFeeStatusEnum::UNPAID->value)
             ->where('joiningFee.canSubmit', true));
 });

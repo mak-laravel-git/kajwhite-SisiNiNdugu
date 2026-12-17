@@ -133,7 +133,7 @@ export default function ReceiptDetailPage() {
                                 </p>
                                 <p className="text-sm font-medium text-ink">
                                     {receipt.type === 'joining_fee'
-                                        ? 'Membership Joining Fee'
+                                        ? receipt.label
                                         : `Campaign Contribution — ${receipt.campaignTitle ?? receipt.label}`}
                                 </p>
                                 {receipt.deceasedName && (

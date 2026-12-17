@@ -60,7 +60,7 @@ export const adminNav: NavGroup[] = [
                 icon: BadgeCheck,
             },
             {
-                title: 'Joining Fees',
+                title: 'Membership Fees',
                 href: '/admin/joining-fees',
                 icon: DollarSign,
             },

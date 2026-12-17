@@ -262,7 +262,7 @@ test('the admin dashboard reports real member statistics', function () {
             ->where('membershipGrowth.5.members', 4)
             ->where('auth.user.name', $admin->name)
             ->where('joiningFeeStats.pendingSubmittedCount', 1)
-            ->where('joiningFeeStats.verifiedTotalCents', 2000)
+            ->where('joiningFeeStats.verifiedTotalCents', 1000)
             ->has('pendingJoiningFees', 1)
             ->where('pendingJoiningFees.0.memberName', 'Fee Submitted')
             ->where('pendingJoiningFees.0.memberProfileId', (string) $submittedProfile->id)

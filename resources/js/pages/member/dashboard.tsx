@@ -40,6 +40,12 @@ import {
 type DashboardProps = {
     isApprovedMember?: boolean;
     snnPolicy: { probationDays: number };
+    annualFeeDue: {
+        label: string;
+        dueDate: string | null;
+        amountCents: number;
+        overdue: boolean;
+    } | null;
     application?: Member | null;
     contributionSummary: {
         totalPaidCents: number;
@@ -77,6 +83,7 @@ function DashboardContent() {
         canReapply,
         recentAnnouncements,
         recentNotifications: myNotifications,
+        annualFeeDue,
     } = usePage<DashboardProps>().props;
     const isApplicant = !isApprovedMember;
     const member = application;
@@ -96,10 +103,12 @@ function DashboardContent() {
     const bannerKey =
         member.membershipStatus === 'removed'
             ? 'removed'
-            : member.membershipStatus === 'suspended' ||
-                summary.overdueCount > 0
-              ? 'overdue_contribution'
-              : member.status;
+            : annualFeeDue?.overdue && summary.overdueCount === 0
+              ? 'overdue_fee'
+              : member.membershipStatus === 'suspended' ||
+                  summary.overdueCount > 0
+                ? 'overdue_contribution'
+                : member.status;
 
     const probationDays =
         member.probationStartDate && member.probationEndDate
@@ -150,6 +159,26 @@ function DashboardContent() {
                 canReapply={canReapply}
                 probationDays={snnPolicy.probationDays}
             />
+
+            {!isApplicant && annualFeeDue && !annualFeeDue.overdue && (
+                <Card className="mb-6 border-l-4 border-l-gold">
+                    <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h3 className="font-semibold text-brand">
+                                {annualFeeDue.label}
+                            </h3>
+                            <p className="mt-1 text-sm text-ink/60">
+                                {formatCurrency(annualFeeDue.amountCents / 100)}
+                                {annualFeeDue.dueDate &&
+                                    ` due by ${formatDate(annualFeeDue.dueDate)}`}
+                            </p>
+                        </div>
+                        <ButtonLink href="/member/joining-fee" size="sm">
+                            Pay annual fee
+                        </ButtonLink>
+                    </CardContent>
+                </Card>
+            )}
 
             {!isApplicant && (
                 <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -254,7 +283,7 @@ function DashboardContent() {
                             <CardDescription>
                                 {member.membershipStatus === 'removed'
                                     ? 'Settle any outstanding contributions before you reapply.'
-                                    : 'Complete your joining fee and wait for approval. Membership benefits unlock after administrators approve your application.'}
+                                    : 'Pay your membership fee and wait for approval. Membership benefits unlock after administrators approve your application.'}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-2">
@@ -269,7 +298,7 @@ function DashboardContent() {
                             >
                                 {member.membershipStatus === 'removed'
                                     ? 'Outstanding contributions'
-                                    : 'Pay / confirm joining fee'}
+                                    : 'Pay / confirm membership fee'}
                             </ButtonLink>
                             <ButtonLink
                                 href="/member/membership"
@@ -551,7 +580,7 @@ function StatusBanner({
                     assigned only after approval.
                     <div className="mt-3 flex flex-wrap gap-2">
                         <ButtonLink href="/member/joining-fee" size="sm">
-                            Joining fee
+                            Membership fee
                         </ButtonLink>
                         <ButtonLink
                             href="/member/membership"
@@ -586,6 +615,26 @@ function StatusBanner({
                     Congratulations! You are a fully eligible member of Sisi Ni
                     Ndugu. You can submit bereavement claims for covered family
                     members and receive community support when needed.
+                </>
+            ),
+        },
+        overdue_fee: {
+            icon: AlertCircle,
+            bg: 'bg-overdue-soft border-overdue/30',
+            title: 'Your annual membership fee is overdue',
+            body: (
+                <>
+                    Membership is suspended while the annual fee is unpaid. It
+                    is restored once an administrator verifies your payment.
+                    <div className="mt-3">
+                        <ButtonLink
+                            href="/member/joining-fee"
+                            size="sm"
+                            variant="primary"
+                        >
+                            Pay annual fee
+                        </ButtonLink>
+                    </div>
                 </>
             ),
         },

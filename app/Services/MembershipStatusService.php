@@ -51,6 +51,7 @@ class MembershipStatusService
             'timeline' => $this->timeline($profile),
             'joiningFee' => $profile->joiningFeeObligation === null ? null : [
                 'status' => $profile->joiningFeeObligation->status->value,
+                'dueDate' => $profile->joiningFeeObligation->due_date?->toDateString(),
                 'amountCents' => $profile->joiningFeeObligation->amount_cents,
             ],
         ];
@@ -138,7 +139,7 @@ class MembershipStatusService
             MembershipStatusEnum::PENDING_APPROVAL => [
                 'isEligible' => false,
                 'label' => 'Pending approval',
-                'message' => 'Pay the $20 joining fee and wait for administrative approval. A membership number is assigned after approval.',
+                'message' => 'Pay the membership fee and wait for administrative approval. A membership number is assigned after approval.',
             ],
             MembershipStatusEnum::REJECTED => [
                 'isEligible' => false,
@@ -153,13 +154,15 @@ class MembershipStatusService
             MembershipStatusEnum::SUSPENDED => [
                 'isEligible' => false,
                 'label' => 'Suspended',
-                'message' => 'Resolve outstanding contributions to restore good standing.',
+                'message' => $profile->suspension_reason === AnnualFeeService::REASON_OVERDUE_FEE
+                    ? 'Pay the overdue annual membership fee to restore good standing.'
+                    : 'Resolve outstanding contributions to restore good standing.',
             ],
             default => match ($eligibility) {
                 EligibilityStatusEnum::PROBATIONARY => [
                     'isEligible' => false,
                     'label' => 'Probationary',
-                    'message' => 'Complete the 90-day probation (from your joining fee payment date) and all required contributions to become eligible.',
+                    'message' => 'Complete the 90-day probation (from your first fee payment date) and all required contributions to become eligible.',
                 ],
                 EligibilityStatusEnum::NOT_ELIGIBLE => [
                     'isEligible' => false,

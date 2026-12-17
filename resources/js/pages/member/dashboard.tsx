@@ -67,7 +67,7 @@ type DashboardProps = {
 
 export default function MemberDashboardPage() {
     return (
-        <div className="mx-auto w-full max-w-7xl p-4 md:p-6">
+        <div className="w-full p-4 md:p-6">
             <DashboardContent />
         </div>
     );

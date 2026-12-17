@@ -57,7 +57,7 @@ export default function ReceiptDetailPage() {
                 </Button>
             }
         >
-            <div className="print-area mx-auto max-w-2xl print:max-w-none">
+            <div className="print-area print:max-w-none">
                 <Card className="print:border-0 print:shadow-none">
                     <CardContent className="p-8">
                         <div className="flex items-center justify-between border-b border-sage pb-6">

@@ -22,7 +22,7 @@ export default function Appearance() {
 
             <AccountTabs />
 
-            <Card className="max-w-2xl">
+            <Card className="w-full">
                 <CardHeader>
                     <CardTitle>Theme</CardTitle>
                 </CardHeader>

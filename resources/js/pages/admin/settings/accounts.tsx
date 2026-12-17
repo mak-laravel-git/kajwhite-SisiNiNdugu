@@ -37,7 +37,7 @@ export default function AdminAccountsPage() {
                 </ButtonLink>
             }
         >
-            <div className="max-w-2xl space-y-4">
+            <div className="space-y-4">
                 <Card className="bg-sage/40">
                     <CardContent>
                         <div className="flex items-start gap-2">

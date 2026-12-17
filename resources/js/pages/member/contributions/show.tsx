@@ -98,7 +98,7 @@ export default function MemberContributionShowPage() {
                 </ButtonLink>
             }
         >
-            <div className="mx-auto max-w-2xl space-y-6">
+            <div className="space-y-6">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle>Contribution status</CardTitle>

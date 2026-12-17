@@ -62,7 +62,7 @@ function Editor({ announcement, campaigns }: Props) {
                 { label: 'Edit' },
             ]}
         >
-            <div className="space-y-6">
+            <div className="max-w-2xl space-y-6">
                 <Card>
                     <CardContent className="space-y-3">
                         <div className="flex flex-wrap items-center gap-2">

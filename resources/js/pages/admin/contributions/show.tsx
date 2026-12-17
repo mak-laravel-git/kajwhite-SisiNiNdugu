@@ -163,7 +163,7 @@ export default function ContributionDetailPage() {
                     />
                 </div>
             </Modal>
-            <Card className="w-full">
+            <Card className="mx-auto max-w-2xl">
                 <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle>{contribution.campaign.title}</CardTitle>
                     <StatusBadge

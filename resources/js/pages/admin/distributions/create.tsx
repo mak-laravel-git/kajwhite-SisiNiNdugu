@@ -89,7 +89,7 @@ export default function CreateDistributionPage() {
                 { label: 'Record' },
             ]}
         >
-            <div className="w-full">
+            <div className="max-w-2xl">
                 <Card>
                     <CardHeader>
                         <CardTitle>Distribution Details</CardTitle>
@@ -231,7 +231,9 @@ export default function CreateDistributionPage() {
                                         <span className="text-ink/60">
                                             Administrative Fee
                                         </span>
-                                        <span>{formatCurrency(fee / 100)}</span>
+                                        <span>
+                                            {formatCurrency(fee / 100)}
+                                        </span>
                                     </div>
                                     <div className="flex justify-between border-t border-sage pt-2">
                                         <span className="font-semibold">

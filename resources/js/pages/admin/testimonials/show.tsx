@@ -48,7 +48,7 @@ export default function AdminTestimonialDetailPage() {
                 { label: 'Review' },
             ]}
         >
-            <div className="w-full">
+            <div className="max-w-2xl">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle>Testimonial</CardTitle>

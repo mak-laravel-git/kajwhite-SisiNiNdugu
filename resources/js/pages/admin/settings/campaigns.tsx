@@ -25,7 +25,7 @@ export default function CampaignSettingsPage() {
                 { label: 'Campaigns' },
             ]}
         >
-            <div className="w-full">
+            <div className="max-w-2xl">
                 <RuleList
                     title="Campaigns"
                     rules={[

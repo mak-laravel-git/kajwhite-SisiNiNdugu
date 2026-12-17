@@ -45,7 +45,7 @@ export default function CreateTestimonialPage() {
                 { label: testimonial ? 'Edit' : 'New' },
             ]}
         >
-            <div className="w-full">
+            <div className="max-w-2xl">
                 <Card>
                     <CardHeader>
                         <CardTitle>Your Testimonial</CardTitle>

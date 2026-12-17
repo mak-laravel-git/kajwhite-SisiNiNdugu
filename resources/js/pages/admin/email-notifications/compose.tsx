@@ -36,7 +36,7 @@ export default function ComposeEmailPage() {
                 { label: 'Compose' },
             ]}
         >
-            <div className="w-full">
+            <div className="max-w-2xl">
                 <Card>
                     <CardHeader>
                         <CardTitle>New Email</CardTitle>

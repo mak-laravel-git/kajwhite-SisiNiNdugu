@@ -36,7 +36,7 @@ export default function MembershipContentPage() {
                 { label: 'Membership' },
             ]}
         >
-            <div className="w-full">
+            <div className="max-w-2xl">
                 <Card>
                     <CardHeader>
                         <CardTitle>Membership Overview</CardTitle>

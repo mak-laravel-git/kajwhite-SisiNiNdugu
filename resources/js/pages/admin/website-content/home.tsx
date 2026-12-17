@@ -40,7 +40,7 @@ export default function HomeContentPage() {
                 { label: 'Homepage' },
             ]}
         >
-            <div className="w-full">
+            <div className="max-w-2xl">
                 <Card>
                     <CardHeader>
                         <CardTitle>Hero Section</CardTitle>

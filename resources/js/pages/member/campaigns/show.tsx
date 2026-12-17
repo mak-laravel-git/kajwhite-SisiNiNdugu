@@ -67,7 +67,7 @@ export default function MemberCampaignShowPage() {
                 </ButtonLink>
             }
         >
-            <div className="space-y-6">
+            <div className="mx-auto max-w-3xl space-y-6">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle>Campaign details</CardTitle>

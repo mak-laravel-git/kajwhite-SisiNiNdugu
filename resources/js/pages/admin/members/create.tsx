@@ -78,7 +78,7 @@ export default function CreateMemberPage() {
             title="Add Member"
             description="Manually create a new member record"
         >
-            <div className="w-full">
+            <div className="max-w-2xl">
                 <Card>
                     <CardHeader>
                         <CardTitle>Member Information</CardTitle>

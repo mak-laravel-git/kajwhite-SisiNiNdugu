@@ -45,7 +45,7 @@ export default function ShowUser({ user }: { user: AdminUser }) {
                 <motion.div
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="w-full"
+                    className="mx-auto max-w-lg"
                 >
                     <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
                         <div className="flex flex-col items-center gap-3 border-b bg-muted/40 p-6 text-center">

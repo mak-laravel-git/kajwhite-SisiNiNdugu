@@ -40,7 +40,7 @@ export default function EditMemberPage() {
                 { label: 'Edit' },
             ]}
         >
-            <form onSubmit={submit} className="w-full">
+            <form onSubmit={submit} className="max-w-2xl">
                 <Card>
                     <CardHeader>
                         <CardTitle>Edit Member</CardTitle>

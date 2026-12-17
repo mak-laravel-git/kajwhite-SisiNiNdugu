@@ -48,7 +48,7 @@ export default function AboutContentPage() {
                 { label: 'About' },
             ]}
         >
-            <div className="space-y-4">
+            <div className="max-w-2xl space-y-4">
                 <Card>
                     <CardHeader>
                         <CardTitle>About Text</CardTitle>

@@ -75,7 +75,7 @@ export default function EditCampaignPage() {
                 { label: 'Edit' },
             ]}
         >
-            <form onSubmit={submit} className="w-full">
+            <form onSubmit={submit} className="max-w-2xl">
                 <Card>
                     <CardHeader>
                         <CardTitle>Payment deadline</CardTitle>

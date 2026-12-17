@@ -57,7 +57,7 @@ export default function ContactMessageDetailPage() {
                 </>
             }
         >
-            <div className="space-y-4">
+            <div className="max-w-2xl space-y-4">
                 <Card>
                     <CardHeader>
                         <CardTitle>Message</CardTitle>

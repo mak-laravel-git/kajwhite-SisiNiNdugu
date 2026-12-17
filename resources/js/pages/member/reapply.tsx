@@ -89,7 +89,7 @@ export default function ReapplyPage() {
             title="Reapply for Membership"
             description="Check your details, accept the policies and submit a new application"
         >
-            <form onSubmit={submit} className="space-y-6">
+            <form onSubmit={submit} className="max-w-2xl space-y-6">
                 {errors.reapply && (
                     <p className="text-sm text-error">{errors.reapply}</p>
                 )}

@@ -189,7 +189,7 @@ export default function CreateCampaignPage() {
                 { label: 'Create' },
             ]}
         >
-            <form onSubmit={submit} className="space-y-6">
+            <form onSubmit={submit} className="mx-auto max-w-3xl space-y-6">
                 <Card>
                     <CardHeader>
                         <CardTitle>Linked claim</CardTitle>

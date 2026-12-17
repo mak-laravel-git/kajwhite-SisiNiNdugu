@@ -34,7 +34,7 @@ export default function Profile({
 
             <AccountTabs />
 
-            <div className="w-full">
+            <div className="max-w-2xl">
                 <Card>
                     <CardHeader>
                         <CardTitle>Profile information</CardTitle>

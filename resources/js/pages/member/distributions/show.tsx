@@ -54,7 +54,7 @@ export default function DistributionDetailPage() {
                 </ButtonLink>
             }
         >
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="mx-auto grid max-w-3xl gap-6 lg:grid-cols-2">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle>Summary</CardTitle>
@@ -131,7 +131,8 @@ export default function DistributionDetailPage() {
                             </span>
                             <span className="font-bold text-brand">
                                 {formatCurrency(
-                                    distribution.distributionAmountCents / 100,
+                                    distribution.distributionAmountCents /
+                                        100,
                                 )}
                             </span>
                         </div>

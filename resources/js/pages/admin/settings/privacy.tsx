@@ -13,7 +13,7 @@ export default function PrivacySettingsPage() {
                 { label: 'Privacy' },
             ]}
         >
-            <div className="w-full">
+            <div className="max-w-2xl">
                 <RuleList
                     title="Data Visibility"
                     rules={[

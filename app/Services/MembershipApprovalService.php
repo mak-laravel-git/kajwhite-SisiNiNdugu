@@ -7,6 +7,7 @@ use App\Enums\JoiningFeeStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\MemberProfile;
+use App\Models\MembershipPeriod;
 use App\Models\User;
 use App\Notifications\MembershipStatusNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -136,6 +137,8 @@ class MembershipApprovalService
                 'removal_reason' => null,
                 'reapplication_eligible_at' => null,
             ]);
+
+            app(MembershipPeriodService::class)->open($locked, MembershipPeriod::SOURCE_APPLICATION, $paidAt);
 
             $this->recordActivity($admin, 'Approved membership application', "{$locked->user->name} (#{$number})");
             $locked->user->notify(new MembershipStatusNotification(MembershipStatusNotification::APPROVED));

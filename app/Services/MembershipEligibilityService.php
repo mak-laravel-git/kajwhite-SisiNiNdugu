@@ -242,6 +242,8 @@ class MembershipEligibilityService
                 'reviewed_by' => $admin->id,
             ]);
 
+            app(MembershipPeriodService::class)->close($locked, $reason);
+
             MembershipEvent::create([
                 'member_profile_id' => $locked->id,
                 'type' => MembershipEvent::TYPE_REMOVED,
@@ -294,6 +296,8 @@ class MembershipEligibilityService
                 'eligibility_status' => EligibilityStatusEnum::NOT_ELIGIBLE,
                 'reviewed_by' => $admin->id,
             ]);
+
+            app(MembershipPeriodService::class)->close($locked, $reason);
 
             MembershipEvent::create([
                 'member_profile_id' => $locked->id,

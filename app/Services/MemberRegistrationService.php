@@ -11,6 +11,7 @@ use App\Models\AdminActivity;
 use App\Models\MemberImportBatch;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
+use App\Models\MembershipPeriod;
 use App\Models\User;
 use App\Notifications\AdminAlertNotification;
 use App\Notifications\MemberAccountCreatedNotification;
@@ -179,6 +180,8 @@ class MemberRegistrationService
             'approved_at' => $joinedAt,
             'reviewed_by' => $admin?->id,
         ]);
+
+        app(MembershipPeriodService::class)->open($profile, MembershipPeriod::SOURCE_EXISTING);
 
         $profile->joiningFeeObligation()->firstOrFail()->update([
             'status' => JoiningFeeStatusEnum::EXEMPT,

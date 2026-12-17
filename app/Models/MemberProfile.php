@@ -112,6 +112,14 @@ class MemberProfile extends Model
     }
 
     /**
+     * @return HasMany<MembershipPeriod, $this>
+     */
+    public function membershipPeriods(): HasMany
+    {
+        return $this->hasMany(MembershipPeriod::class);
+    }
+
+    /**
      * @return HasMany<JoiningFeeObligation, $this>
      */
     public function feeObligations(): HasMany

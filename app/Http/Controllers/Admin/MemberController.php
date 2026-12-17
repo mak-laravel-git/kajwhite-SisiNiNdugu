@@ -17,6 +17,7 @@ use App\Services\ClaimDirectoryService;
 use App\Services\MemberDirectoryService;
 use App\Services\MemberRegistrationService;
 use App\Services\MembershipEligibilityService;
+use App\Services\MembershipPeriodService;
 use App\Services\MembershipRestoreService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -141,6 +142,7 @@ class MemberController extends Controller
 
         return Inertia::render('admin/members/show', [
             'member' => MemberProfileResource::make($member)->resolve(),
+            'membershipHistory' => app(MembershipPeriodService::class)->history($member),
             'joiningFee' => $member->joiningFeeObligation === null
                 ? null
                 : JoiningFeeResource::make($member->joiningFeeObligation)->resolve(),

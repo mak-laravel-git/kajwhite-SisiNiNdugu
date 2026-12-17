@@ -3,6 +3,8 @@ import { Edit } from 'lucide-react';
 import React, { useState } from 'react';
 import { terminate } from '@/actions/App/Http/Controllers/Admin/MemberController';
 import { remove } from '@/actions/App/Http/Controllers/Admin/MembershipEligibilityController';
+import { MembershipHistory } from '@/components/membership-history';
+import type { MembershipPeriod } from '@/components/membership-history';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
@@ -28,49 +30,57 @@ import {
 } from '@/lib/utils';
 
 export default function AdminMemberDetailPage() {
-    const { member, restore, feeHistory, contributions, receipts, claims } =
-        usePage<{
-            member: Member | null;
-            restore: {
-                fees: { label: string; amountCents: number }[];
-                totalCents: number;
-                hasUnpaidContributions: boolean;
-            } | null;
-            feeHistory: {
-                id: string;
-                label: string;
-                isOverdue: boolean;
-                dueDate: string | null;
-                amountCents: number;
-                status: string;
-                paymentReference: string | null;
-                verifiedAt: string | null;
-            }[];
-            contributions: {
-                id: string;
-                campaignTitle: string;
-                amountCents: number;
-                status: string;
-                submittedAt: string | null;
-                verifiedAt: string | null;
-            }[];
-            receipts: {
-                id: string;
-                receiptNumber: string;
-                type: string;
-                amountCents: number;
-                paidAt: string | null;
-                createdAt: string | null;
-            }[];
-            claims: {
-                id: string;
-                claimReference: string;
-                deceasedName: string;
-                relationship: string;
-                status: string;
-                submittedAt: string;
-            }[];
-        }>().props;
+    const {
+        member,
+        membershipHistory,
+        restore,
+        feeHistory,
+        contributions,
+        receipts,
+        claims,
+    } = usePage<{
+        member: Member | null;
+        membershipHistory: MembershipPeriod[];
+        restore: {
+            fees: { label: string; amountCents: number }[];
+            totalCents: number;
+            hasUnpaidContributions: boolean;
+        } | null;
+        feeHistory: {
+            id: string;
+            label: string;
+            isOverdue: boolean;
+            dueDate: string | null;
+            amountCents: number;
+            status: string;
+            paymentReference: string | null;
+            verifiedAt: string | null;
+        }[];
+        contributions: {
+            id: string;
+            campaignTitle: string;
+            amountCents: number;
+            status: string;
+            submittedAt: string | null;
+            verifiedAt: string | null;
+        }[];
+        receipts: {
+            id: string;
+            receiptNumber: string;
+            type: string;
+            amountCents: number;
+            paidAt: string | null;
+            createdAt: string | null;
+        }[];
+        claims: {
+            id: string;
+            claimReference: string;
+            deceasedName: string;
+            relationship: string;
+            status: string;
+            submittedAt: string;
+        }[];
+    }>().props;
     const [ending, setEnding] = useState<'remove' | 'terminate' | null>(null);
     const endForm = useForm({ reason: '' });
     const restoreForm = useForm<{
@@ -374,16 +384,29 @@ export default function AdminMemberDetailPage() {
                                         )}
                                         <div className="flex justify-between">
                                             <span className="text-ink/60">
-                                                Applied
+                                                Registration date
                                             </span>
                                             <span className="font-medium">
                                                 {formatDate(member.appliedAt)}
                                             </span>
                                         </div>
+                                        {membershipHistory[0]?.feePaidAt && (
+                                            <div className="flex justify-between">
+                                                <span className="text-ink/60">
+                                                    Fee payment date
+                                                </span>
+                                                <span className="font-medium">
+                                                    {formatDate(
+                                                        membershipHistory[0]
+                                                            .feePaidAt,
+                                                    )}
+                                                </span>
+                                            </div>
+                                        )}
                                         {member.approvedAt && (
                                             <div className="flex justify-between">
                                                 <span className="text-ink/60">
-                                                    Approved
+                                                    Official joining date
                                                 </span>
                                                 <span className="font-medium">
                                                     {formatDate(
@@ -480,6 +503,28 @@ export default function AdminMemberDetailPage() {
                                     </CardContent>
                                 </Card>
                             </div>
+                        ),
+                    },
+                    {
+                        label: 'Membership History',
+                        value: 'history',
+                        content: (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Membership history</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    {membershipHistory.length > 0 ? (
+                                        <MembershipHistory
+                                            periods={membershipHistory}
+                                        />
+                                    ) : (
+                                        <p className="text-sm text-ink/60">
+                                            This person has not joined yet.
+                                        </p>
+                                    )}
+                                </CardContent>
+                            </Card>
                         ),
                     },
                     {

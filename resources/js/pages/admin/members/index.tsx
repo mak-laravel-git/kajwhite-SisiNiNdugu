@@ -51,7 +51,7 @@ export default function AdminMembersPage() {
             m.state,
             m.city,
             membershipStatusLabel[m.membershipStatus ?? m.status],
-            formatDate(m.approvedAt ?? m.appliedAt),
+            formatDate(m.approvedAt),
         ]);
         const csv = [headers, ...rows]
             .map((r) =>
@@ -186,7 +186,7 @@ export default function AdminMembersPage() {
                                     />
                                 </TableCell>
                                 <TableCell className="text-xs text-ink/60">
-                                    {formatDate(m.approvedAt ?? m.appliedAt)}
+                                    {formatDate(m.approvedAt)}
                                 </TableCell>
                                 <TableCell>
                                     <ButtonLink

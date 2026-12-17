@@ -243,7 +243,9 @@ class CampaignPublicationService
 
     /**
      * Who a campaign published now would be shared between: every approved
-     * member with a membership number, except the bereaved member.
+     * member with a membership number whose official joining date has been
+     * reached, except the bereaved member. Members from before this system may
+     * have no date.
      *
      * @return Collection<int, MemberProfile>
      */
@@ -252,6 +254,9 @@ class CampaignPublicationService
         return MemberProfile::query()
             ->whereNotNull('membership_number')
             ->where('membership_status', MembershipStatusEnum::APPROVED)
+            ->where(fn (Builder $query) => $query
+                ->whereNull('approved_at')
+                ->orWhere('approved_at', '<=', now()))
             ->when($bereavedProfileId, fn (Builder $query) => $query->whereKeyNot($bereavedProfileId))
             ->orderBy('membership_number')
             ->get();

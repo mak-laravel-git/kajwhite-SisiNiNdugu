@@ -216,6 +216,8 @@ class AnnualFeeService
                 'reapplication_eligible_at' => null,
             ]);
 
+            app(MembershipPeriodService::class)->close($locked, self::REASON_UNPAID_REMOVAL);
+
             MembershipEvent::create([
                 'member_profile_id' => $locked->id,
                 'type' => MembershipEvent::TYPE_TERMINATED,

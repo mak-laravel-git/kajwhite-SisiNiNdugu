@@ -9,6 +9,7 @@ use App\Models\AdminActivity;
 use App\Models\JoiningFeeObligation;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
+use App\Models\MembershipPeriod;
 use App\Models\User;
 use App\Notifications\MembershipStatusNotification;
 use Carbon\CarbonInterface;
@@ -125,7 +126,11 @@ class MembershipRestoreService
                 'removed_at' => null,
                 'removal_reason' => null,
                 'reviewed_by' => $admin->id,
+                // Coming back is a new joining date; the old one stays in the history.
+                'approved_at' => now(),
             ]);
+
+            app(MembershipPeriodService::class)->open($locked, MembershipPeriod::SOURCE_RESTORED, $paidAt);
 
             $this->probation->record($locked, MembershipEvent::TYPE_REINSTATED, $admin, 'restored_after_fee_removal');
 

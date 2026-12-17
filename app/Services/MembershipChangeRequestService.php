@@ -6,6 +6,7 @@ use App\Enums\ChangeRequestStatusEnum;
 use App\Enums\FamilyRelationshipEnum;
 use App\Models\AdminActivity;
 use App\Models\FamilyMember;
+use App\Models\FamilyMemberChange;
 use App\Models\MemberProfile;
 use App\Models\MembershipChangeRequest;
 use App\Models\User;
@@ -29,8 +30,7 @@ class MembershipChangeRequestService
      *     next_of_kin?: array{name: string, relationship: string, contactNumber: string},
      *     family?: array{
      *         add?: list<array{name: string, relationship: string}>,
-     *         update?: list<array{id: int|string, name: string, relationship: string}>,
-     *         remove?: list<int|string>
+     *         update?: list<array{id: int|string, name: string, relationship: string}>
      *     }
      * }  $proposed
      */
@@ -109,7 +109,12 @@ class MembershipChangeRequestService
             }
 
             if (isset($proposed['family']) && is_array($proposed['family'])) {
-                $this->applyFamilyChanges($profile, $proposed['family']);
+                $this->applyFamilyChanges($profile, $proposed['family'], [
+                    'source' => FamilyMemberChange::SOURCE_CHANGE_REQUEST,
+                    'changed_by' => $locked->requested_by,
+                    'approved_by' => $admin->id,
+                    'membership_change_request_id' => $locked->id,
+                ]);
             }
 
             $locked->update([
@@ -173,7 +178,7 @@ class MembershipChangeRequestService
         $hasKin = isset($proposed['next_of_kin']) && is_array($proposed['next_of_kin']) && $proposed['next_of_kin'] !== [];
         $family = $proposed['family'] ?? null;
         $hasFamily = is_array($family) && (
-            ! empty($family['add']) || ! empty($family['update']) || ! empty($family['remove'])
+            ! empty($family['add']) || ! empty($family['update'])
         );
 
         if (! $hasProfile && ! $hasKin && ! $hasFamily) {
@@ -196,7 +201,6 @@ class MembershipChangeRequestService
 
         $ids = collect($family['update'] ?? [])
             ->pluck('id')
-            ->merge($family['remove'] ?? [])
             ->map(fn ($id): int => (int) $id)
             ->unique()
             ->values();
@@ -206,6 +210,7 @@ class MembershipChangeRequestService
         }
 
         $owned = FamilyMember::query()
+            ->active()
             ->where('member_profile_id', $profile->id)
             ->whereIn('id', $ids)
             ->pluck('id')
@@ -219,27 +224,19 @@ class MembershipChangeRequestService
     }
 
     /**
+     * Removal is not offered: a family record can only be added or changed.
+     *
      * @param  array{
      *     add?: list<array{name: string, relationship: string}>,
-     *     update?: list<array{id: int|string, name: string, relationship: string}>,
-     *     remove?: list<int|string>
+     *     update?: list<array{id: int|string, name: string, relationship: string}>
      * }  $family
+     * @param  array{source: string, changed_by: int|null, approved_by: int, membership_change_request_id: int}  $context
      */
-    private function applyFamilyChanges(MemberProfile $profile, array $family): void
+    private function applyFamilyChanges(MemberProfile $profile, array $family, array $context): void
     {
-        foreach ($family['remove'] ?? [] as $id) {
-            $member = FamilyMember::query()
-                ->where('member_profile_id', $profile->id)
-                ->whereKey((int) $id)
-                ->first();
-
-            if ($member !== null) {
-                $this->family->remove($member);
-            }
-        }
-
         foreach ($family['update'] ?? [] as $row) {
             $member = FamilyMember::query()
+                ->active()
                 ->where('member_profile_id', $profile->id)
                 ->whereKey((int) $row['id'])
                 ->first();
@@ -252,6 +249,7 @@ class MembershipChangeRequestService
                 $member,
                 FamilyRelationshipEnum::from($row['relationship']),
                 $row['name'],
+                $context,
             );
         }
 
@@ -260,6 +258,7 @@ class MembershipChangeRequestService
                 $profile,
                 FamilyRelationshipEnum::from($row['relationship']),
                 $row['name'],
+                $context,
             );
         }
     }

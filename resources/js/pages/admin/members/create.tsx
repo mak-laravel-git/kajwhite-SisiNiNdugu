@@ -241,7 +241,7 @@ export default function CreateMemberPage() {
                             <div className="rounded-md bg-sage/40 p-3">
                                 <p className="text-xs text-ink/70">
                                     {form.data.existing_member
-                                        ? 'This member is added as approved and eligible, with no joining fee or probation.'
+                                        ? 'This member is added as approved and eligible, with no probation. Their first annual fee is due on January 31.'
                                         : 'Membership number will be assigned automatically upon approval. The new member will start with pending status and can be approved from the Applications page.'}{' '}
                                     A temporary password and activation link
                                     will be emailed to them.

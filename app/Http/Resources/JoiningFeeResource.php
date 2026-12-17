@@ -43,6 +43,8 @@ class JoiningFeeResource extends JsonResource
      * @return array{
      *     id: string,
      *     status: string,
+     *     label: string,
+     *     dueDate: string|null,
      *     amountCents: int,
      *     rejectionReason: string|null,
      *     verifiedAt: string|null,
@@ -59,6 +61,9 @@ class JoiningFeeResource extends JsonResource
         return [
             'id' => (string) $obligation->id,
             'status' => $obligation->status->value,
+            'label' => $obligation->label(),
+            'dueDate' => $obligation->due_date?->toDateString(),
+            'isOverdue' => $obligation->isPastDue(),
             'amountCents' => $obligation->amount_cents,
             'rejectionReason' => $obligation->rejection_reason,
             'verifiedAt' => $obligation->verified_at?->toIso8601String(),
@@ -86,6 +91,9 @@ class JoiningFeeResource extends JsonResource
             'id' => (string) $obligation->id,
             'memberProfileId' => (string) $obligation->member_profile_id,
             'memberName' => $obligation->memberProfile?->user?->name ?? 'Member',
+            'label' => $obligation->label(),
+            'dueDate' => $obligation->due_date?->toDateString(),
+            'isOverdue' => $obligation->isPastDue(),
             'amountCents' => $obligation->amount_cents,
             'status' => $obligation->status->value,
             'paymentReference' => $submission?->reference,

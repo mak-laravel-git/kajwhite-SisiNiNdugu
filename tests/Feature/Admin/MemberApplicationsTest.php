@@ -123,7 +123,7 @@ test('approval fails until the joining fee is verified', function () {
         ->and($profile->membership_number)->toBeNull();
 });
 
-test('approval starts probation on the verified joining fee payment date', function () {
+test('approval starts probation on the approval date, not the fee payment date', function () {
     $this->actingAs(adminUser());
     $profile = pendingApplication();
     $paidAt = now()->subDays(17)->toDateString();
@@ -136,9 +136,9 @@ test('approval starts probation on the verified joining fee payment date', funct
 
     expect($profile->membership_status)->toBe(MembershipStatusEnum::APPROVED)
         ->and($profile->eligibility_status)->toBe(EligibilityStatusEnum::PROBATIONARY)
-        ->and($profile->probation_start_date->toDateString())->toBe($paidAt)
+        ->and($profile->probation_start_date->toDateString())->toBe(now()->toDateString())
         ->and($profile->probation_end_date->toDateString())->toBe(
-            now()->subDays(17)->addDays(MemberProfile::probationDays())->toDateString()
+            now()->addDays(MemberProfile::probationDays())->toDateString()
         );
 });
 
@@ -262,7 +262,7 @@ test('the admin dashboard reports real member statistics', function () {
             ->where('membershipGrowth.5.members', 4)
             ->where('auth.user.name', $admin->name)
             ->where('joiningFeeStats.pendingSubmittedCount', 1)
-            ->where('joiningFeeStats.verifiedTotalCents', 2000)
+            ->where('joiningFeeStats.verifiedTotalCents', 1000)
             ->has('pendingJoiningFees', 1)
             ->where('pendingJoiningFees.0.memberName', 'Fee Submitted')
             ->where('pendingJoiningFees.0.memberProfileId', (string) $submittedProfile->id)

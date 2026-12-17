@@ -155,7 +155,7 @@ export default function MemberImportShowPage() {
                         <>
                             <p className="max-w-xl text-sm text-ink/70">
                                 {counts.ready > 0
-                                    ? `${counts.ready} members will be added as existing members: approved and eligible, membership numbers kept, no joining fee or probation. No email is sent.`
+                                    ? `${counts.ready} members will be added as existing members: approved and eligible, membership numbers kept, no probation. Their first annual fee is due on January 31. No email is sent.`
                                     : 'There is nothing to import. Fix the rows below in your file and upload it again.'}
                             </p>
                             <Button

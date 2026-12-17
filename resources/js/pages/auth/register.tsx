@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import {
     CheckCircle2,
     ChevronLeft,
@@ -15,6 +15,7 @@ import {
     User,
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { FamilyPermanenceNote } from '@/components/member/family-permanence-note';
 import { Button } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
@@ -70,18 +71,18 @@ const NAME_LISTS: { field: NameListField; label: string; singular: string }[] =
         { field: 'sisters', label: 'Sisters', singular: 'Sister' },
     ];
 
-const POLICY_POINTS = [
+const policyPoints = (annualFee: number) => [
     <>
         Membership is open only to residents of{' '}
         <strong>Washington DC, Maryland, and Virginia</strong>
     </>,
     <>
-        One-time <strong>$20 joining fee</strong> paid before approval — no
-        recurring subscription
+        <strong>${annualFee} annual membership fee</strong> paid before approval
+        and renewed every year
     </>,
     <>
-        <strong>90-day probationary period</strong> starts from the joining-fee
-        payment date
+        <strong>90-day probationary period</strong> starts from the approval
+        date, and starts again after any late payment
     </>,
     <>
         <strong>Mandatory campaign contributions</strong> when losses occur
@@ -212,6 +213,7 @@ function initialRegisterState(): { step: number; form: RegisterForm } {
 
 export default function Register({ passwordRules: _passwordRules }: Props) {
     void _passwordRules;
+    const { annualFee } = usePage().props.snnPolicy;
     const initial = initialRegisterState();
     const [step, setStep] = useState(initial.step);
     const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
@@ -651,6 +653,7 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
                                     include family members you have. You can add
                                     multiple children, brothers, and sisters.
                                 </p>
+                                <FamilyPermanenceNote />
                                 <Input
                                     label="Spouse's Name"
                                     value={data.spouse}
@@ -779,15 +782,17 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
                                         Membership Terms
                                     </h3>
                                     <ul className="space-y-2 text-sm text-ink/70">
-                                        {POLICY_POINTS.map((point, i) => (
-                                            <li
-                                                key={i}
-                                                className="flex items-start gap-2"
-                                            >
-                                                <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-success" />
-                                                <span>{point}</span>
-                                            </li>
-                                        ))}
+                                        {policyPoints(annualFee).map(
+                                            (point, i) => (
+                                                <li
+                                                    key={i}
+                                                    className="flex items-start gap-2"
+                                                >
+                                                    <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-success" />
+                                                    <span>{point}</span>
+                                                </li>
+                                            ),
+                                        )}
                                     </ul>
                                 </div>
                                 {[

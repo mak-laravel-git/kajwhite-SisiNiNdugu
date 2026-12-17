@@ -89,7 +89,7 @@ test('the joining fee show page includes member and submission details', functio
             ->where('joiningFee.member.fullName', 'Patrick Vasquez')
             ->where('joiningFee.member.id', (string) $profile->id)
             ->where('joiningFee.submission.reference', 'ZELLE-SHOW')
-            ->where('joiningFee.amountCents', 2000));
+            ->where('joiningFee.amountCents', 1000));
 });
 
 test('an admin can verify and reject joining fees from the joining fees routes', function () {

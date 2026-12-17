@@ -3,6 +3,7 @@
 use App\Enums\FamilyRelationshipEnum;
 use App\Models\FamilyMember;
 use App\Models\MemberProfile;
+use App\Models\User;
 use App\Services\FamilyMemberService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -71,10 +72,18 @@ test('forProfile lists rows in creation order and handles a missing profile', fu
         ->and($this->service->forProfile(null))->toBe([]);
 });
 
-test('remove deletes the row', function () {
-    $member = $this->service->add($this->profile, FamilyRelationshipEnum::SISTER, 'Dada');
+test('a deactivated record is kept, hidden from the family and frees its slot', function () {
+    $admin = User::factory()->create();
+    $spouse = $this->service->add($this->profile, FamilyRelationshipEnum::SPOUSE, 'Asha');
 
-    $this->service->remove($member);
+    $this->service->deactivate($spouse, $admin, 'Divorced');
 
-    expect(FamilyMember::count())->toBe(0);
+    expect(FamilyMember::count())->toBe(1)
+        ->and($this->service->forProfile($this->profile))->toBe([])
+        ->and($this->service->records($this->profile)[0]['inactiveReason'])->toBe('Divorced');
+
+    $this->service->add($this->profile, FamilyRelationshipEnum::SPOUSE, 'Mary');
+
+    expect(fn () => $this->service->reactivate($spouse, $admin, 'Mistake'))
+        ->toThrow(ValidationException::class);
 });

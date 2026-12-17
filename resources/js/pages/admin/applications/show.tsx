@@ -48,13 +48,8 @@ type Props = {
 };
 
 export default function ApplicationDetailPage() {
-    const {
-        member,
-        nextMembershipNumber,
-        joiningFee,
-        canApprove,
-        snnPolicy,
-    } = usePage<Props>().props;
+    const { member, nextMembershipNumber, joiningFee, canApprove, snnPolicy } =
+        usePage<Props>().props;
     const probationDays = snnPolicy?.probationDays ?? 90;
     const [action, setAction] = useState<
         'approve' | 'reject' | 'request' | 'reject-fee' | null
@@ -243,7 +238,7 @@ export default function ApplicationDetailPage() {
 
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between">
-                            <CardTitle>Joining Fee</CardTitle>
+                            <CardTitle>Membership Fee</CardTitle>
                             {joiningFee && (
                                 <StatusBadge
                                     status={joiningFee.status}
@@ -254,7 +249,7 @@ export default function ApplicationDetailPage() {
                         <CardContent className="space-y-3 text-sm">
                             {!joiningFee ? (
                                 <p className="text-ink/50">
-                                    No joining fee record yet.
+                                    No membership fee record yet.
                                 </p>
                             ) : (
                                 <>
@@ -360,8 +355,8 @@ export default function ApplicationDetailPage() {
                             <CardContent className="space-y-3">
                                 {!canApprove && (
                                     <p className="text-xs text-ink/60">
-                                        Verify the joining fee before approving
-                                        this application.
+                                        Verify the membership fee before
+                                        approving this application.
                                     </p>
                                 )}
                                 <div className="flex flex-col gap-2">
@@ -408,7 +403,7 @@ export default function ApplicationDetailPage() {
                                     {action === 'request' &&
                                         'Request Information'}
                                     {action === 'reject-fee' &&
-                                        'Reject Joining Fee'}
+                                        'Reject Membership Fee'}
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-3">
@@ -416,8 +411,8 @@ export default function ApplicationDetailPage() {
                                     <div className="rounded-md border border-success/20 bg-success-soft p-3 text-xs text-success">
                                         Approving will assign membership number
                                         #{nextMembershipNumber} and start the{' '}
-                                        {probationDays}-day probation from the
-                                        verified payment date.
+                                        {probationDays}-day probation from
+                                        today.
                                     </div>
                                 )}
                                 <Textarea

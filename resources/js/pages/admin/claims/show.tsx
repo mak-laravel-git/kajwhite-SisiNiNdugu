@@ -10,11 +10,16 @@ import React, { useState } from 'react';
 import {
     approve,
     document as documentRoute,
+    updatePaymentDetail,
+    verifyPaymentDetail,
     reject,
     requestInfo,
 } from '@/actions/App/Http/Controllers/Admin/ClaimController';
 import { ClaimDocuments } from '@/components/claims/claim-documents';
 import { ClaimTimeline } from '@/components/claims/claim-timeline';
+import { ZelleDetailsCard } from '@/components/claims/zelle-details-card';
+import type { ZelleDetails } from '@/components/claims/zelle-details-card';
+import { FamilyChangeList } from '@/components/family-change-list';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
@@ -53,7 +58,10 @@ function Row({
 }
 
 export default function AdminClaimDetailPage() {
-    const { claim } = usePage<{ claim: Claim }>().props;
+    const { claim, paymentDetail } = usePage<{
+        claim: Claim;
+        paymentDetail: ZelleDetails | null;
+    }>().props;
     const [action, setAction] = useState<Action | null>(null);
     const [confirmOpen, setConfirmOpen] = useState(false);
     const form = useForm({ notes: '' });
@@ -151,9 +159,9 @@ export default function AdminClaimDetailPage() {
                                 <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
                                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                                     <p>
-                                        Payee details differ from the member&apos;s
-                                        registered next of kin. Confirm before
-                                        approving.
+                                        Payee details differ from the
+                                        member&apos;s registered next of kin.
+                                        Confirm before approving.
                                     </p>
                                 </div>
                             )}
@@ -162,6 +170,13 @@ export default function AdminClaimDetailPage() {
                             </p>
                         </CardContent>
                     </Card>
+
+                    <ZelleDetailsCard
+                        details={paymentDetail}
+                        updateUrl={updatePaymentDetail.url(claimId)}
+                        verifyUrl={verifyPaymentDetail.url(claimId)}
+                        canEdit
+                    />
 
                     <Card>
                         <CardHeader>
@@ -196,6 +211,26 @@ export default function AdminClaimDetailPage() {
                 </div>
 
                 <div className="space-y-4">
+                    {(claim.familyChanges?.length ?? 0) > 0 && (
+                        <Card className="border-l-4 border-l-gold">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <AlertTriangle className="h-4 w-4 text-amber-600" />
+                                    Family record changed
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <p className="text-sm text-ink/70">
+                                    A record with this name was added or changed
+                                    after registration. Check the relationship
+                                    against the documents.
+                                </p>
+                                <FamilyChangeList
+                                    changes={claim.familyChanges ?? []}
+                                />
+                            </CardContent>
+                        </Card>
+                    )}
                     <Card>
                         <CardHeader>
                             <CardTitle>Verification</CardTitle>

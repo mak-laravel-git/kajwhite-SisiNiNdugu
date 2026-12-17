@@ -18,6 +18,7 @@ type Campaign = {
     deceasedName: string;
     publicDescription: string;
     privateNotes: string | null;
+    goalAmountCents: number | null;
     amountPerMemberCents: number;
     dateOfLoss: string | null;
     announcementAt: string | null;
@@ -40,6 +41,8 @@ type Obligation = {
 type Props = {
     campaign: Campaign;
     obligations: Obligation[];
+    zelleStatus: 'missing' | 'unverified' | 'verified';
+    snnAccountSetUp: boolean;
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -55,7 +58,8 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export default function AdminCampaignShowPage() {
-    const { campaign, obligations } = usePage<Props>().props;
+    const { campaign, obligations, zelleStatus, snnAccountSetUp } =
+        usePage<Props>().props;
 
     return (
         <AdminPage
@@ -93,14 +97,13 @@ export default function AdminCampaignShowPage() {
                             Close
                         </Button>
                     )}
-                    {(campaign.status === 'draft' ||
-                        campaign.status === 'published') && (
+                    {campaign.status === 'published' && (
                         <ButtonLink
                             href={`/admin/campaigns/${campaign.id}/edit`}
                             size="sm"
                             variant="outline"
                         >
-                            Edit amount & deadline
+                            Edit deadline
                         </ButtonLink>
                     )}
                     {campaign.claimId && (
@@ -115,6 +118,26 @@ export default function AdminCampaignShowPage() {
                 </div>
             }
         >
+            {campaign.collectionMethod === 'direct_family' &&
+                zelleStatus !== 'verified' && (
+                    <p
+                        className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+                        role="alert"
+                    >
+                        {zelleStatus === 'missing'
+                            ? 'The claim has no family Zelle details, so members cannot see where to pay. Add them on the claim page.'
+                            : "The family's Zelle details are not verified, so members cannot see where to pay. Verify them on the claim page."}
+                    </p>
+                )}
+            {campaign.collectionMethod === 'snn' && !snnAccountSetUp && (
+                <p
+                    className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+                    role="alert"
+                >
+                    SNN&apos;s account is not set up, so members cannot see
+                    where to pay. Add it in Settings → Payment.
+                </p>
+            )}
             <div className="grid gap-6 lg:grid-cols-3">
                 <Card className="lg:col-span-2">
                     <CardHeader className="flex flex-row items-center justify-between">
@@ -129,8 +152,22 @@ export default function AdminCampaignShowPage() {
                             {campaign.publicDescription}
                         </p>
                         <div className="grid gap-3 sm:grid-cols-2">
+                            {campaign.goalAmountCents !== null && (
+                                <p>
+                                    <span className="text-ink/60">Goal:</span>{' '}
+                                    {formatCurrency(
+                                        campaign.goalAmountCents / 100,
+                                    )}
+                                </p>
+                            )}
                             <p>
-                                <span className="text-ink/60">Amount:</span>{' '}
+                                <span className="text-ink/60">
+                                    Per member
+                                    {campaign.status === 'draft'
+                                        ? ' (estimated)'
+                                        : ''}
+                                    :
+                                </span>{' '}
                                 {formatCurrency(
                                     campaign.amountPerMemberCents / 100,
                                 )}

@@ -32,6 +32,7 @@ class ReapplicationController extends Controller
             'application' => MemberProfileResource::make(
                 $profile->load(['user', 'nextOfKin', 'familyMembers']),
             )->resolve(),
+            'feeAlreadyPaid' => $this->reapplications->hasPaidCurrentFee($profile),
         ]);
     }
 
@@ -42,10 +43,13 @@ class ReapplicationController extends Controller
         abort_if($profile === null, 403);
 
         $this->reapplications->reapply($profile, $request->validated());
+        $paid = $this->reapplications->hasPaidCurrentFee($profile);
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Your reapplication was submitted. Pay the joining fee so it can be reviewed.',
+            'message' => $paid
+                ? 'Your reapplication was submitted and is waiting for review.'
+                : 'Your reapplication was submitted. Pay the membership fee so it can be reviewed.',
         ]);
 
         return redirect()->route('member.joining-fee');

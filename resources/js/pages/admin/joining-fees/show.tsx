@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { StatusBadge } from '@/components/snn/badge';
@@ -9,18 +9,17 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
-import { Textarea } from '@/components/snn/input';
+import { Input, Textarea } from '@/components/snn/input';
 import { ConfirmDialog } from '@/components/snn/modal';
 import { AdminPage } from '@/components/snn/page';
-import {
-    formatCurrency,
-    formatDate,
-    joiningFeeStatusLabel,
-} from '@/lib/utils';
+import { formatCurrency, formatDate, joiningFeeStatusLabel } from '@/lib/utils';
 
 type JoiningFeeProp = {
     id: string;
     status: string;
+    label: string;
+    dueDate: string | null;
+    isOverdue: boolean;
     amountCents: number;
     rejectionReason: string | null;
     verifiedAt: string | null;
@@ -51,6 +50,21 @@ export default function JoiningFeeDetailPage() {
 
     const baseUrl = `/admin/joining-fees/${joiningFee.id}`;
     const isPending = joiningFee.status === 'submitted';
+    const canRecord = ['unpaid', 'rejected'].includes(joiningFee.status);
+    const record = useForm<{
+        paidAt: string;
+        reference: string;
+        proof: File | null;
+    }>({ paidAt: '', reference: '', proof: null });
+
+    const handleRecord = (event: React.FormEvent) => {
+        event.preventDefault();
+        record.post(`${baseUrl}/record-payment`, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => record.reset(),
+        });
+    };
 
     const submit = (path: string, payload: Record<string, string> = {}) => {
         router.post(`${baseUrl}/${path}`, payload, {
@@ -70,10 +84,10 @@ export default function JoiningFeeDetailPage() {
 
     return (
         <AdminPage
-            title="Joining Fee Review"
+            title="Membership Fee Review"
             breadcrumbs={[
                 { label: 'Dashboard', href: '/admin/dashboard' },
-                { label: 'Joining Fees', href: '/admin/joining-fees' },
+                { label: 'Membership Fees', href: '/admin/joining-fees' },
                 { label: joiningFee.member.fullName },
             ]}
             actions={
@@ -92,7 +106,11 @@ export default function JoiningFeeDetailPage() {
                     <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle>Payment Details</CardTitle>
                         <StatusBadge
-                            status={joiningFee.status}
+                            status={
+                                joiningFee.isOverdue
+                                    ? 'overdue'
+                                    : joiningFee.status
+                            }
                             labelMap={joiningFeeStatusLabel}
                         />
                     </CardHeader>
@@ -114,6 +132,20 @@ export default function JoiningFeeDetailPage() {
                             </div>
                         )}
                         <div className="flex justify-between">
+                            <span className="text-ink/60">Fee</span>
+                            <span className="font-medium">
+                                {joiningFee.label}
+                            </span>
+                        </div>
+                        {joiningFee.dueDate && (
+                            <div className="flex justify-between">
+                                <span className="text-ink/60">Due date</span>
+                                <span className="font-medium">
+                                    {formatDate(joiningFee.dueDate)}
+                                </span>
+                            </div>
+                        )}
+                        <div className="flex justify-between">
                             <span className="text-ink/60">Amount</span>
                             <span className="font-medium">
                                 {formatCurrency(joiningFee.amountCents / 100)}
@@ -126,8 +158,7 @@ export default function JoiningFeeDetailPage() {
                                         Reference
                                     </span>
                                     <span className="font-mono text-xs">
-                                        {joiningFee.submission.reference ??
-                                            '—'}
+                                        {joiningFee.submission.reference ?? '—'}
                                     </span>
                                 </div>
                                 <div className="flex justify-between">
@@ -159,10 +190,7 @@ export default function JoiningFeeDetailPage() {
                                             external
                                         >
                                             Download proof (
-                                            {
-                                                joiningFee.submission
-                                                    .originalName
-                                            }
+                                            {joiningFee.submission.originalName}
                                             )
                                         </ButtonLink>
                                     </div>
@@ -233,8 +261,74 @@ export default function JoiningFeeDetailPage() {
                                         ? 'Fee verified'
                                         : joiningFee.status === 'rejected'
                                           ? 'Fee rejected'
-                                          : 'No action required'}
+                                          : joiningFee.status === 'unpaid'
+                                            ? 'Awaiting payment'
+                                            : 'No action required'}
                                 </p>
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    {canRecord && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Record a payment</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <form
+                                    onSubmit={handleRecord}
+                                    className="space-y-3"
+                                >
+                                    <p className="text-sm text-ink/60">
+                                        For a Zelle payment you have confirmed
+                                        yourself. It is verified at once and a
+                                        receipt is issued.
+                                    </p>
+                                    <Input
+                                        label="Payment date"
+                                        type="date"
+                                        required
+                                        value={record.data.paidAt}
+                                        onChange={(e) =>
+                                            record.setData(
+                                                'paidAt',
+                                                e.target.value,
+                                            )
+                                        }
+                                        error={record.errors.paidAt}
+                                    />
+                                    <Input
+                                        label="Zelle reference"
+                                        required
+                                        value={record.data.reference}
+                                        onChange={(e) =>
+                                            record.setData(
+                                                'reference',
+                                                e.target.value,
+                                            )
+                                        }
+                                        error={record.errors.reference}
+                                    />
+                                    <Input
+                                        label="Proof (optional)"
+                                        type="file"
+                                        accept=".pdf,.jpg,.jpeg"
+                                        onChange={(e) =>
+                                            record.setData(
+                                                'proof',
+                                                e.target.files?.[0] ?? null,
+                                            )
+                                        }
+                                        error={record.errors.proof}
+                                    />
+                                    <Button
+                                        type="submit"
+                                        className="w-full"
+                                        disabled={record.processing}
+                                    >
+                                        Record payment
+                                    </Button>
+                                </form>
                             </CardContent>
                         </Card>
                     )}
@@ -282,12 +376,12 @@ export default function JoiningFeeDetailPage() {
                 onConfirm={action === 'verify' ? handleVerify : handleReject}
                 title={
                     action === 'verify'
-                        ? 'Verify this joining fee?'
-                        : 'Reject this joining fee?'
+                        ? 'Verify this membership fee?'
+                        : 'Reject this membership fee?'
                 }
                 description={
                     action === 'verify'
-                        ? 'The fee will be marked verified so the application can be approved.'
+                        ? 'The fee will be marked verified and a receipt will be issued.'
                         : 'The member will be able to resubmit payment confirmation.'
                 }
                 confirmLabel={action === 'verify' ? 'Verify' : 'Reject'}

@@ -45,11 +45,12 @@ export default function HomePage() {
         };
     }>().props;
 
+    const { annualFee } = usePage().props.snnPolicy;
     const howItWorks = [
         {
             icon: Users,
             title: 'Become a Member',
-            desc: 'Complete the simple registration and pay a one-time $20 joining fee.',
+            desc: `Complete the simple registration and pay the $${annualFee} annual membership fee.`,
         },
         {
             icon: ShieldCheck,
@@ -123,8 +124,8 @@ export default function HomePage() {
                                 )}
                             </div>
                             <p className="mt-4 text-xs text-ivory/60">
-                                One-time $20 joining fee · No subscriptions ·
-                                90-day probation
+                                ${annualFee} annual membership fee · 90-day
+                                probation
                             </p>
                         </div>
                         <div className="hidden justify-center lg:flex">
@@ -253,7 +254,7 @@ export default function HomePage() {
                             </p>
                             <ul className="mt-6 space-y-3">
                                 {[
-                                    'One-time $20 joining fee — no subscriptions',
+                                    `$${annualFee} annual membership fee, due by January 31`,
                                     '90-day probationary period',
                                     'Mandatory campaign contributions when losses occur',
                                     '7-day contribution deadline per campaign',
@@ -288,10 +289,10 @@ export default function HomePage() {
                                 <div className="grid grid-cols-2 gap-6">
                                     <div>
                                         <p className="text-3xl font-bold text-brand">
-                                            $20
+                                            ${annualFee}
                                         </p>
                                         <p className="mt-1 text-sm text-ink/70">
-                                            One-time joining fee
+                                            Annual membership fee
                                         </p>
                                     </div>
                                     <div>

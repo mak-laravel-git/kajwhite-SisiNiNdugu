@@ -9,6 +9,7 @@ use App\Models\MemberProfile;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -40,7 +41,7 @@ test('an admin creates and publishes a campaign from an approved claim', functio
             'title' => 'Support for Amina',
             'publicDescription' => 'Community support after a qualifying loss.',
             'privateNotes' => 'Internal note',
-            'amountPerMemberCents' => 2000,
+            'goalAmountCents' => 2000,
             'announcementAt' => now()->toDateString(),
             'collectionMethod' => 'direct_family',
             'authorizedDestination' => null,
@@ -53,7 +54,7 @@ test('an admin creates and publishes a campaign from an approved claim', functio
 
     expect($campaign->status)->toBe(CampaignStatusEnum::Published)
         ->and($campaign->claim_id)->toBe($claim->id)
-        ->and($campaign->obligations)->toHaveCount(3)
+        ->and($campaign->obligations)->toHaveCount(2)
         ->and($claim->fresh()->status)->toBe(ClaimStatusEnum::CAMPAIGN_CREATED);
 
     $this->actingAs($this->admin)
@@ -62,7 +63,7 @@ test('an admin creates and publishes a campaign from an approved claim', functio
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/campaigns/show')
             ->where('campaign.title', 'Support for Amina')
-            ->has('obligations', 3));
+            ->has('obligations', 2));
 });
 
 test('publishing twice does not duplicate obligations', function () {
@@ -73,7 +74,7 @@ test('publishing twice does not duplicate obligations', function () {
         'claimId' => $claim->id,
         'title' => 'Draft first',
         'publicDescription' => 'Description',
-        'amountPerMemberCents' => 2000,
+        'goalAmountCents' => 2000,
         'announcementAt' => now()->toDateString(),
         'collectionMethod' => 'snn',
         'visibility' => 'members_only',
@@ -85,7 +86,7 @@ test('publishing twice does not duplicate obligations', function () {
     $this->actingAs($this->admin)->post(route('admin.campaigns.publish', $campaign))->assertRedirect();
     $this->actingAs($this->admin)->post(route('admin.campaigns.publish', $campaign))->assertRedirect();
 
-    expect($campaign->fresh()->obligations)->toHaveCount(2)
+    expect($campaign->fresh()->obligations)->toHaveCount(1)
         ->and($claim->fresh()->status)->toBe(ClaimStatusEnum::CAMPAIGN_CREATED);
 });
 
@@ -136,28 +137,64 @@ test('members see their own obligations on campaigns', function () {
             ->where('campaigns.0.myObligation.status', 'unpaid'));
 });
 
-test('only members who had joined by the date of loss owe a contribution', function () {
-    $claim = approvedClaimForCampaign();
-    $joinedBefore = MemberProfile::factory()->eligible()->create(['membership_number' => 30]);
-    $joinedOnTheDay = MemberProfile::factory()->probationary()->create(['membership_number' => 31, 'approved_at' => $claim->date_of_death->copy()->setTime(18, 0)]);
-    $joinedAfter = MemberProfile::factory()->probationary()->create(['membership_number' => 32, 'approved_at' => $claim->date_of_death->copy()->addDay()]);
-
-    $this->actingAs($this->admin)->post(route('admin.campaigns.store'), [
+function publishGoal(Claim $claim, User $admin, int $goalCents): TestResponse
+{
+    return test()->actingAs($admin)->post(route('admin.campaigns.store'), [
         'claimId' => $claim->id,
-        'title' => 'Cohort',
+        'title' => 'Goal',
         'publicDescription' => 'Description',
-        'amountPerMemberCents' => 2000,
+        'goalAmountCents' => $goalCents,
         'announcementAt' => now()->toDateString(),
         'collectionMethod' => 'snn',
         'visibility' => 'public',
         'publish' => true,
-    ])->assertRedirect();
+    ]);
+}
 
-    $campaign = Campaign::firstOrFail();
+test('the goal is shared between approved members, without the bereaved one', function (int $members, int $share) {
+    $claim = approvedClaimForCampaign();
+    MemberProfile::factory()->count($members)->eligible()->sequence(fn ($sequence) => ['membership_number' => 1000 + $sequence->index])->create();
 
-    expect($campaign->obligations->pluck('member_profile_id'))
-        ->toContain($joinedBefore->id, $joinedOnTheDay->id)
-        ->not->toContain($joinedAfter->id)
+    publishGoal($claim, $this->admin, 1_500_000)->assertSessionHasNoErrors();
+
+    $campaign = Campaign::sole();
+
+    expect($campaign->goal_amount_cents)->toBe(1_500_000)
+        ->and($campaign->expected_contributors)->toBe($members)
+        ->and($campaign->amount_per_member_cents)->toBe($share)
+        ->and($campaign->obligations()->pluck('amount_due_cents')->unique()->all())->toBe([$share])
+        ->and($campaign->obligations()->where('member_profile_id', $claim->member_profile_id)->exists())->toBeFalse();
+})->with([
+    '300 members' => [300, 5000],
+    '303 members, rounded up' => [303, 4951],
+]);
+
+test('who joined before publishing owes, who joins afterwards does not change anything', function () {
+    $claim = approvedClaimForCampaign();
+    $joinedAfterTheLoss = MemberProfile::factory()->probationary()->create(['membership_number' => 32, 'approved_at' => now()]);
+
+    publishGoal($claim, $this->admin, 10_000)->assertSessionHasNoErrors();
+
+    $later = MemberProfile::factory()->eligible()->create(['membership_number' => 33]);
+    $campaign = Campaign::sole();
+    $this->actingAs($this->admin)->post(route('admin.campaigns.publish', $campaign));
+
+    expect($campaign->obligations()->pluck('member_profile_id')->all())->toBe([$joinedAfterTheLoss->id])
+        ->not->toContain($later->id)
+        ->and($campaign->refresh()->amount_per_member_cents)->toBe(10_000)
         ->and($campaign->due_at->toDateTimeString())
         ->toBe(now()->addDays(Campaign::deadlineDays())->endOfDay()->toDateTimeString());
+});
+
+test('nothing is created when there is nobody to share the goal', function () {
+    $claim = approvedClaimForCampaign();
+
+    publishGoal($claim, $this->admin, 10_000)->assertSessionHasErrors('campaign');
+
+    expect(Campaign::count())->toBe(0)
+        ->and($claim->fresh()->status)->toBe(ClaimStatusEnum::APPROVED);
+});
+
+test('a goal is required', function () {
+    publishGoal(approvedClaimForCampaign(), $this->admin, 0)->assertSessionHasErrors('goalAmountCents');
 });

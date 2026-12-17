@@ -24,12 +24,24 @@ class StoreCampaignRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'publicDescription' => ['required', 'string', 'max:5000'],
             'privateNotes' => ['nullable', 'string', 'max:5000'],
-            'amountPerMemberCents' => ['required', 'integer', 'min:100', 'max:100000'],
+            'goalAmountCents' => ['required', 'integer', 'min:100', 'max:100000000'],
             'announcementAt' => ['required', 'date'],
             'collectionMethod' => ['required', 'string', Rule::enum(CampaignCollectionMethodEnum::class)],
             'authorizedDestination' => ['nullable', 'string', 'max:2000'],
             'visibility' => ['required', 'string', Rule::enum(CampaignVisibilityEnum::class)],
             'publish' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'goalAmountCents.required' => 'Enter the campaign goal.',
+            'goalAmountCents.min' => 'The goal must be at least $1.',
+            'goalAmountCents.max' => 'The goal cannot be more than $1,000,000.',
         ];
     }
 

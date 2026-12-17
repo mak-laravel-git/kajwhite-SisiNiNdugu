@@ -120,7 +120,7 @@ test('the joining fee and distribution reports read the database', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->has('rows', 2)
             ->where('stats.1.value', 1)
-            ->where('stats.3.value', '$20.00'));
+            ->where('stats.3.value', '$10.00'));
 
     $this->actingAs($this->admin)
         ->get(route('admin.reports.distributions', ['method' => 'direct_family']))
@@ -132,7 +132,7 @@ test('the joining fee and distribution reports read the database', function () {
     $this->actingAs($this->admin)
         ->get(route('admin.reports.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('summary.joiningFeesCents', 2000)
+            ->where('summary.joiningFeesCents', 1000)
             ->where('summary.members', MemberProfile::query()->count()));
 });
 

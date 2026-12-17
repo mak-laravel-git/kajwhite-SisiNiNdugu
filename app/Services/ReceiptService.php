@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CampaignObligation;
+use App\Models\CampaignObligationReview;
 use App\Models\JoiningFeeObligation;
 use App\Models\Receipt;
 use App\Models\User;
@@ -39,7 +40,7 @@ class ReceiptService
             'campaign_obligation_id' => null,
             'joining_fee_obligation_id' => $obligation->id,
             'campaign_id' => null,
-            'label' => 'Joining Fee',
+            'label' => $obligation->label(),
             'amount_cents' => $obligation->amount_cents,
             'zelle_reference' => $submission?->reference,
             'paid_at' => $submission?->paid_at?->toDateString(),
@@ -87,6 +88,19 @@ class ReceiptService
         return 'R-'.str_pad((string) $sequence, 6, '0', STR_PAD_LEFT);
     }
 
+    private function verifiedByName(Receipt $receipt): ?string
+    {
+        $name = $receipt->verifier?->name;
+        $byFamily = $name !== null && $receipt->campaign_obligation_id !== null
+            && CampaignObligationReview::query()
+                ->where('campaign_obligation_id', $receipt->campaign_obligation_id)
+                ->where('reviewer_role', CampaignObligationReview::ROLE_FAMILY)
+                ->where('action', CampaignObligationReview::ACTION_VERIFIED)
+                ->exists();
+
+        return $byFamily ? "{$name} (family)" : $name;
+    }
+
     /**
      * @return array{
      *     id: string,
@@ -129,7 +143,7 @@ class ReceiptService
             'campaignId' => $receipt->campaign_id !== null ? (string) $receipt->campaign_id : null,
             'campaignTitle' => $receipt->campaign?->title,
             'deceasedName' => $receipt->campaign?->deceased_name,
-            'verifiedByName' => $receipt->verifier?->name,
+            'verifiedByName' => $this->verifiedByName($receipt),
         ];
     }
 }

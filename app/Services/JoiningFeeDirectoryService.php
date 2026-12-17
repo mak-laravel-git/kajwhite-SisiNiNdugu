@@ -26,6 +26,7 @@ class JoiningFeeDirectoryService
                     ->latest('submitted_at'),
             ])
             ->when(JoiningFeeStatusEnum::tryFrom($status) !== null, fn (Builder $query) => $query->where('status', $status))
+            ->when($status === 'overdue', fn (Builder $query) => $query->pastDue())
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->whereHas(
                     'memberProfile.user',

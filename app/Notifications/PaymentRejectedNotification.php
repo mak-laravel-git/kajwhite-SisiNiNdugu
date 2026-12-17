@@ -5,7 +5,7 @@ namespace App\Notifications;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /**
- * A joining fee (no campaign) or a contribution payment was not accepted. The
+ * A membership fee (no campaign) or a contribution payment was not accepted. The
  * reason stays behind sign-in.
  */
 class PaymentRejectedNotification extends PortalNotification
@@ -40,7 +40,7 @@ class PaymentRejectedNotification extends PortalNotification
     private function subject(): string
     {
         return $this->campaignTitle === null
-            ? __('Your joining fee payment was not accepted')
+            ? __('Your membership fee payment was not accepted')
             : __('Your contribution payment was not accepted');
     }
 
@@ -49,7 +49,7 @@ class PaymentRejectedNotification extends PortalNotification
         $amount = number_format($this->amountCents / 100, 2);
 
         return $this->campaignTitle === null
-            ? __('We could not verify your joining fee payment of $:amount. Sign in to see why and submit it again.', ['amount' => $amount])
+            ? __('We could not verify your membership fee payment of $:amount. Sign in to see why and submit it again.', ['amount' => $amount])
             : __('We could not verify your contribution of $:amount for ":campaign". Sign in to see why and submit it again.', [
                 'amount' => $amount,
                 'campaign' => $this->plain($this->campaignTitle),

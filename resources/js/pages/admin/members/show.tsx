@@ -3,6 +3,11 @@ import { Edit } from 'lucide-react';
 import React, { useState } from 'react';
 import { terminate } from '@/actions/App/Http/Controllers/Admin/MemberController';
 import { remove } from '@/actions/App/Http/Controllers/Admin/MembershipEligibilityController';
+import { FamilyHistoryPanel } from '@/components/admin/family-history-panel';
+import type { FamilyRecord } from '@/components/admin/family-history-panel';
+import type { FamilyChange } from '@/components/family-change-list';
+import { MembershipHistory } from '@/components/membership-history';
+import type { MembershipPeriod } from '@/components/membership-history';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
@@ -11,7 +16,8 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/snn/card';
-import { Textarea } from '@/components/snn/input';
+import { Input, Textarea } from '@/components/snn/input';
+import Link from '@/components/snn/link';
 import { Modal } from '@/components/snn/modal';
 import { AdminPage } from '@/components/snn/page';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
@@ -27,14 +33,36 @@ import {
 } from '@/lib/utils';
 
 export default function AdminMemberDetailPage() {
-    const { member, joiningFee, contributions, receipts, claims } = usePage<{
+    const {
+        member,
+        membershipHistory,
+        familyRecords,
+        familyHistory,
+        restore,
+        feeHistory,
+        contributions,
+        receipts,
+        claims,
+    } = usePage<{
         member: Member | null;
-        joiningFee: {
+        membershipHistory: MembershipPeriod[];
+        familyRecords: FamilyRecord[];
+        familyHistory: FamilyChange[];
+        restore: {
+            fees: { label: string; amountCents: number }[];
+            totalCents: number;
+            hasUnpaidContributions: boolean;
+        } | null;
+        feeHistory: {
+            id: string;
+            label: string;
+            isOverdue: boolean;
+            dueDate: string | null;
             amountCents: number;
             status: string;
             paymentReference: string | null;
             verifiedAt: string | null;
-        } | null;
+        }[];
         contributions: {
             id: string;
             campaignTitle: string;
@@ -62,6 +90,11 @@ export default function AdminMemberDetailPage() {
     }>().props;
     const [ending, setEnding] = useState<'remove' | 'terminate' | null>(null);
     const endForm = useForm({ reason: '' });
+    const restoreForm = useForm<{
+        paidAt: string;
+        reference: string;
+        proof: File | null;
+    }>({ paidAt: '', reference: '', proof: null });
 
     if (!member) {
         return (
@@ -179,6 +212,95 @@ export default function AdminMemberDetailPage() {
                     error={endForm.errors.reason}
                 />
             </Modal>
+            {restore && (
+                <Card className="mb-6 border-l-4 border-l-error">
+                    <CardHeader>
+                        <CardTitle>Removed for an unpaid annual fee</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4 text-sm">
+                        <div className="max-w-md space-y-1">
+                            {restore.fees.map((fee) => (
+                                <div
+                                    key={fee.label}
+                                    className="flex justify-between"
+                                >
+                                    <span>{fee.label}</span>
+                                    <span>
+                                        {formatCurrency(fee.amountCents / 100)}
+                                    </span>
+                                </div>
+                            ))}
+                            <div className="flex justify-between border-t border-sage pt-1 font-semibold text-brand">
+                                <span>To collect</span>
+                                <span>
+                                    {formatCurrency(restore.totalCents / 100)}
+                                </span>
+                            </div>
+                        </div>
+                        {restore.hasUnpaidContributions ? (
+                            <p className="text-destructive">
+                                Record the outstanding campaign contributions
+                                first. Then this member can be restored.
+                            </p>
+                        ) : (
+                            <form
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    restoreForm.post(
+                                        `/admin/members/${member.id}/restore`,
+                                        { forceFormData: true },
+                                    );
+                                }}
+                                className="max-w-md space-y-3"
+                            >
+                                <Input
+                                    label="Payment date"
+                                    type="date"
+                                    required
+                                    value={restoreForm.data.paidAt}
+                                    onChange={(e) =>
+                                        restoreForm.setData(
+                                            'paidAt',
+                                            e.target.value,
+                                        )
+                                    }
+                                    error={restoreForm.errors.paidAt}
+                                />
+                                <Input
+                                    label="Zelle reference"
+                                    required
+                                    value={restoreForm.data.reference}
+                                    onChange={(e) =>
+                                        restoreForm.setData(
+                                            'reference',
+                                            e.target.value,
+                                        )
+                                    }
+                                    error={restoreForm.errors.reference}
+                                />
+                                <Input
+                                    label="Proof (optional)"
+                                    type="file"
+                                    accept=".pdf,.jpg,.jpeg"
+                                    onChange={(e) =>
+                                        restoreForm.setData(
+                                            'proof',
+                                            e.target.files?.[0] ?? null,
+                                        )
+                                    }
+                                    error={restoreForm.errors.proof}
+                                />
+                                <Button
+                                    type="submit"
+                                    disabled={restoreForm.processing}
+                                >
+                                    Record payment and restore member
+                                </Button>
+                            </form>
+                        )}
+                    </CardContent>
+                </Card>
+            )}
             <Tabs
                 tabs={[
                     {
@@ -269,16 +391,29 @@ export default function AdminMemberDetailPage() {
                                         )}
                                         <div className="flex justify-between">
                                             <span className="text-ink/60">
-                                                Applied
+                                                Registration date
                                             </span>
                                             <span className="font-medium">
                                                 {formatDate(member.appliedAt)}
                                             </span>
                                         </div>
+                                        {membershipHistory[0]?.feePaidAt && (
+                                            <div className="flex justify-between">
+                                                <span className="text-ink/60">
+                                                    Fee payment date
+                                                </span>
+                                                <span className="font-medium">
+                                                    {formatDate(
+                                                        membershipHistory[0]
+                                                            .feePaidAt,
+                                                    )}
+                                                </span>
+                                            </div>
+                                        )}
                                         {member.approvedAt && (
                                             <div className="flex justify-between">
                                                 <span className="text-ink/60">
-                                                    Approved
+                                                    Official joining date
                                                 </span>
                                                 <span className="font-medium">
                                                     {formatDate(
@@ -378,66 +513,86 @@ export default function AdminMemberDetailPage() {
                         ),
                     },
                     {
-                        label: 'Joining Fee',
+                        label: 'Family History',
+                        value: 'family-history',
+                        content: (
+                            <FamilyHistoryPanel
+                                memberId={member.id}
+                                records={familyRecords}
+                                history={familyHistory}
+                            />
+                        ),
+                    },
+                    {
+                        label: 'Membership History',
+                        value: 'history',
+                        content: (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Membership history</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    {membershipHistory.length > 0 ? (
+                                        <MembershipHistory
+                                            periods={membershipHistory}
+                                        />
+                                    ) : (
+                                        <p className="text-sm text-ink/60">
+                                            This person has not joined yet.
+                                        </p>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        ),
+                    },
+                    {
+                        label: 'Membership Fee',
                         value: 'jf',
                         content: (
                             <Card>
                                 <CardHeader>
-                                    <CardTitle>Joining Fee</CardTitle>
+                                    <CardTitle>Membership Fees</CardTitle>
                                 </CardHeader>
-                                <CardContent className="space-y-2 text-sm">
-                                    {joiningFee ? (
-                                        <>
-                                            <div className="flex justify-between">
-                                                <span className="text-ink/60">
-                                                    Amount
-                                                </span>
-                                                <span className="font-medium">
-                                                    {formatCurrency(
-                                                        joiningFee.amountCents /
-                                                            100,
-                                                    )}
-                                                </span>
-                                            </div>
-                                            <div className="flex justify-between">
-                                                <span className="text-ink/60">
-                                                    Status
-                                                </span>
+                                <CardContent className="divide-y divide-sage/70 text-sm">
+                                    {feeHistory.length > 0 ? (
+                                        feeHistory.map((fee) => (
+                                            <Link
+                                                key={fee.id}
+                                                href={`/admin/joining-fees/${fee.id}`}
+                                                className="flex items-center justify-between gap-3 py-3"
+                                            >
+                                                <div>
+                                                    <p className="font-medium">
+                                                        {fee.label}
+                                                    </p>
+                                                    <p className="text-ink/60">
+                                                        {formatCurrency(
+                                                            fee.amountCents /
+                                                                100,
+                                                        )}
+                                                        {fee.dueDate &&
+                                                            ` · Due ${formatDate(fee.dueDate)}`}
+                                                        {fee.verifiedAt &&
+                                                            ` · Verified ${formatDate(fee.verifiedAt)}`}
+                                                        {fee.paymentReference &&
+                                                            ` · Ref ${fee.paymentReference}`}
+                                                    </p>
+                                                </div>
                                                 <StatusBadge
-                                                    status={joiningFee.status}
+                                                    status={
+                                                        fee.isOverdue
+                                                            ? 'overdue'
+                                                            : fee.status
+                                                    }
                                                     labelMap={
                                                         joiningFeeStatusLabel
                                                     }
                                                 />
-                                            </div>
-                                            {joiningFee.paymentReference && (
-                                                <div className="flex justify-between">
-                                                    <span className="text-ink/60">
-                                                        Reference
-                                                    </span>
-                                                    <span className="font-medium">
-                                                        {
-                                                            joiningFee.paymentReference
-                                                        }
-                                                    </span>
-                                                </div>
-                                            )}
-                                            {joiningFee.verifiedAt && (
-                                                <div className="flex justify-between">
-                                                    <span className="text-ink/60">
-                                                        Verified
-                                                    </span>
-                                                    <span className="font-medium">
-                                                        {formatDate(
-                                                            joiningFee.verifiedAt,
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            )}
-                                        </>
+                                            </Link>
+                                        ))
                                     ) : (
                                         <p className="text-ink/50">
-                                            No joining fee record.
+                                            No membership fee record.
                                         </p>
                                     )}
                                 </CardContent>

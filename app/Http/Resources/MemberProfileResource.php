@@ -75,7 +75,7 @@ class MemberProfileResource extends JsonResource
                 'relationship' => $this->nextOfKin?->relationship ?? '',
                 'contactNumber' => $this->nextOfKin?->phone ?? '',
             ],
-            'family' => $this->familyMembers->map(fn ($member): array => [
+            'family' => $this->familyMembers->whereNull('inactive_at')->values()->map(fn ($member): array => [
                 'id' => (string) $member->id,
                 'name' => $member->name,
                 'relationship' => $member->relationship->value,

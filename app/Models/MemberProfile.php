@@ -102,13 +102,29 @@ class MemberProfile extends Model
     }
 
     /**
-     * The current joining fee. A reapplying member has earlier ones too.
+     * The current membership fee. Earlier years and applications stay too.
      *
      * @return HasOne<JoiningFeeObligation, $this>
      */
     public function joiningFeeObligation(): HasOne
     {
         return $this->hasOne(JoiningFeeObligation::class)->latestOfMany();
+    }
+
+    /**
+     * @return HasMany<MembershipPeriod, $this>
+     */
+    public function membershipPeriods(): HasMany
+    {
+        return $this->hasMany(MembershipPeriod::class);
+    }
+
+    /**
+     * @return HasMany<JoiningFeeObligation, $this>
+     */
+    public function feeObligations(): HasMany
+    {
+        return $this->hasMany(JoiningFeeObligation::class);
     }
 
     /**
@@ -126,9 +142,19 @@ class MemberProfile extends Model
             return $this->eligibility_status;
         }
 
-        return ($hasPastDue ?? $this->hasPastDueContributions())
+        return ($hasPastDue ?? $this->hasPastDueContributions()) || $this->pastDueFee !== null
             ? EligibilityStatusEnum::NOT_ELIGIBLE
             : EligibilityStatusEnum::ELIGIBLE;
+    }
+
+    /**
+     * Any fee that is owed past its date, not only the newest one.
+     *
+     * @return HasOne<JoiningFeeObligation, $this>
+     */
+    public function pastDueFee(): HasOne
+    {
+        return $this->hasOne(JoiningFeeObligation::class)->pastDue();
     }
 
     /**

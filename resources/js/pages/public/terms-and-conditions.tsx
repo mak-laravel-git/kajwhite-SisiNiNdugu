@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
 import React from 'react';
 import { PublicLayout } from '@/components/public/public-layout';
@@ -6,13 +7,14 @@ import { useOrganization } from '@/hooks/use-organization';
 
 export default function TermsPage() {
     const organization = useOrganization();
+    const { annualFee } = usePage().props.snnPolicy;
 
     const sections = [
         {
             title: 'Membership and Eligibility',
             body: `Membership in Sisi Ni Ndugu is open to members of the Tanzanian community residing in Washington DC, Maryland, and Virginia. Specific geographic eligibility restrictions are being finalized.
 
-To become a member, you must complete the registration form, pay a one-time $20 joining fee, and complete a 90-day probationary period. During the probationary period, new members must make all required campaign contributions to become fully eligible.
+To become a member, you must complete the registration form, pay the annual membership fee of $${annualFee}, and complete a 90-day probationary period that starts on the approval date. A late annual fee or contribution starts a new 90-day probationary period. During the probationary period, new members must make all required campaign contributions to become fully eligible.
 
 Membership numbers are assigned sequentially after administrative approval. Pending applicants can access their dashboards but do not receive membership numbers or eligible-member benefits until approved.`,
         },
@@ -43,7 +45,9 @@ Example: If 250 members contribute $20 each, the total collected is $5,000. The 
         },
         {
             title: 'Removal and Reapplication',
-            body: `Missing a required contribution may result in membership removal. Removal is an explicit administrative decision — it is not automatic. Administrators review each case individually before taking action.
+            body: `Missing a required contribution may result in membership removal. For missed contributions, removal is an explicit administrative decision and is not automatic.
+
+A membership is suspended when the annual fee is not paid by its due date, and permanently removed if the fee is still unpaid 30 days after that date. Only an administrator can restore it, after the unpaid fee and the current year's fee are paid.
 
 Members removed for missed contributions must wait 90 days before reapplying. After the waiting period, a new application may be submitted and will be reviewed by administrators.
 

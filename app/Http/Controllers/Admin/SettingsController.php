@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\DestroyEmailSettingsRequest;
 use App\Http\Requests\Admin\UpdateEmailSettingsRequest;
+use App\Http\Requests\Admin\UpdateMembershipFeeRequest;
 use App\Http\Requests\Admin\UpdateOrganizationSettingsRequest;
 use App\Http\Requests\Admin\UpdatePaymentSettingsRequest;
 use App\Models\Campaign;
-use App\Models\JoiningFeeObligation;
 use App\Models\MemberProfile;
+use App\Models\MembershipFeeChange;
 use App\Models\User;
 use App\Notifications\TestEmailNotification;
 use App\Services\FundDistributionService;
@@ -17,10 +18,12 @@ use App\Services\SettingsService;
 use App\Support\PortalAdmin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class SettingsController extends Controller
@@ -47,12 +50,39 @@ class SettingsController extends Controller
     {
         return Inertia::render('admin/settings/membership', [
             'rules' => [
-                'joiningFee' => JoiningFeeObligation::AMOUNT_CENTS / 100,
+                'annualFee' => $this->settings->membershipFeeCents() / 100,
                 'probationDays' => MemberProfile::probationDays(),
                 'reapplicationWaitDays' => MemberProfile::reapplicationWaitDays(),
                 'suspensionGraceDays' => MemberProfile::suspensionGraceDays(),
             ],
+            'feeHistory' => MembershipFeeChange::query()
+                ->with('changedBy')
+                ->latest('id')
+                ->get()
+                ->map(fn (MembershipFeeChange $change): array => [
+                    'id' => (string) $change->id,
+                    'changedAt' => $change->created_at?->toIso8601String(),
+                    'changedBy' => $change->changedBy?->name ?? 'System',
+                    'oldAmountCents' => $change->old_amount_cents,
+                    'newAmountCents' => $change->new_amount_cents,
+                    'note' => $change->note,
+                ])
+                ->all(),
         ]);
+    }
+
+    public function updateMembership(UpdateMembershipFeeRequest $request): RedirectResponse
+    {
+        $changed = $this->settings->updateMembershipFee(
+            $request->amountCents(),
+            $request->user(),
+            $request->validated('note'),
+        );
+
+        return $this->saved(
+            'admin.settings.membership',
+            $changed ? 'Annual membership fee updated.' : 'The fee is already that amount.',
+        );
     }
 
     public function campaigns(FundDistributionService $distributions): Response
@@ -70,13 +100,21 @@ class SettingsController extends Controller
     public function payment(): Response
     {
         return Inertia::render('admin/settings/payment', [
-            'settings' => $this->settings->zelle(),
+            'settings' => [
+                ...Arr::except($this->settings->zelle(), 'qrPath'),
+                'qrUrl' => $this->settings->zelleQrUrl('admin.settings.payment.qr'),
+            ],
         ]);
+    }
+
+    public function paymentQr(): StreamedResponse
+    {
+        return $this->settings->zelleQrResponse();
     }
 
     public function updatePayment(UpdatePaymentSettingsRequest $request): RedirectResponse
     {
-        $this->settings->updateZelle($request->validated(), $request->user());
+        $this->settings->updateZelle($request->safe()->except('qr'), $request->user(), $request->file('qr'));
 
         return $this->saved('admin.settings.payment', 'Payment details saved.');
     }

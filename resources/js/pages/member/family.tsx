@@ -1,12 +1,11 @@
-import { router, useForm, usePage } from '@inertiajs/react';
-import { Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { useForm, usePage } from '@inertiajs/react';
+import { Pencil, Plus, Users } from 'lucide-react';
 import React, { useState } from 'react';
 import {
-    destroy,
     store,
     update,
 } from '@/actions/App/Http/Controllers/Member/FamilyController';
-import { ConfirmDeleteDialog } from '@/components/admin/confirm-delete-dialog';
+import { FamilyPermanenceNote } from '@/components/member/family-permanence-note';
 import { MembershipInfoLockedAlert } from '@/components/member/membership-info-locked-alert';
 import { Button } from '@/components/snn/button';
 import {
@@ -119,9 +118,6 @@ export default function FamilyPage() {
         setAdding(true);
     };
 
-    const remove = (id: string) =>
-        router.delete(destroy.url(Number(id)), { preserveScroll: true });
-
     return (
         <MemberPage
             title="Family Information"
@@ -143,6 +139,10 @@ export default function FamilyPage() {
                     hasPendingChangeRequest={hasPendingChangeRequest}
                 />
             )}
+
+            <div className="mb-4">
+                <FamilyPermanenceNote />
+            </div>
 
             <Card>
                 <CardHeader>
@@ -191,34 +191,17 @@ export default function FamilyPage() {
                                         </p>
                                     </div>
                                     {canEdit && (
-                                        <>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() => {
-                                                    setAdding(false);
-                                                    setEditingId(f.id);
-                                                }}
-                                                aria-label={`Edit ${f.name}`}
-                                            >
-                                                <Pencil className="h-4 w-4" />
-                                            </Button>
-                                            <ConfirmDeleteDialog
-                                                title="Remove family member?"
-                                                description={`${f.name} will be removed from your family information.`}
-                                                confirmLabel="Remove"
-                                                onConfirm={() => remove(f.id)}
-                                            >
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="text-error hover:bg-error-soft"
-                                                    aria-label={`Remove ${f.name}`}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            </ConfirmDeleteDialog>
-                                        </>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => {
+                                                setAdding(false);
+                                                setEditingId(f.id);
+                                            }}
+                                            aria-label={`Edit ${f.name}`}
+                                        >
+                                            <Pencil className="h-4 w-4" />
+                                        </Button>
                                     )}
                                 </div>
                             ),
@@ -232,9 +215,7 @@ export default function FamilyPage() {
                             Spouse, Child, Brother, Sister, Mother, Father. Add
                             only family members you have. You can have one
                             spouse, one father and one mother.
-                            {canEdit
-                                ? ' Press Save to keep your changes.'
-                                : ''}
+                            {canEdit ? ' Press Save to keep your changes.' : ''}
                         </p>
                     </div>
                 </CardContent>

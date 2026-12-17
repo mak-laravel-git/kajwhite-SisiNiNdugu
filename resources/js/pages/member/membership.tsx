@@ -1,6 +1,8 @@
 import { usePage } from '@inertiajs/react';
 import { CheckCircle2, Clock } from 'lucide-react';
 import React from 'react';
+import { MembershipHistory } from '@/components/membership-history';
+import type { MembershipPeriod } from '@/components/membership-history';
 import { StatusBadge } from '@/components/snn/badge';
 import { ButtonLink } from '@/components/snn/button';
 import {
@@ -29,6 +31,7 @@ interface MembershipData {
     eligibilityStatus: string | null;
     appliedAt: string | null;
     approvedAt: string | null;
+    membershipHistory: MembershipPeriod[];
     rejectedAt: string | null;
     rejectionReason: string | null;
     removedAt: string | null;
@@ -133,12 +136,19 @@ export default function MembershipPage() {
                             )}
                         </div>
                         {membership.appliedAt && (
-                            <DetailRow label="Applied">
+                            <DetailRow label="Registration date">
                                 {formatDate(membership.appliedAt)}
                             </DetailRow>
                         )}
+                        {membership.membershipHistory[0]?.feePaidAt && (
+                            <DetailRow label="Fee payment date">
+                                {formatDate(
+                                    membership.membershipHistory[0].feePaidAt,
+                                )}
+                            </DetailRow>
+                        )}
                         {membership.approvedAt && (
-                            <DetailRow label="Approved">
+                            <DetailRow label="Official joining date">
                                 {formatDate(membership.approvedAt)}
                             </DetailRow>
                         )}
@@ -204,21 +214,34 @@ export default function MembershipPage() {
                     </CardContent>
                 </Card>
 
+                {membership.membershipHistory.length > 0 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Membership history</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <MembershipHistory
+                                periods={membership.membershipHistory}
+                            />
+                        </CardContent>
+                    </Card>
+                )}
+
                 <Card>
                     <CardHeader>
-                        <CardTitle>Joining Fee</CardTitle>
+                        <CardTitle>Annual Membership Fee</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3 text-sm">
                         <p className="text-ink/60">
-                            Joining fee tracking is managed on a separate page.
-                            Payment records will appear here once available.
+                            Your yearly fee, its due date and past payments are
+                            on a separate page.
                         </p>
                         <ButtonLink
                             href="/member/joining-fee"
                             size="sm"
                             variant="outline"
                         >
-                            Open joining fee
+                            Open annual fee
                         </ButtonLink>
                     </CardContent>
                 </Card>
@@ -336,7 +359,8 @@ export default function MembershipPage() {
                             <li className="flex items-start gap-2">
                                 <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-success" />
                                 <span>
-                                    Submit application and pay $20 joining fee
+                                    Submit application and pay the annual
+                                    membership fee
                                 </span>
                             </li>
                             <li className="flex items-start gap-2">

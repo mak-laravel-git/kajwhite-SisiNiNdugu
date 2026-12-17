@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContributionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EmailNotificationController;
+use App\Http\Controllers\Admin\FamilyMemberController;
 use App\Http\Controllers\Admin\FundDistributionController;
 use App\Http\Controllers\Admin\JoiningFeeController;
 use App\Http\Controllers\Admin\MemberController;
@@ -61,6 +62,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::post('claims/{claim}/reject', [ClaimController::class, 'reject'])->name('claims.reject');
         Route::post('claims/{claim}/request-info', [ClaimController::class, 'requestInfo'])->name('claims.request-info');
         Route::get('claims/{claim}/documents/{document}', [ClaimController::class, 'document'])->name('claims.documents.show');
+        Route::put('claims/{claim}/payment-details', [ClaimController::class, 'updatePaymentDetail'])->name('claims.payment-details.update');
+        Route::post('claims/{claim}/payment-details/verify', [ClaimController::class, 'verifyPaymentDetail'])->name('claims.payment-details.verify');
+        Route::get('claims/{claim}/payment-details/qr', [ClaimController::class, 'paymentDetailQr'])->name('claims.payment-details.qr');
         Route::get('contact-messages', [ContactMessageController::class, 'index'])->name('contact-messages.index');
         Route::get('contributions', [ContributionController::class, 'index'])->name('contributions.index');
         Route::get('dashboard', DashboardController::class)->name('dashboard');
@@ -75,6 +79,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('joining-fees', [JoiningFeeController::class, 'index'])->name('joining-fees.index');
         Route::post('joining-fees/{joining_fee}/verify', [JoiningFeeController::class, 'verify'])->name('joining-fees.verify');
         Route::post('joining-fees/{joining_fee}/reject', [JoiningFeeController::class, 'reject'])->name('joining-fees.reject');
+        Route::post('joining-fees/{joining_fee}/record-payment', [JoiningFeeController::class, 'recordPayment'])->name('joining-fees.record-payment');
         Route::get('joining-fees/{joining_fee}/proof/{submission}', [JoiningFeeController::class, 'proof'])->name('joining-fees.proof');
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
         Route::get('members/create', [MemberController::class, 'create'])->name('members.create');
@@ -120,8 +125,10 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('settings/general', [SettingsController::class, 'general'])->name('settings.general');
         Route::put('settings/general', [SettingsController::class, 'updateGeneral'])->name('settings.general.update');
         Route::get('settings/membership', [SettingsController::class, 'membership'])->name('settings.membership');
+        Route::put('settings/membership', [SettingsController::class, 'updateMembership'])->name('settings.membership.update');
         Route::get('settings/payment', [SettingsController::class, 'payment'])->name('settings.payment');
         Route::put('settings/payment', [SettingsController::class, 'updatePayment'])->name('settings.payment.update');
+        Route::get('settings/payment/qr', [SettingsController::class, 'paymentQr'])->name('settings.payment.qr');
         Route::inertia('settings/privacy', 'admin/settings/privacy')->name('settings.privacy');
         Route::get('testimonials', [TestimonialController::class, 'index'])->name('testimonials.index');
         Route::inertia('website-content', 'admin/website-content/index')->name('website-content.index');
@@ -154,7 +161,10 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('joining-fees/{joining_fee}', [JoiningFeeController::class, 'show'])->name('joining-fees.show');
         Route::get('members/{member}', [MemberController::class, 'show'])->name('members.show');
         Route::post('members/{member}/terminate', [MemberController::class, 'terminate'])->name('members.terminate');
+        Route::post('members/{member}/restore', [MemberController::class, 'restore'])->name('members.restore');
         Route::post('contributions/{obligation}/record-payment', [ContributionController::class, 'recordPayment'])->name('contributions.record-payment');
+        Route::post('members/{member}/family/{familyMember}/deactivate', [FamilyMemberController::class, 'deactivate'])->name('members.family.deactivate');
+        Route::post('members/{member}/family/{familyMember}/reactivate', [FamilyMemberController::class, 'reactivate'])->name('members.family.reactivate');
         Route::get('members/{member}/edit', [MemberController::class, 'edit'])->name('members.edit');
         Route::put('members/{member}', [MemberController::class, 'update'])->name('members.update');
         Route::get('payment-verification/{obligation}', [PaymentVerificationController::class, 'show'])->name('payment-verification.show');

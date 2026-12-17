@@ -10,7 +10,6 @@ use App\Enums\ClaimStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\Campaign;
-use App\Models\CampaignObligation;
 use App\Models\Claim;
 use App\Models\MemberProfile;
 use App\Models\User;
@@ -30,7 +29,7 @@ class CampaignPublicationService
      *     title: string,
      *     publicDescription: string,
      *     privateNotes?: string|null,
-     *     amountPerMemberCents: int,
+     *     goalAmountCents: int,
      *     announcementAt: string,
      *     collectionMethod: string,
      *     authorizedDestination?: string|null,
@@ -53,13 +52,17 @@ class CampaignPublicationService
 
         $announcementAt = Carbon::parse($data['announcementAt'])->startOfDay();
 
+        // An estimate: the share is worked out again when the campaign is published.
+        $share = Campaign::shareCents($data['goalAmountCents'], $this->cohortProfiles($claim->member_profile_id)->count());
+
         $campaign = Campaign::create([
             'claim_id' => $claim->id,
             'title' => $data['title'],
             'deceased_name' => $claim->deceased_name,
             'public_description' => $data['publicDescription'],
             'private_notes' => $data['privateNotes'] ?? null,
-            'amount_per_member_cents' => $data['amountPerMemberCents'],
+            'goal_amount_cents' => $data['goalAmountCents'],
+            'amount_per_member_cents' => $share,
             'date_of_loss' => $claim->date_of_death,
             'announcement_at' => $announcementAt,
             'due_at' => Campaign::dueAtFor($announcementAt),
@@ -98,7 +101,14 @@ class CampaignPublicationService
                 ]);
             }
 
-            $cohort = $this->cohortProfiles($locked->date_of_loss);
+            $cohort = $this->cohortProfiles($locked->claim?->member_profile_id);
+            $goalCents = $locked->goal_amount_cents;
+
+            if ($goalCents !== null && $cohort->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'campaign' => 'There are no approved members to share the goal between.',
+                ]);
+            }
             $announcementAt = $locked->announcement_at?->copy()->startOfDay() ?? now()->startOfDay();
             $dueAt = Campaign::dueAtFor($announcementAt);
 
@@ -107,6 +117,8 @@ class CampaignPublicationService
                 'announcement_at' => $announcementAt,
                 'due_at' => $dueAt,
                 'expected_contributors' => $cohort->count(),
+                // Fixed from here on: members who join later are not counted.
+                ...$goalCents === null ? [] : ['amount_per_member_cents' => Campaign::shareCents($goalCents, $cohort->count())],
             ]);
 
             foreach ($cohort as $profile) {
@@ -138,82 +150,63 @@ class CampaignPublicationService
     }
 
     /**
-     * Change the amount or deadline of a campaign. Payments already sent keep
-     * the amount they were for; refunds and top-ups are not decided, and nor
-     * is undoing a suspension that already happened.
-     *
-     * A draft only takes a new amount: its deadline follows from the
-     * announcement date when it is published.
+     * Move the deadline of a published campaign. The goal and each member's
+     * share are fixed once the campaign exists. Suspensions that already
+     * happened are not reversed.
      *
      * @return bool false when nothing was different
      */
-    public function updateTerms(Campaign $campaign, User $admin, int $amountCents, ?CarbonInterface $dueDate = null, ?string $reason = null): bool
+    public function updateDeadline(Campaign $campaign, User $admin, CarbonInterface $dueDate, ?string $reason = null): bool
     {
-        return DB::transaction(function () use ($campaign, $admin, $amountCents, $dueDate, $reason): bool {
+        return DB::transaction(function () use ($campaign, $admin, $dueDate, $reason): bool {
             $locked = Campaign::query()->whereKey($campaign->getKey())->lockForUpdate()->firstOrFail();
 
-            if (! in_array($locked->status, [CampaignStatusEnum::Draft, CampaignStatusEnum::Published], true)) {
+            if ($locked->status !== CampaignStatusEnum::Published) {
                 throw ValidationException::withMessages([
-                    'campaign' => 'A closed campaign cannot be changed.',
+                    'campaign' => 'Only a published campaign can be changed.',
                 ]);
             }
 
-            $published = $locked->status === CampaignStatusEnum::Published;
-            $oldAmount = $locked->amount_per_member_cents;
             $oldDueAt = $locked->due_at;
-            $newDueAt = $published && $dueDate !== null && $dueDate->toDateString() !== $oldDueAt?->toDateString()
-                ? $dueDate->copy()->endOfDay()->startOfSecond()
-                : null;
 
-            if ($newDueAt !== null && ($newDueAt->isPast() || $newDueAt->lt($locked->announcement_at ?? $newDueAt))) {
+            if ($dueDate->toDateString() === $oldDueAt?->toDateString()) {
+                return false;
+            }
+
+            $newDueAt = $dueDate->copy()->endOfDay()->startOfSecond();
+
+            if ($newDueAt->isPast() || $newDueAt->lt($locked->announcement_at ?? $newDueAt)) {
                 throw ValidationException::withMessages([
                     'dueDate' => 'The new deadline cannot be before today or before the announcement date.',
                 ]);
             }
 
-            if ($amountCents === $oldAmount && $newDueAt === null) {
-                return false;
-            }
-
-            $locked->update([
-                'amount_per_member_cents' => $amountCents,
-                'due_at' => $newDueAt ?? $oldDueAt,
-            ]);
-
-            if (! $published) {
-                return true;
-            }
+            $locked->update(['due_at' => $newDueAt]);
 
             $locked->obligations()
-                ->whereIn('status', CampaignObligation::owedStatuses())
-                ->update(['amount_due_cents' => $amountCents]);
-
-            if ($newDueAt !== null) {
-                $locked->obligations()
-                    ->where('status', CampaignObligationStatusEnum::Overdue)
-                    ->whereNotNull('rejection_reason')
-                    ->update(['status' => CampaignObligationStatusEnum::Rejected]);
-                $locked->obligations()
-                    ->where('status', CampaignObligationStatusEnum::Overdue)
-                    ->update(['status' => CampaignObligationStatusEnum::Unpaid]);
-                $locked->obligations()->update([
-                    'due_soon_reminded_at' => null,
-                    'overdue_reminded_at' => null,
-                ]);
-            }
+                ->where('status', CampaignObligationStatusEnum::Overdue)
+                ->whereNotNull('rejection_reason')
+                ->update(['status' => CampaignObligationStatusEnum::Rejected]);
+            $locked->obligations()
+                ->where('status', CampaignObligationStatusEnum::Overdue)
+                ->update(['status' => CampaignObligationStatusEnum::Unpaid]);
+            $locked->obligations()->update([
+                'due_soon_reminded_at' => null,
+                'overdue_reminded_at' => null,
+            ]);
 
             $locked->revisions()->create([
                 'changed_by' => $admin->id,
-                'old_amount_cents' => $oldAmount,
-                'new_amount_cents' => $amountCents,
+                'old_amount_cents' => $locked->amount_per_member_cents,
+                'new_amount_cents' => $locked->amount_per_member_cents,
                 'old_due_at' => $oldDueAt,
-                'new_due_at' => $newDueAt ?? $oldDueAt,
+                'new_due_at' => $newDueAt,
                 'reason' => $reason,
             ]);
 
             AdminActivity::create([
                 'admin_id' => $admin->id,
-                'action' => 'Changed campaign amount or deadline',
+                'action' => 'Changed campaign deadline',
                 'target' => $locked->title,
             ]);
 
@@ -249,19 +242,22 @@ class CampaignPublicationService
     }
 
     /**
-     * Approved members with a membership number who had already joined when
-     * the loss occurred. "Joined" is taken to be the approval date.
+     * Who a campaign published now would be shared between: every approved
+     * member with a membership number whose official joining date has been
+     * reached, except the bereaved member. Members from before this system may
+     * have no date.
      *
      * @return Collection<int, MemberProfile>
      */
-    public function cohortProfiles(CarbonInterface $dateOfLoss): Collection
+    public function cohortProfiles(?int $bereavedProfileId = null): Collection
     {
         return MemberProfile::query()
             ->whereNotNull('membership_number')
             ->where('membership_status', MembershipStatusEnum::APPROVED)
             ->where(fn (Builder $query) => $query
                 ->whereNull('approved_at')
-                ->orWhere('approved_at', '<=', $dateOfLoss->copy()->endOfDay()))
+                ->orWhere('approved_at', '<=', now()))
+            ->when($bereavedProfileId, fn (Builder $query) => $query->whereKeyNot($bereavedProfileId))
             ->orderBy('membership_number')
             ->get();
     }

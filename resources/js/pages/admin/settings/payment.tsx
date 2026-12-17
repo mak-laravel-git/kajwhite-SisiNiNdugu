@@ -1,6 +1,7 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { Save, Info } from 'lucide-react';
 import React from 'react';
+import FileUpload from '@/components/file-upload';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -17,20 +18,29 @@ export default function PaymentSettingsPage() {
         settings: {
             recipientName: string | null;
             handle: string | null;
+            bankName: string | null;
             instructions: string | null;
+            qrUrl: string | null;
         };
     }>().props;
     const form = useForm({
         recipient_name: settings.recipientName ?? '',
         handle: settings.handle ?? '',
+        bank_name: settings.bankName ?? '',
+        qr: null as File | null,
+        remove_qr: false,
         instructions: settings.instructions ?? '',
         current_password: '',
     });
 
     const handleSave = (e: React.FormEvent) => {
         e.preventDefault();
-        form.put(update.url(), {
+        // PHP only reads uploaded files from a POST.
+        form.transform((data) => ({ ...data, _method: 'put' }));
+        form.post(update.url(), {
+            forceFormData: true,
             preserveScroll: true,
+            onSuccess: () => form.reset('qr', 'remove_qr'),
             onFinish: () => form.reset('current_password'),
         });
     };
@@ -52,8 +62,10 @@ export default function PaymentSettingsPage() {
                             <p className="text-xs text-ink/70">
                                 <strong>Zelle only.</strong> Members pay outside
                                 this website, using the details below, then
-                                submit their confirmation for verification.
-                                Leave both name and Zelle ID blank to show that
+                                submit their confirmation for verification. This
+                                is SNN&apos;s own account: it receives annual
+                                fees and &quot;Collected by SNN&quot; campaigns.
+                                Leave name, Zelle ID and QR blank to show that
                                 payment details are not published yet.
                             </p>
                         </div>
@@ -80,6 +92,62 @@ export default function PaymentSettingsPage() {
                             }
                             error={form.errors.handle}
                         />
+                        <Input
+                            label="Bank Name"
+                            value={form.data.bank_name}
+                            onChange={(e) =>
+                                form.setData('bank_name', e.target.value)
+                            }
+                            error={form.errors.bank_name}
+                        />
+                        <div className="space-y-2">
+                            <p className="text-sm font-medium text-ink">
+                                Zelle QR code (optional)
+                            </p>
+                            {settings.qrUrl && (
+                                <>
+                                    <img
+                                        src={settings.qrUrl}
+                                        alt="Current Zelle QR code"
+                                        className="max-h-48 rounded-md border border-sage/70"
+                                    />
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <input
+                                            type="checkbox"
+                                            checked={form.data.remove_qr}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'remove_qr',
+                                                    e.target.checked,
+                                                )
+                                            }
+                                        />
+                                        Remove this QR code
+                                    </label>
+                                </>
+                            )}
+                            <FileUpload
+                                accept=".jpg,.jpeg,.png,.webp"
+                                maxSize={5}
+                                maxFiles={1}
+                                value={form.data.qr}
+                                onChange={(next) =>
+                                    form.setData(
+                                        'qr',
+                                        Array.isArray(next)
+                                            ? (next[0] ?? null)
+                                            : next,
+                                    )
+                                }
+                                placeholder={
+                                    settings.qrUrl
+                                        ? 'Upload a new QR code to replace it'
+                                        : 'Upload the Zelle QR code'
+                                }
+                                hint="JPG, PNG or WEBP"
+                                error={form.errors.qr}
+                            />
+                        </div>
                         <Textarea
                             label="Payment Instructions"
                             value={form.data.instructions}

@@ -10,10 +10,13 @@ use App\Models\CampaignObligation;
 use App\Models\MemberProfile;
 use App\Services\CampaignContributionDirectoryService;
 use App\Services\CampaignContributionService;
+use App\Services\ClaimPaymentDetailService;
+use App\Services\SettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ContributionController extends Controller
 {
@@ -40,6 +43,13 @@ class ContributionController extends Controller
         return Inertia::render('member/contributions/show', [
             'contribution' => $this->contributions->forObligation($obligation),
         ]);
+    }
+
+    public function zelleQr(Request $request, CampaignObligation $obligation, ClaimPaymentDetailService $paymentDetails): StreamedResponse
+    {
+        $this->authorizeOwn($request, $obligation);
+
+        return $paymentDetails->qrResponse($paymentDetails->forPayer($obligation));
     }
 
     public function submit(SubmitCampaignContributionRequest $request, CampaignObligation $obligation): RedirectResponse
@@ -80,6 +90,11 @@ class ContributionController extends Controller
             ],
             'suspended' => $profile->membership_status === MembershipStatusEnum::SUSPENDED,
         ]);
+    }
+
+    public function snnQr(SettingsService $settings): StreamedResponse
+    {
+        return $settings->zelleQrResponse();
     }
 
     public function paymentHistory(Request $request): Response

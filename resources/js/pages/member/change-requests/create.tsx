@@ -2,6 +2,7 @@ import { useForm, usePage } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import React, { useState } from 'react';
 import InputError from '@/components/input-error';
+import { FamilyPermanenceNote } from '@/components/member/family-permanence-note';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
     Card,
@@ -41,7 +42,6 @@ type DraftFamily = {
     id?: string;
     name: string;
     relationship: string;
-    removed?: boolean;
 };
 
 const RELATIONSHIPS = [
@@ -144,18 +144,8 @@ export default function MemberChangeRequestCreatePage() {
                 name: string;
                 relationship: string;
             }[] = [];
-            const remove: string[] = [];
 
             for (const row of familyDraft) {
-                if (row.removed && row.id) {
-                    remove.push(row.id);
-                    continue;
-                }
-
-                if (row.removed) {
-                    continue;
-                }
-
                 if (!row.id) {
                     add.push({
                         name: row.name,
@@ -179,7 +169,7 @@ export default function MemberChangeRequestCreatePage() {
                 }
             }
 
-            proposed.family = { add, update, remove };
+            proposed.family = { add, update };
         }
 
         return proposed;
@@ -190,11 +180,7 @@ export default function MemberChangeRequestCreatePage() {
 
         const proposed = buildProposed();
 
-        if (
-            !includeProfile &&
-            !includeKin &&
-            !includeFamily
-        ) {
+        if (!includeProfile && !includeKin && !includeFamily) {
             form.setError(
                 'proposed',
                 'Select at least one section and provide the updated information.',
@@ -217,14 +203,16 @@ export default function MemberChangeRequestCreatePage() {
         });
     };
 
-    const activeFamily = familyDraft.filter((row) => !row.removed);
-
     return (
         <MemberPage
             title="Request a change"
             description="Select the information to update, enter the new values, and add a note for administrators."
             actions={
-                <ButtonLink href="/member/change-requests" variant="outline" size="sm">
+                <ButtonLink
+                    href="/member/change-requests"
+                    variant="outline"
+                    size="sm"
+                >
                     Back
                 </ButtonLink>
             }
@@ -294,7 +282,9 @@ export default function MemberChangeRequestCreatePage() {
                                             email: e.target.value,
                                         })
                                     }
-                                    error={form.errors['proposed.profile.email']}
+                                    error={
+                                        form.errors['proposed.profile.email']
+                                    }
                                 />
                                 <Input
                                     label="Phone"
@@ -305,7 +295,9 @@ export default function MemberChangeRequestCreatePage() {
                                             phone: e.target.value,
                                         })
                                     }
-                                    error={form.errors['proposed.profile.phone']}
+                                    error={
+                                        form.errors['proposed.profile.phone']
+                                    }
                                 />
                             </div>
                             <div className="grid gap-4 sm:grid-cols-3">
@@ -333,7 +325,9 @@ export default function MemberChangeRequestCreatePage() {
                                             state: e.target.value,
                                         })
                                     }
-                                    error={form.errors['proposed.profile.state']}
+                                    error={
+                                        form.errors['proposed.profile.state']
+                                    }
                                 >
                                     <option value="">Select state</option>
                                     {DMV_STATES.map((state) => (
@@ -373,9 +367,7 @@ export default function MemberChangeRequestCreatePage() {
                                         name: e.target.value,
                                     })
                                 }
-                                error={
-                                    form.errors['proposed.next_of_kin.name']
-                                }
+                                error={form.errors['proposed.next_of_kin.name']}
                             />
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <Select
@@ -444,64 +436,64 @@ export default function MemberChangeRequestCreatePage() {
                             </Button>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            {activeFamily.length === 0 && (
+                            <FamilyPermanenceNote />
+                            {familyDraft.length === 0 && (
                                 <p className="text-sm text-ink/60">
                                     No family members in this request yet.
                                 </p>
                             )}
-                            {familyDraft.map((row) =>
-                                row.removed ? null : (
-                                    <div
-                                        key={row.key}
-                                        className="flex flex-col gap-2 rounded-md border border-sage/70 p-3 sm:flex-row sm:items-start"
-                                    >
-                                        <Input
-                                            label="Name"
-                                            value={row.name}
-                                            onChange={(e) =>
-                                                setFamilyDraft((rows) =>
-                                                    rows.map((item) =>
-                                                        item.key === row.key
-                                                            ? {
-                                                                  ...item,
-                                                                  name: e
-                                                                      .target
+                            {familyDraft.map((row) => (
+                                <div
+                                    key={row.key}
+                                    className="flex flex-col gap-2 rounded-md border border-sage/70 p-3 sm:flex-row sm:items-start"
+                                >
+                                    <Input
+                                        label="Name"
+                                        value={row.name}
+                                        onChange={(e) =>
+                                            setFamilyDraft((rows) =>
+                                                rows.map((item) =>
+                                                    item.key === row.key
+                                                        ? {
+                                                              ...item,
+                                                              name: e.target
+                                                                  .value,
+                                                          }
+                                                        : item,
+                                                ),
+                                            )
+                                        }
+                                        className="flex-1"
+                                    />
+                                    <Select
+                                        label="Relationship"
+                                        value={row.relationship}
+                                        onChange={(e) =>
+                                            setFamilyDraft((rows) =>
+                                                rows.map((item) =>
+                                                    item.key === row.key
+                                                        ? {
+                                                              ...item,
+                                                              relationship:
+                                                                  e.target
                                                                       .value,
-                                                              }
-                                                            : item,
-                                                    ),
-                                                )
-                                            }
-                                            className="flex-1"
-                                        />
-                                        <Select
-                                            label="Relationship"
-                                            value={row.relationship}
-                                            onChange={(e) =>
-                                                setFamilyDraft((rows) =>
-                                                    rows.map((item) =>
-                                                        item.key === row.key
-                                                            ? {
-                                                                  ...item,
-                                                                  relationship:
-                                                                      e.target
-                                                                          .value,
-                                                              }
-                                                            : item,
-                                                    ),
-                                                )
-                                            }
-                                            className="sm:w-44"
-                                        >
-                                            {RELATIONSHIPS.map((r) => (
-                                                <option
-                                                    key={r.value}
-                                                    value={r.value}
-                                                >
-                                                    {r.label}
-                                                </option>
-                                            ))}
-                                        </Select>
+                                                          }
+                                                        : item,
+                                                ),
+                                            )
+                                        }
+                                        className="sm:w-44"
+                                    >
+                                        {RELATIONSHIPS.map((r) => (
+                                            <option
+                                                key={r.value}
+                                                value={r.value}
+                                            >
+                                                {r.label}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                    {!row.id && (
                                         <Button
                                             type="button"
                                             variant="ghost"
@@ -509,13 +501,10 @@ export default function MemberChangeRequestCreatePage() {
                                             className="text-error sm:mt-6"
                                             onClick={() =>
                                                 setFamilyDraft((rows) =>
-                                                    rows.map((item) =>
-                                                        item.key === row.key
-                                                            ? {
-                                                                  ...item,
-                                                                  removed: true,
-                                                              }
-                                                            : item,
+                                                    rows.filter(
+                                                        (item) =>
+                                                            item.key !==
+                                                            row.key,
                                                     ),
                                                 )
                                             }
@@ -523,9 +512,9 @@ export default function MemberChangeRequestCreatePage() {
                                         >
                                             <Trash2 className="h-4 w-4" />
                                         </Button>
-                                    </div>
-                                ),
-                            )}
+                                    )}
+                                </div>
+                            ))}
                             <InputError
                                 message={form.errors['proposed.family']}
                             />
@@ -539,7 +528,9 @@ export default function MemberChangeRequestCreatePage() {
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div>
-                            <Label htmlFor="message">Why do you need this change?</Label>
+                            <Label htmlFor="message">
+                                Why do you need this change?
+                            </Label>
                             <Textarea
                                 id="message"
                                 value={form.data.message}

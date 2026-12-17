@@ -71,6 +71,14 @@ class Claim extends Model
     }
 
     /**
+     * @return HasOne<ClaimPaymentDetail, $this>
+     */
+    public function paymentDetail(): HasOne
+    {
+        return $this->hasOne(ClaimPaymentDetail::class);
+    }
+
+    /**
      * @return HasMany<FundDistribution, $this>
      */
     public function fundDistributions(): HasMany

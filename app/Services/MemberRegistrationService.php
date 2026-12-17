@@ -8,9 +8,11 @@ use App\Enums\JoiningFeeStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Enums\RoleEnum;
 use App\Models\AdminActivity;
+use App\Models\FamilyMemberChange;
 use App\Models\MemberImportBatch;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
+use App\Models\MembershipPeriod;
 use App\Models\User;
 use App\Notifications\AdminAlertNotification;
 use App\Notifications\MemberAccountCreatedNotification;
@@ -147,7 +149,7 @@ class MemberRegistrationService
      *
      * @param  array<string, mixed>  $data
      */
-    public function replaceHousehold(MemberProfile $profile, array $data): void
+    public function replaceHousehold(MemberProfile $profile, array $data, string $source = FamilyMemberChange::SOURCE_REGISTRATION): void
     {
         $kin = $data['next_of_kin'] ?? [];
 
@@ -159,8 +161,10 @@ class MemberRegistrationService
             ]);
         }
 
-        $profile->familyMembers()->delete();
-        $profile->familyMembers()->createMany($this->familyRows($data));
+        app(FamilyMemberService::class)->sync($profile, $this->familyRows($data), [
+            'source' => $source,
+            'changed_by' => auth()->id() ?? $profile->user_id,
+        ]);
     }
 
     /**
@@ -179,6 +183,8 @@ class MemberRegistrationService
             'approved_at' => $joinedAt,
             'reviewed_by' => $admin?->id,
         ]);
+
+        app(MembershipPeriodService::class)->open($profile, MembershipPeriod::SOURCE_EXISTING);
 
         $profile->joiningFeeObligation()->firstOrFail()->update([
             'status' => JoiningFeeStatusEnum::EXEMPT,

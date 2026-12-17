@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\JoiningFeeStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\JoiningFeeObligation;
 use App\Models\JoiningFeeSubmission;
@@ -12,6 +13,7 @@ use App\Notifications\AdminAlertNotification;
 use App\Notifications\PaymentRejectedNotification;
 use App\Notifications\PaymentVerifiedNotification;
 use App\Support\AdminNotifier;
+use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -22,13 +24,14 @@ class JoiningFeeService
     public function __construct(private ReceiptService $receipts) {}
 
     /**
-     * Create the unpaid $20 obligation for a new applicant.
+     * Create the unpaid fee for a new applicant, at today's amount.
      */
     public function createUnpaid(MemberProfile $profile): JoiningFeeObligation
     {
         return JoiningFeeObligation::create([
             'member_profile_id' => $profile->id,
-            'amount_cents' => JoiningFeeObligation::AMOUNT_CENTS,
+            'type' => JoiningFeeObligation::TYPE_ANNUAL,
+            'amount_cents' => app(SettingsService::class)->membershipFeeCents(),
             'status' => JoiningFeeStatusEnum::UNPAID,
         ]);
     }
@@ -38,11 +41,14 @@ class JoiningFeeService
      *
      * @return array{
      *     hasObligation: bool,
+     *     label: string,
+     *     dueDate: string|null,
+     *     history: list<array{id: string, label: string, amountCents: int, status: string, dueDate: string|null, verifiedAt: string|null}>,
      *     amountCents: int,
      *     amountDollars: float,
      *     status: string|null,
      *     rejectionReason: string|null,
-     *     zelle: array{recipientName: string|null, handle: string|null, instructions: string|null, pending: bool},
+     *     zelle: array{recipientName: string|null, handle: string|null, bankName: string|null, qrUrl: string|null, instructions: string|null, pending: bool},
      *     submission: array{paidAt: string|null, reference: string|null, originalName: string|null, submittedAt: string|null}|null,
      *     canSubmit: bool
      * }
@@ -52,11 +58,28 @@ class JoiningFeeService
         $obligation = $profile?->joiningFeeObligation;
         $submission = $obligation?->latestActiveSubmission();
         $zelle = $this->zelleInstructions();
+        $amountCents = $obligation?->amount_cents ?? app(SettingsService::class)->membershipFeeCents();
 
         return [
             'hasObligation' => $obligation !== null,
-            'amountCents' => $obligation?->amount_cents ?? JoiningFeeObligation::AMOUNT_CENTS,
-            'amountDollars' => ($obligation?->amount_cents ?? JoiningFeeObligation::AMOUNT_CENTS) / 100,
+            'isOverdue' => $obligation?->isPastDue() ?? false,
+            'label' => $obligation?->label() ?? 'Annual Membership Fee',
+            'dueDate' => $obligation?->due_date?->toDateString(),
+            'history' => $profile === null ? [] : $profile->feeObligations()
+                ->latest('id')
+                ->get()
+                ->map(fn (JoiningFeeObligation $fee): array => [
+                    'id' => (string) $fee->id,
+                    'label' => $fee->label(),
+                    'amountCents' => $fee->amount_cents,
+                    'status' => $fee->status->value,
+                    'isOverdue' => $fee->isPastDue(),
+                    'dueDate' => $fee->due_date?->toDateString(),
+                    'verifiedAt' => $fee->verified_at?->toIso8601String(),
+                ])
+                ->all(),
+            'amountCents' => $amountCents,
+            'amountDollars' => $amountCents / 100,
             'status' => $obligation?->status->value,
             'rejectionReason' => $obligation?->rejection_reason,
             'zelle' => $zelle,
@@ -85,7 +108,7 @@ class JoiningFeeService
 
         if ($obligation === null) {
             throw ValidationException::withMessages([
-                'joiningFee' => 'No joining fee obligation exists for this account.',
+                'joiningFee' => 'No membership fee is due on this account.',
             ]);
         }
 
@@ -95,7 +118,7 @@ class JoiningFeeService
             JoiningFeeStatusEnum::SUBMITTED,
         ], true)) {
             throw ValidationException::withMessages([
-                'joiningFee' => 'This joining fee can no longer be updated.',
+                'joiningFee' => 'This membership fee can no longer be updated.',
             ]);
         }
 
@@ -133,7 +156,47 @@ class JoiningFeeService
     }
 
     /**
-     * Admin verifies a submitted joining fee.
+     * A payment the admin confirmed outside the portal. It is recorded as a
+     * submission and verified at once, so the receipt and reinstatement behave
+     * as for a member's own submission.
+     *
+     * @return bool false when nothing is owed on this fee any more
+     */
+    public function recordByAdmin(
+        JoiningFeeObligation $obligation,
+        User $admin,
+        string $reference,
+        string $paidAt,
+        ?UploadedFile $proof = null,
+    ): bool {
+        return DB::transaction(function () use ($obligation, $admin, $reference, $paidAt, $proof): bool {
+            $locked = JoiningFeeObligation::query()->whereKey($obligation->getKey())->lockForUpdate()->first();
+
+            if ($locked === null || ! in_array($locked->status, [JoiningFeeStatusEnum::UNPAID, JoiningFeeStatusEnum::REJECTED], true)) {
+                return false;
+            }
+
+            $locked->submissions()->create([
+                'amount_cents' => $locked->amount_cents,
+                'paid_at' => $paidAt,
+                'reference' => $reference,
+                'proof_path' => $proof?->store("joining-fees/{$locked->id}", JoiningFeeSubmission::DISK) ?: '',
+                'original_name' => $proof?->getClientOriginalName() ?? '',
+                'status' => JoiningFeeSubmission::STATUS_SUBMITTED,
+                'submitted_at' => now(),
+            ]);
+
+            $locked->update([
+                'status' => JoiningFeeStatusEnum::SUBMITTED,
+                'rejection_reason' => null,
+            ]);
+
+            return $this->verify($locked, $admin);
+        });
+    }
+
+    /**
+     * Admin verifies a submitted membership fee.
      */
     public function verify(JoiningFeeObligation $obligation, User $admin): bool
     {
@@ -144,7 +207,9 @@ class JoiningFeeService
                 return false;
             }
 
-            if ($locked->latestActiveSubmission() === null) {
+            $submission = $locked->latestActiveSubmission();
+
+            if ($submission === null) {
                 throw ValidationException::withMessages([
                     'joiningFee' => 'No payment submission is available to verify.',
                 ]);
@@ -155,6 +220,7 @@ class JoiningFeeService
                 'verified_by' => $admin->id,
                 'verified_at' => now(),
                 'rejection_reason' => null,
+                'covers_until' => $this->nextDueDateAfter($locked, $submission),
             ]);
 
             $this->receipts->createForJoiningFee($locked->fresh(['submissions']), $admin);
@@ -165,14 +231,36 @@ class JoiningFeeService
                 route('member.joining-fee'),
             ));
 
+            $this->restartProbationIfLate($locked, $submission, $admin);
+
+            app(MembershipReinstatementService::class)
+                ->reinstateIfSettled($locked->memberProfile, $admin, 'annual_fee_verified');
+
             AdminActivity::create([
                 'admin_id' => $admin->id,
-                'action' => 'Verified joining fee',
+                'action' => 'Verified membership fee',
                 'target' => $locked->memberProfile->user->name,
             ]);
 
             return true;
         });
+    }
+
+    /**
+     * A fee paid after its due date restarts probation. A first fee has no due
+     * date, so it is never late.
+     */
+    private function restartProbationIfLate(JoiningFeeObligation $fee, JoiningFeeSubmission $submission, User $admin): void
+    {
+        $profile = $fee->memberProfile;
+        $paidOn = $submission->paid_at?->copy()->startOfDay();
+
+        if ($fee->due_date === null || $paidOn === null || ! $paidOn->gt($fee->due_date)
+            || ! in_array($profile->membership_status, [MembershipStatusEnum::APPROVED, MembershipStatusEnum::SUSPENDED], true)) {
+            return;
+        }
+
+        app(MembershipProbationService::class)->restart($profile, $admin, $paidOn, 'late_annual_fee_verified');
     }
 
     /**
@@ -205,7 +293,7 @@ class JoiningFeeService
             $locked->loadMissing('memberProfile.user');
             AdminActivity::create([
                 'admin_id' => $admin->id,
-                'action' => 'Rejected joining fee',
+                'action' => 'Rejected membership fee',
                 'target' => $locked->memberProfile->user->name,
             ]);
 
@@ -218,22 +306,50 @@ class JoiningFeeService
         });
     }
 
+    /**
+     * When the following year's fee falls due. A new joiner keeps the month
+     * before their anniversary; a yearly fee moves on one year. Old one-time
+     * fees return null, which puts the member on the 31 January cycle.
+     */
+    private function nextDueDateAfter(JoiningFeeObligation $fee, JoiningFeeSubmission $submission): ?CarbonInterface
+    {
+        if ($fee->type !== JoiningFeeObligation::TYPE_ANNUAL) {
+            return null;
+        }
+
+        if ($fee->due_date === null) {
+            return ($submission->paid_at ?? now())->copy()->addYearNoOverflow()->startOfMonth()->subDay();
+        }
+
+        $next = $fee->due_date->copy()->addYearNoOverflow();
+
+        while ($next->lt(today())) {
+            $next = $next->addYearNoOverflow();
+        }
+
+        return $next;
+    }
+
     public function downloadProof(JoiningFeeSubmission $submission): string
     {
         return Storage::disk(JoiningFeeSubmission::DISK)->path($submission->proof_path);
     }
 
     /**
-     * @return array{recipientName: string|null, handle: string|null, instructions: string|null, pending: bool}
+     * @return array{recipientName: string|null, handle: string|null, bankName: string|null, qrUrl: string|null, instructions: string|null, pending: bool}
      */
     private function zelleInstructions(): array
     {
-        ['recipientName' => $name, 'handle' => $handle, 'instructions' => $instructions] = app(SettingsService::class)->zelle();
-        $pending = blank($name) && blank($handle);
+        $settings = app(SettingsService::class);
+        ['recipientName' => $name, 'handle' => $handle, 'instructions' => $instructions, 'bankName' => $bankName] = $settings->zelle();
+        $qrUrl = $settings->zelleQrUrl('member.payments.snn-qr');
+        $pending = blank($name) && blank($handle) && $qrUrl === null;
 
         return [
             'recipientName' => $name ?: null,
             'handle' => $handle ?: null,
+            'bankName' => $bankName,
+            'qrUrl' => $qrUrl,
             'instructions' => $instructions ?: ($pending
                 ? 'Authorized Zelle payment instructions are not published yet. Contact SNN admin for payment details, then submit your confirmation here.'
                 : null),

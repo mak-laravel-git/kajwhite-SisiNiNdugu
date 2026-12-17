@@ -32,6 +32,8 @@ class MembershipStatusNotification extends PortalNotification
 
     public const TERMINATED = 'terminated';
 
+    public const REMOVED_FOR_FEE = 'removed_for_fee';
+
     /**
      * @param  string|null  $note  a question the admin wrote for the applicant
      */
@@ -76,11 +78,11 @@ class MembershipStatusNotification extends PortalNotification
         return match ($this->event) {
             self::APPLICATION_RECEIVED => [
                 __('We received your membership application'),
-                __('Your application is pending approval. Pay the $20 joining fee so it can be reviewed.'),
+                __('Your application is pending approval. Pay the annual membership fee so it can be reviewed.'),
             ],
             self::REAPPLICATION_RECEIVED => [
                 __('We received your reapplication'),
-                __('Your reapplication is pending approval. Pay the $20 joining fee so it can be reviewed.'),
+                __('Your reapplication is pending approval. Pay the annual membership fee so it can be reviewed.'),
             ],
             self::INFO_REQUESTED => [
                 __('We need more information about your application'),
@@ -100,7 +102,7 @@ class MembershipStatusNotification extends PortalNotification
             ],
             self::SUSPENDED => [
                 __('Your membership is suspended'),
-                __('Your membership is suspended because a required contribution is overdue. Pay it to restore your standing.'),
+                __('Your membership is suspended because a required payment is overdue. Pay it to restore your standing.'),
             ],
             self::REINSTATED => [
                 __('Your membership is active again'),
@@ -108,11 +110,15 @@ class MembershipStatusNotification extends PortalNotification
             ],
             self::PROBATION_RESTARTED => [
                 __('Your probation period has restarted'),
-                __('A contribution was paid after its deadline, so a new probationary period starts from the payment date.'),
+                __('A payment was made after its deadline, so a new probationary period starts from the payment date.'),
             ],
             self::REMOVED => [
                 __('Your membership has been removed'),
                 __('Sign in to see the details and the date you may reapply.'),
+            ],
+            self::REMOVED_FOR_FEE => [
+                __('Your membership has been permanently removed'),
+                __('The annual membership fee was not paid. Contact Sisi Ni Ndugu if you want to return.'),
             ],
             default => [
                 __('Your membership has been terminated'),

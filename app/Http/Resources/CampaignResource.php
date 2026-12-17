@@ -74,6 +74,7 @@ class CampaignResource extends JsonResource
             'deceasedName' => $campaign->deceased_name,
             'publicDescription' => $campaign->public_description,
             'privateNotes' => $this->includePrivate ? ($campaign->private_notes ?? '') : null,
+            'goalAmountCents' => $campaign->goal_amount_cents,
             'amountPerMemberCents' => $campaign->amount_per_member_cents,
             'dateOfLoss' => $campaign->date_of_loss?->toDateString(),
             'announcementAt' => $campaign->announcement_at?->toIso8601String(),

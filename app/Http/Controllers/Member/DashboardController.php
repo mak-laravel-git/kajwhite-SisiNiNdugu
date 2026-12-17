@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Member;
 
+use App\Enums\JoiningFeeStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AnnouncementResource;
@@ -37,7 +38,16 @@ class DashboardController extends Controller
             $application['membershipNumber'] = null;
         }
 
+        $fee = $profile?->joiningFeeObligation;
+        $owesFee = $fee !== null && in_array($fee->status, [JoiningFeeStatusEnum::UNPAID, JoiningFeeStatusEnum::REJECTED], true);
+
         return Inertia::render('member/dashboard', [
+            'annualFeeDue' => $owesFee ? [
+                'label' => $fee->label(),
+                'dueDate' => $fee->due_date?->toDateString(),
+                'amountCents' => $fee->amount_cents,
+                'overdue' => $fee->isPastDue(),
+            ] : null,
             'recentNotifications' => $request->user()->notifications()->limit(5)->get()
                 ->map(fn (DatabaseNotification $notification): array => NotificationResource::make($notification)->resolve())
                 ->all(),

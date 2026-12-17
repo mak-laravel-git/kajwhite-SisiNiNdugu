@@ -52,7 +52,7 @@ test('a member submission is gated server-side and stores files privately', func
     expect(fn () => $service->submitForMember($probationary, $probationary->user, claimData(), []))
         ->toThrow(ValidationException::class);
 
-    $claim = $service->submitForMember($eligible, $eligible->user, claimData(), [UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')]);
+    $claim = $service->submitForMember($eligible, $eligible->user, claimData(), ['death_certificate' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')]);
 
     expect($claim->documents)->toHaveCount(1);
     Storage::disk(ClaimDocument::DISK)->assertExists($claim->documents->first()->path);
@@ -98,7 +98,7 @@ test('the directory flags relationship and eligibility mismatches', function () 
     ]);
 
     expect((new ClaimDirectoryService)->reviewFlags($claim->refresh()->load('memberProfile.user')))
-        ->toBe(['familyRecordMatch' => false, 'memberEligible' => false]);
+        ->toBe(['familyRecordMatch' => false, 'memberEligible' => false, 'nextOfKinMatch' => false, 'familyChanges' => []]);
 });
 
 test('a self claim matches the member\'s own name', function () {

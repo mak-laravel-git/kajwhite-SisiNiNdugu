@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\RemoveMemberRequest;
+use App\Http\Requests\Admin\RestoreMemberRequest;
 use App\Http\Requests\Admin\StoreMemberRequest;
 use App\Http\Requests\Admin\UpdateMemberRequest;
 use App\Http\Resources\ClaimResource;
@@ -13,9 +14,12 @@ use App\Models\AdminActivity;
 use App\Models\MemberProfile;
 use App\Services\CampaignContributionDirectoryService;
 use App\Services\ClaimDirectoryService;
+use App\Services\FamilyMemberService;
 use App\Services\MemberDirectoryService;
 use App\Services\MemberRegistrationService;
 use App\Services\MembershipEligibilityService;
+use App\Services\MembershipPeriodService;
+use App\Services\MembershipRestoreService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -111,18 +115,47 @@ class MemberController extends Controller
         return redirect()->route('admin.members.show', $member);
     }
 
+    public function restore(
+        RestoreMemberRequest $request,
+        MemberProfile $member,
+        MembershipRestoreService $restorer,
+    ): RedirectResponse {
+        $restorer->restore(
+            $member,
+            $request->user(),
+            $request->validated('reference'),
+            $request->validated('paidAt'),
+            $request->file('proof'),
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "{$member->user->name}'s membership was restored."]);
+
+        return redirect()->route('admin.members.show', $member);
+    }
+
     public function show(
         MemberProfile $member,
         CampaignContributionDirectoryService $contributions,
         ClaimDirectoryService $claims,
+        MembershipRestoreService $restorer,
     ): Response {
         $member->load(['user', 'nextOfKin', 'familyMembers', 'joiningFeeObligation.memberProfile.user']);
 
         return Inertia::render('admin/members/show', [
             'member' => MemberProfileResource::make($member)->resolve(),
+            'membershipHistory' => app(MembershipPeriodService::class)->history($member),
+            'familyRecords' => app(FamilyMemberService::class)->records($member),
+            'familyHistory' => app(FamilyMemberService::class)->history($member),
             'joiningFee' => $member->joiningFeeObligation === null
                 ? null
                 : JoiningFeeResource::make($member->joiningFeeObligation)->resolve(),
+            'feeHistory' => $member->feeObligations()
+                ->with(['memberProfile.user', 'submissions'])
+                ->latest('id')
+                ->get()
+                ->map(fn ($fee): array => JoiningFeeResource::make($fee)->resolve())
+                ->all(),
+            'restore' => $restorer->preview($member),
             'contributions' => $contributions->forMember($member),
             'receipts' => $contributions->receiptsForMember($member),
             'claims' => $claims->forMember($member)

@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'claim_id', 'title', 'deceased_name', 'public_description', 'private_notes',
-    'amount_per_member_cents', 'date_of_loss', 'announcement_at', 'due_at',
+    'goal_amount_cents', 'amount_per_member_cents', 'date_of_loss', 'announcement_at', 'due_at',
     'expected_contributors', 'collection_method', 'authorized_destination',
     'visibility', 'status', 'created_by',
 ])]
@@ -65,6 +65,12 @@ class Campaign extends Model
     public function fundDistribution(): HasOne
     {
         return $this->hasOne(FundDistribution::class);
+    }
+
+    /** Each member's share of the goal, rounded up to the next cent. */
+    public static function shareCents(int $goalCents, int $contributors): int
+    {
+        return intdiv($goalCents + max(1, $contributors) - 1, max(1, $contributors));
     }
 
     public static function deadlineDays(): int

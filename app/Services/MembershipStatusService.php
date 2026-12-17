@@ -41,6 +41,7 @@ class MembershipStatusService
             'reapply' => $removed ? ['canReapply' => $blocked === null, 'reason' => $blocked] : null,
             'appliedAt' => $profile->applied_at?->toIso8601String(),
             'approvedAt' => $profile->approved_at?->toIso8601String(),
+            'membershipHistory' => app(MembershipPeriodService::class)->history($profile),
             'rejectedAt' => $profile->rejected_at?->toIso8601String(),
             'rejectionReason' => $profile->rejection_reason,
             'removedAt' => $removed ? $profile->removed_at?->toIso8601String() : null,
@@ -51,6 +52,8 @@ class MembershipStatusService
             'timeline' => $this->timeline($profile),
             'joiningFee' => $profile->joiningFeeObligation === null ? null : [
                 'status' => $profile->joiningFeeObligation->status->value,
+                'dueDate' => $profile->joiningFeeObligation->due_date?->toDateString(),
+                'isOverdue' => $profile->joiningFeeObligation->isPastDue(),
                 'amountCents' => $profile->joiningFeeObligation->amount_cents,
             ],
         ];
@@ -70,6 +73,7 @@ class MembershipStatusService
             'eligibilityStatus' => null,
             'appliedAt' => null,
             'approvedAt' => null,
+            'membershipHistory' => [],
             'rejectedAt' => null,
             'rejectionReason' => null,
             'removedAt' => null,
@@ -138,7 +142,7 @@ class MembershipStatusService
             MembershipStatusEnum::PENDING_APPROVAL => [
                 'isEligible' => false,
                 'label' => 'Pending approval',
-                'message' => 'Pay the $20 joining fee and wait for administrative approval. A membership number is assigned after approval.',
+                'message' => 'Pay the membership fee and wait for administrative approval. A membership number is assigned after approval.',
             ],
             MembershipStatusEnum::REJECTED => [
                 'isEligible' => false,
@@ -153,13 +157,15 @@ class MembershipStatusService
             MembershipStatusEnum::SUSPENDED => [
                 'isEligible' => false,
                 'label' => 'Suspended',
-                'message' => 'Resolve outstanding contributions to restore good standing.',
+                'message' => $profile->suspension_reason === AnnualFeeService::REASON_OVERDUE_FEE
+                    ? 'Pay the overdue annual membership fee to restore good standing.'
+                    : 'Resolve outstanding contributions to restore good standing.',
             ],
             default => match ($eligibility) {
                 EligibilityStatusEnum::PROBATIONARY => [
                     'isEligible' => false,
                     'label' => 'Probationary',
-                    'message' => 'Complete the 90-day probation (from your joining fee payment date) and all required contributions to become eligible.',
+                    'message' => 'Complete the 90-day probation (from your approval date) and all required contributions to become eligible.',
                 ],
                 EligibilityStatusEnum::NOT_ELIGIBLE => [
                     'isEligible' => false,

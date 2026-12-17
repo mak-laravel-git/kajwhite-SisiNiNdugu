@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\BlockTerminatedMembers;
 use App\Http\Middleware\DenyRequest;
 use App\Http\Middleware\EnsureApplicantRouteAccess;
 use App\Http\Middleware\EnsurePortalAccess;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,
+            BlockTerminatedMembers::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 

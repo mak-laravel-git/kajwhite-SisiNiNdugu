@@ -6,6 +6,7 @@ use App\Enums\ClaimStatusEnum;
 use App\Enums\EligibilityStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\Claim;
+use App\Models\FamilyMemberChange;
 use App\Models\MemberProfile;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -85,7 +86,7 @@ class ClaimDirectoryService
      * Review context shown next to a claim: does the named relative appear in
      * the member's family record, and is the member currently eligible?
      *
-     * @return array{familyRecordMatch: bool, memberEligible: bool, nextOfKinMatch: bool}
+     * @return array{familyRecordMatch: bool, memberEligible: bool, nextOfKinMatch: bool, familyChanges: list<array<string, string|null>>}
      */
     public function reviewFlags(Claim $claim): array
     {
@@ -96,6 +97,7 @@ class ClaimDirectoryService
         $match = $claim->relationship->familyRelationship() === null
             ? $name === mb_strtolower(trim($profile->user->name))
             : $profile->familyMembers()
+                ->active()
                 ->where('relationship', $relationship->value)
                 ->whereRaw('lower(name) = ?', [$name])
                 ->exists();
@@ -110,7 +112,38 @@ class ClaimDirectoryService
             'memberEligible' => $profile->membership_status === MembershipStatusEnum::APPROVED
                 && $profile->eligibility_status === EligibilityStatusEnum::ELIGIBLE,
             'nextOfKinMatch' => $nextOfKinMatch,
+            'familyChanges' => $relationship === null ? [] : $this->familyChangesFor($profile, $name),
         ];
+    }
+
+    /**
+     * History worth checking for a named relative: any record that carries or
+     * carried that name and was added, changed or switched after registration.
+     * Matched on name alone so that a changed relationship still shows up.
+     *
+     * @return list<array<string, string|null>>
+     */
+    private function familyChangesFor(MemberProfile $profile, string $name): array
+    {
+        $recordIds = FamilyMemberChange::query()
+            ->where('member_profile_id', $profile->id)
+            ->where(fn ($query) => $query
+                ->whereRaw('lower(new_name) = ?', [$name])
+                ->orWhereRaw('lower(old_name) = ?', [$name]))
+            ->pluck('family_member_id');
+
+        return FamilyMemberChange::query()
+            ->whereIn('family_member_id', $recordIds)
+            ->where(fn ($query) => $query
+                ->where('action', '!=', FamilyMemberChange::ACTION_ADDED)
+                ->orWhere('source', '!=', FamilyMemberChange::SOURCE_REGISTRATION))
+            ->with(['changedBy', 'approvedBy'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (FamilyMemberChange $change): array => app(FamilyMemberService::class)->present($change))
+            ->values()
+            ->all();
     }
 
     /**

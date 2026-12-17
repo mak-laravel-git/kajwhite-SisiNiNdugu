@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import {
     CheckCircle2,
     DollarSign,
@@ -15,6 +16,7 @@ import { usePortalHome } from '@/hooks/use-portal-home';
 
 export default function MembershipPage() {
     const { isGuest } = usePortalHome();
+    const { annualFee } = usePage().props.snnPolicy;
     const benefits = [
         'Financial support from the community during a qualifying bereavement',
         'Connection to a compassionate, trusted Tanzanian community in DMV',
@@ -27,8 +29,8 @@ export default function MembershipPage() {
     const eligibility = [
         'Member of the Tanzanian community',
         'Resident of Washington DC, Maryland, or Virginia only',
-        'Pay the one-time $20 joining fee before administrative approval',
-        'Complete a 90-day probationary period starting from the joining-fee payment date',
+        `Pay the $${annualFee} annual membership fee before administrative approval, then renew it every year`,
+        'Complete a 90-day probationary period starting from the approval date',
         'Commitment to making all required campaign contributions',
     ];
 
@@ -64,10 +66,10 @@ export default function MembershipPage() {
                 <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
                     <p className="text-lg leading-relaxed text-ink/80">
                         Sisi Ni Ndugu is a community-driven bereavement support
-                        group. Members pay a one-time $20 joining fee and commit
-                        to contributing to bereavement campaigns when a fellow
-                        member experiences a qualifying loss. After a 90-day
-                        probationary period and meeting all contribution
+                        group. Members pay a ${annualFee} annual membership fee
+                        and commit to contributing to bereavement campaigns when
+                        a fellow member experiences a qualifying loss. After a
+                        90-day probationary period and meeting all contribution
                         requirements, members become eligible to receive
                         support.
                     </p>
@@ -76,10 +78,10 @@ export default function MembershipPage() {
                             <CardContent className="text-center">
                                 <DollarSign className="mx-auto mb-2 h-8 w-8 text-gold" />
                                 <p className="text-2xl font-bold text-brand">
-                                    $20
+                                    ${annualFee}
                                 </p>
                                 <p className="mt-1 text-xs text-ink/60">
-                                    One-time joining fee
+                                    Annual membership fee
                                 </p>
                             </CardContent>
                         </Card>
@@ -180,7 +182,7 @@ export default function MembershipPage() {
                             },
                             {
                                 title: 'Submit & Pay',
-                                desc: 'Submit application and pay $20 joining fee',
+                                desc: `Submit application and pay the $${annualFee} annual fee`,
                             },
                         ].map((step, i) => (
                             <Card key={i}>

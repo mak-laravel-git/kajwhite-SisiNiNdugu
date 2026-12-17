@@ -126,6 +126,45 @@ class CampaignObligation extends Model
     }
 
     /**
+     * @return HasMany<CampaignObligationReview, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(CampaignObligationReview::class);
+    }
+
+    /**
+     * Who verified or rejected payments here, oldest first. Payments verified
+     * before reviews were recorded were all verified by an admin.
+     *
+     * @return list<array{action: string, role: string, name: string, at: string|null, reason: string|null}>
+     */
+    public function reviewHistory(): array
+    {
+        $this->loadMissing(['reviews.reviewer', 'verifier']);
+
+        $history = $this->reviews->sortBy('id')->map(fn (CampaignObligationReview $review): array => [
+            'action' => $review->action,
+            'role' => $review->reviewer_role,
+            'name' => $review->reviewer?->name ?? 'Former user',
+            'at' => $review->created_at?->toIso8601String(),
+            'reason' => $review->reason,
+        ])->values()->all();
+
+        if ($history === [] && $this->verified_at !== null) {
+            $history[] = [
+                'action' => CampaignObligationReview::ACTION_VERIFIED,
+                'role' => CampaignObligationReview::ROLE_ADMIN,
+                'name' => $this->verifier?->name ?? 'Former user',
+                'at' => $this->verified_at->toIso8601String(),
+                'reason' => null,
+            ];
+        }
+
+        return $history;
+    }
+
+    /**
      * @return HasOne<Receipt, $this>
      */
     public function receipt(): HasOne

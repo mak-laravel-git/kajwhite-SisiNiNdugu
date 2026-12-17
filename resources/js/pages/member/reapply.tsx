@@ -1,6 +1,7 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import React from 'react';
+import { FamilyPermanenceNote } from '@/components/member/family-permanence-note';
 import { Button, ButtonLink } from '@/components/snn/button';
 import {
     Card,
@@ -39,7 +40,11 @@ const NAME_LISTS = [
 ] as const;
 
 export default function ReapplyPage() {
-    const { application } = usePage<{ application: Member }>().props;
+    const { application, snnPolicy, feeAlreadyPaid } = usePage<{
+        application: Member;
+        feeAlreadyPaid: boolean;
+    }>().props;
+    const { annualFee } = snnPolicy;
 
     const namesOf = (relationship: string) =>
         application.family
@@ -192,6 +197,7 @@ export default function ReapplyPage() {
                         <CardTitle>Family Information</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
+                        <FamilyPermanenceNote />
                         {SINGLE_NAMES.map(({ field, label }) => (
                             <Input
                                 key={field}
@@ -212,6 +218,12 @@ export default function ReapplyPage() {
                                     <div key={index} className="flex gap-2">
                                         <div className="flex-1">
                                             <Input
+                                                readOnly={
+                                                    index <
+                                                    namesOf(
+                                                        singular.toLowerCase(),
+                                                    ).length
+                                                }
                                                 aria-label={`${singular} ${index + 1} name`}
                                                 value={name}
                                                 onChange={(e) =>
@@ -231,22 +243,27 @@ export default function ReapplyPage() {
                                                 }
                                             />
                                         </div>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            aria-label={`Remove ${singular}`}
-                                            onClick={() =>
-                                                form.setData(
-                                                    field,
-                                                    form.data[field].filter(
-                                                        (_, i) => i !== index,
-                                                    ),
-                                                )
-                                            }
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
+                                        {index >=
+                                            namesOf(singular.toLowerCase())
+                                                .length && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                aria-label={`Remove ${singular}`}
+                                                onClick={() =>
+                                                    form.setData(
+                                                        field,
+                                                        form.data[field].filter(
+                                                            (_, i) =>
+                                                                i !== index,
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                        )}
                                     </div>
                                 ))}
                                 <Button
@@ -271,9 +288,11 @@ export default function ReapplyPage() {
                 <Card>
                     <CardContent className="space-y-3 text-sm">
                         <p className="text-ink/70">
-                            A new $20 joining fee applies, and a new
-                            probationary period starts from the date you pay it.
-                            Your membership number stays the same.
+                            {feeAlreadyPaid
+                                ? 'This year’s membership fee is already paid, so it is not charged again.'
+                                : `A new $${annualFee} annual membership fee applies.`}{' '}
+                            A new probationary period starts when you are
+                            approved. Your membership number stays the same.
                         </p>
                         {(
                             [

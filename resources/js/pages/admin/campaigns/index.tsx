@@ -16,6 +16,7 @@ type CampaignRow = {
     id: string;
     title: string;
     deceasedName: string;
+    goalAmountCents: number | null;
     amountPerMemberCents: number;
     status: string;
     announcementAt: string | null;
@@ -104,7 +105,20 @@ export default function AdminCampaignsPage() {
                                     </p>
                                 </TableCell>
                                 <TableCell>
-                                    {formatCurrency(c.amountPerMemberCents / 100)}
+                                    {formatCurrency(
+                                        c.amountPerMemberCents / 100,
+                                    )}
+                                    {c.status === 'draft' &&
+                                        c.goalAmountCents !== null &&
+                                        ' (est.)'}
+                                    {c.goalAmountCents !== null && (
+                                        <span className="block text-sm text-ink/60">
+                                            Goal{' '}
+                                            {formatCurrency(
+                                                c.goalAmountCents / 100,
+                                            )}
+                                        </span>
+                                    )}
                                 </TableCell>
                                 <TableCell>{c.expectedContributors}</TableCell>
                                 <TableCell className="text-xs text-ink/60">

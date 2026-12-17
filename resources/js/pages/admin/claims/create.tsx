@@ -4,9 +4,16 @@ import React from 'react';
 import { store } from '@/actions/App/Http/Controllers/Admin/ClaimController';
 import {
     ClaimEvidenceField,
-    emptyClaimEvidenceFiles,
-    type ClaimEvidenceFiles,
+    emptyClaimEvidenceFiles
+    
 } from '@/components/claims/claim-evidence-field';
+import type {ClaimEvidenceFiles} from '@/components/claims/claim-evidence-field';
+import {
+    emptyZelleForm,
+    ZelleFields
+    
+} from '@/components/claims/zelle-fields';
+import type {ZelleFormData} from '@/components/claims/zelle-fields';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -34,7 +41,7 @@ type Props = {
     relationships: { value: string; label: string }[];
 };
 
-type ClaimForm = {
+type ClaimForm = ZelleFormData & {
     memberId: string;
     deceasedName: string;
     relationship: string;
@@ -56,6 +63,7 @@ export default function CreateClaimPage() {
         nextOfKinName: '',
         nextOfKinContact: '',
         documents: emptyClaimEvidenceFiles(),
+        ...emptyZelleForm(),
     });
     const errors = form.errors as Record<string, string | undefined>;
     const today = new Date().toISOString().slice(0, 10);
@@ -193,6 +201,16 @@ export default function CreateClaimPage() {
                                     error={form.errors.nextOfKinContact}
                                 />
                             </div>
+                            <ZelleFields
+                                data={form.data}
+                                onChange={(key, value) =>
+                                    form.setData((data) => ({
+                                        ...data,
+                                        [key]: value,
+                                    }))
+                                }
+                                errors={form.errors}
+                            />
                             <ClaimEvidenceField
                                 files={form.data.documents}
                                 onChange={(documents) =>

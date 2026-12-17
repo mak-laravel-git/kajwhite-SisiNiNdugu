@@ -4,16 +4,20 @@ import React from 'react';
 import {
     document as documentRoute,
     information,
+    updatePaymentDetail,
 } from '@/actions/App/Http/Controllers/Member/ClaimController';
 import { ClaimDocuments } from '@/components/claims/claim-documents';
 import {
     ClaimEvidenceField,
     emptyClaimEvidenceFiles,
-    type ClaimEvidenceFiles,
 } from '@/components/claims/claim-evidence-field';
+import type { ClaimEvidenceFiles } from '@/components/claims/claim-evidence-field';
 import { ClaimTimeline } from '@/components/claims/claim-timeline';
+import { ZelleDetailsCard } from '@/components/claims/zelle-details-card';
+import type { ZelleDetails } from '@/components/claims/zelle-details-card';
+import type { Review } from '@/components/payments/review-history';
 import { StatusBadge } from '@/components/snn/badge';
-import { Button } from '@/components/snn/button';
+import { Button, ButtonLink } from '@/components/snn/button';
 import {
     Card,
     CardContent,
@@ -24,9 +28,27 @@ import { Textarea } from '@/components/snn/input';
 import { MemberPage } from '@/components/snn/page';
 import type { Claim } from '@/lib/types';
 import { submitMultipart } from '@/lib/uploads';
-import { formatDate, claimStatusLabel } from '@/lib/utils';
+import {
+    claimStatusLabel,
+    contributionStatusLabel,
+    formatCurrency,
+    formatDate,
+} from '@/lib/utils';
+import { show as paymentRoute } from '@/routes/member/claims/payments';
 
-type Props = { claim: Claim; canAddInformation: boolean };
+type Props = {
+    claim: Claim;
+    canAddInformation: boolean;
+    paymentDetail: ZelleDetails | null;
+    canEditPaymentDetail: boolean;
+    familyPayments: {
+        id: string;
+        memberName: string;
+        amountCents: number;
+        status: string;
+        reviews: Review[];
+    }[];
+};
 
 function Row({
     label,
@@ -44,7 +66,13 @@ function Row({
 }
 
 export default function ClaimDetailPage() {
-    const { claim, canAddInformation } = usePage<Props>().props;
+    const {
+        claim,
+        canAddInformation,
+        paymentDetail,
+        canEditPaymentDetail,
+        familyPayments,
+    } = usePage<Props>().props;
     const form = useForm<{ note: string; documents: ClaimEvidenceFiles }>({
         note: '',
         documents: emptyClaimEvidenceFiles(),
@@ -172,6 +200,76 @@ export default function ClaimDetailPage() {
                             <Row label="Contact">{claim.nextOfKinContact}</Row>
                         </CardContent>
                     </Card>
+
+                    <ZelleDetailsCard
+                        details={paymentDetail}
+                        updateUrl={updatePaymentDetail.url(Number(claim.id))}
+                        canEdit={canEditPaymentDetail}
+                    />
+
+                    {familyPayments.length > 0 && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Payments to your family</CardTitle>
+                            </CardHeader>
+                            <CardContent className="divide-y divide-sage/70 text-sm">
+                                {familyPayments.map((payment) => {
+                                    const review = payment.reviews.at(-1);
+
+                                    return (
+                                        <div
+                                            key={payment.id}
+                                            className="flex flex-wrap items-center justify-between gap-2 py-3"
+                                        >
+                                            <div>
+                                                <p className="font-medium">
+                                                    {payment.memberName} ·{' '}
+                                                    {formatCurrency(
+                                                        payment.amountCents /
+                                                            100,
+                                                    )}
+                                                </p>
+                                                {review &&
+                                                    payment.status !==
+                                                        'submitted' && (
+                                                        <p className="text-ink/60">
+                                                            {review.action ===
+                                                            'verified'
+                                                                ? 'Verified'
+                                                                : 'Rejected'}{' '}
+                                                            by {review.name}
+                                                        </p>
+                                                    )}
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <StatusBadge
+                                                    status={payment.status}
+                                                    labelMap={
+                                                        contributionStatusLabel
+                                                    }
+                                                />
+                                                <ButtonLink
+                                                    href={paymentRoute.url({
+                                                        claim: Number(claim.id),
+                                                        obligation: Number(
+                                                            payment.id,
+                                                        ),
+                                                    })}
+                                                    size="sm"
+                                                    variant="outline"
+                                                >
+                                                    {payment.status ===
+                                                    'submitted'
+                                                        ? 'Review'
+                                                        : 'View'}
+                                                </ButtonLink>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </CardContent>
+                        </Card>
+                    )}
 
                     <Card>
                         <CardHeader>

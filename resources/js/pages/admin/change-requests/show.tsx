@@ -111,12 +111,9 @@ export default function AdminChangeRequestShowPage() {
 
     const decline = (e: React.FormEvent) => {
         e.preventDefault();
-        declineForm.post(
-            `/admin/change-requests/${changeRequest.id}/decline`,
-            {
-                preserveScroll: true,
-            },
-        );
+        declineForm.post(`/admin/change-requests/${changeRequest.id}/decline`, {
+            preserveScroll: true,
+        });
     };
 
     const proposedProfile = changeRequest.proposed.profile;
@@ -325,7 +322,7 @@ export default function AdminChangeRequestShowPage() {
                         {(proposedFamily.remove?.length ?? 0) > 0 && (
                             <div>
                                 <p className="mb-2 text-xs font-medium text-ink/50">
-                                    Removals
+                                    Removals (not allowed, will be ignored)
                                 </p>
                                 {proposedFamily.remove.map((id) => {
                                     const before = currentFamilyById.get(id);

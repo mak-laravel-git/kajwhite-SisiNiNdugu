@@ -118,7 +118,8 @@ export const joiningFeeStatusLabel: Record<string, string> = {
     unpaid: 'Unpaid',
     submitted: 'Submitted for Verification',
     submitted_for_verification: 'Submitted for Verification',
-    verified: 'Verified',
+    verified: 'Paid',
+    overdue: 'Overdue',
     rejected: 'Rejected',
     exempt: 'Exempt',
 };

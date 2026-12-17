@@ -20,11 +20,25 @@ type JoiningFeePageProps = {
         hasObligation: boolean;
         amountCents: number;
         amountDollars: number;
+        label: string;
+        dueDate: string | null;
+        isOverdue: boolean;
+        history: {
+            id: string;
+            label: string;
+            amountCents: number;
+            status: string;
+            dueDate: string | null;
+            isOverdue: boolean;
+            verifiedAt: string | null;
+        }[];
         status: string | null;
         rejectionReason: string | null;
         zelle: {
             recipientName: string | null;
             handle: string | null;
+            bankName: string | null;
+            qrUrl: string | null;
             instructions: string | null;
             pending: boolean;
         };
@@ -45,7 +59,8 @@ type SubmitForm = {
 };
 
 export default function JoiningFeePage() {
-    const { joiningFee } = usePage<JoiningFeePageProps>().props;
+    const { joiningFee, isApprovedMember } =
+        usePage<JoiningFeePageProps>().props;
     const form = useForm<SubmitForm>({
         paidAt: joiningFee.submission?.paidAt ?? '',
         reference: joiningFee.submission?.reference ?? '',
@@ -54,13 +69,10 @@ export default function JoiningFeePage() {
 
     if (!joiningFee.hasObligation) {
         return (
-            <MemberPage
-                title="Joining Fee"
-                description="One-time membership joining fee"
-            >
+            <MemberPage title="Annual Fee" description="Annual membership fee">
                 <Card>
                     <CardContent className="py-10 text-sm text-ink/60">
-                        No joining fee obligation is on file for your account.
+                        No membership fee is on file for your account yet.
                         Contact an administrator if you believe this is an
                         error.
                     </CardContent>
@@ -85,27 +97,54 @@ export default function JoiningFeePage() {
 
     return (
         <MemberPage
-            title="Joining Fee"
-            description="Pay the one-time $20 fee via Zelle, then submit confirmation"
+            title="Annual Fee"
+            description="Pay your annual membership fee via Zelle, then submit confirmation"
         >
             <div className="mx-auto max-w-2xl space-y-6">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
-                        <CardTitle>Fee status</CardTitle>
+                        <CardTitle>{joiningFee.label}</CardTitle>
                         {joiningFee.status && (
                             <StatusBadge
-                                status={joiningFee.status}
+                                status={
+                                    joiningFee.isOverdue
+                                        ? 'overdue'
+                                        : joiningFee.status
+                                }
                                 labelMap={joiningFeeStatusLabel}
                             />
                         )}
                     </CardHeader>
                     <CardContent className="space-y-3 text-sm">
-                        <div>
-                            <p className="text-xs text-ink/50">Amount</p>
-                            <p className="text-lg font-semibold text-brand">
-                                {formatCurrency(joiningFee.amountDollars)}
-                            </p>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div>
+                                <p className="text-xs text-ink/50">Amount</p>
+                                <p className="text-lg font-semibold text-brand">
+                                    {formatCurrency(joiningFee.amountDollars)}
+                                </p>
+                            </div>
+                            {joiningFee.dueDate && (
+                                <div>
+                                    <p className="text-xs text-ink/50">
+                                        Due date
+                                    </p>
+                                    <p className="text-lg font-semibold text-brand">
+                                        {formatDate(joiningFee.dueDate)}
+                                    </p>
+                                </div>
+                            )}
                         </div>
+                        {joiningFee.isOverdue && (
+                            <Alert>
+                                <Info />
+                                <AlertDescription className="text-destructive">
+                                    This fee is overdue. Paying late starts a
+                                    new probationary period, and a fee still
+                                    unpaid 30 days after the due date removes
+                                    your membership permanently.
+                                </AlertDescription>
+                            </Alert>
+                        )}
                         {joiningFee.rejectionReason && (
                             <Alert>
                                 <Info />
@@ -198,6 +237,23 @@ export default function JoiningFeePage() {
                                         </span>
                                     </p>
                                 )}
+                                {joiningFee.zelle.bankName && (
+                                    <p>
+                                        <span className="text-ink/50">
+                                            Bank:{' '}
+                                        </span>
+                                        <span className="font-medium">
+                                            {joiningFee.zelle.bankName}
+                                        </span>
+                                    </p>
+                                )}
+                                {joiningFee.zelle.qrUrl && (
+                                    <img
+                                        src={joiningFee.zelle.qrUrl}
+                                        alt="Zelle QR code"
+                                        className="max-h-56 rounded-md border border-sage/70"
+                                    />
+                                )}
                                 {joiningFee.zelle.instructions && (
                                     <p className="text-ink/70">
                                         {joiningFee.zelle.instructions}
@@ -211,11 +267,13 @@ export default function JoiningFeePage() {
                 {isVerified ? (
                     <Card>
                         <CardContent className="py-8 text-sm text-success">
-                            Your joining fee has been{' '}
+                            This fee has been{' '}
                             {joiningFee.status === 'exempt'
                                 ? 'marked exempt'
                                 : 'verified'}
-                            . An administrator can now approve your application.
+                            .
+                            {!isApprovedMember &&
+                                ' An administrator can now approve your application.'}
                         </CardContent>
                     </Card>
                 ) : (
@@ -293,6 +351,43 @@ export default function JoiningFeePage() {
                             </CardContent>
                         </Card>
                     )
+                )}
+
+                {joiningFee.history.length > 1 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Fee history</CardTitle>
+                        </CardHeader>
+                        <CardContent className="divide-y divide-sage/70 text-sm">
+                            {joiningFee.history.map((fee) => (
+                                <div
+                                    key={fee.id}
+                                    className="flex items-center justify-between gap-3 py-3"
+                                >
+                                    <div>
+                                        <p className="font-medium">
+                                            {fee.label}
+                                        </p>
+                                        <p className="text-sm text-ink/50">
+                                            {formatCurrency(
+                                                fee.amountCents / 100,
+                                            )}
+                                            {fee.dueDate &&
+                                                ` · Due ${formatDate(fee.dueDate)}`}
+                                        </p>
+                                    </div>
+                                    <StatusBadge
+                                        status={
+                                            fee.isOverdue
+                                                ? 'overdue'
+                                                : fee.status
+                                        }
+                                        labelMap={joiningFeeStatusLabel}
+                                    />
+                                </div>
+                            ))}
+                        </CardContent>
+                    </Card>
                 )}
             </div>
         </MemberPage>

@@ -4,18 +4,23 @@ namespace App\Services;
 
 use App\Enums\CampaignObligationStatusEnum;
 use App\Enums\EligibilityStatusEnum;
+use App\Enums\JoiningFeeStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\CampaignObligation;
+use App\Models\FamilyMemberChange;
 use App\Models\MemberProfile;
 use App\Models\MembershipEvent;
 use App\Notifications\AdminAlertNotification;
 use App\Notifications\MembershipStatusNotification;
 use App\Support\AdminNotifier;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class MembershipReapplicationService
 {
+    private const LEGACY_FEE_COVERS_UNTIL = '2027-01-31';
+
     public function __construct(
         private MemberRegistrationService $registration,
         private JoiningFeeService $joiningFees,
@@ -47,6 +52,19 @@ class MembershipReapplicationService
         }
 
         return null;
+    }
+
+    /**
+     * Whether the newest fee is paid and still covers today. A fee from before
+     * the annual system counts until 31 January 2027.
+     */
+    public function hasPaidCurrentFee(MemberProfile $profile): bool
+    {
+        $fee = $profile->joiningFeeObligation()->first();
+
+        return $fee !== null
+            && $fee->status === JoiningFeeStatusEnum::VERIFIED
+            && today()->lte($fee->covers_until ?? Date::parse(self::LEGACY_FEE_COVERS_UNTIL));
     }
 
     /**
@@ -91,8 +109,11 @@ class MembershipReapplicationService
                 'reviewed_by' => null,
             ]);
 
-            $this->registration->replaceHousehold($locked, $data);
-            $this->joiningFees->createUnpaid($locked);
+            $this->registration->replaceHousehold($locked, $data, FamilyMemberChange::SOURCE_REAPPLICATION);
+            // A year that is already paid for is never charged twice.
+            if (! $this->hasPaidCurrentFee($locked)) {
+                $this->joiningFees->createUnpaid($locked);
+            }
 
             MembershipEvent::create([
                 'member_profile_id' => $locked->id,

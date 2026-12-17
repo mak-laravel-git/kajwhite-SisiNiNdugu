@@ -13,7 +13,7 @@ class MembersReport extends Report
 {
     public function headers(): array
     {
-        return ['Member #', 'Name', 'Email', 'State', 'Status', 'Eligibility', 'Applied', 'Approved'];
+        return ['Member #', 'Name', 'Email', 'State', 'Status', 'Eligibility', 'Registered', 'Fee paid', 'Joined'];
     }
 
     /**
@@ -29,6 +29,7 @@ class MembersReport extends Report
             $this->label($model->membership_status->value),
             $this->label($model->effectiveEligibility((bool) $model->has_past_due)->value),
             $this->formatDate($model->applied_at),
+            $this->formatDate($model->membershipPeriods->sortByDesc('id')->first()?->fee_paid_at),
             $this->formatDate($model->approved_at),
         ];
     }
@@ -38,7 +39,9 @@ class MembersReport extends Report
         $query = $this->query($filters);
         $eligible = (clone $query)->where('eligibility_status', EligibilityStatusEnum::ELIGIBLE);
         $pastDue = (clone $eligible)
-            ->whereHas('campaignObligations', fn (Builder $obligations) => $obligations->pastDue())
+            ->where(fn (Builder $query) => $query
+                ->whereHas('campaignObligations', fn (Builder $obligations) => $obligations->pastDue())
+                ->orWhereHas('joiningFeeObligation', fn (Builder $fee) => $fee->pastDue()))
             ->count();
 
         return [
@@ -104,7 +107,7 @@ class MembersReport extends Report
     protected function ordered(array $filters): Builder
     {
         return $this->query($filters)
-            ->with('user')
+            ->with(['user', 'joiningFeeObligation', 'membershipPeriods'])
             ->withExists(['campaignObligations as has_past_due' => fn (Builder $obligations) => $obligations->pastDue()])
             ->orderByRaw('membership_number is null')
             ->orderBy('membership_number')

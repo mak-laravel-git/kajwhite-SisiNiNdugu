@@ -2,18 +2,18 @@
 
 namespace App\Services;
 
+use App\Enums\CampaignCollectionMethodEnum;
 use App\Enums\CampaignObligationStatusEnum;
-use App\Enums\EligibilityStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\Campaign;
 use App\Models\CampaignObligation;
+use App\Models\CampaignObligationReview;
 use App\Models\CampaignObligationSubmission;
 use App\Models\MemberProfile;
-use App\Models\MembershipEvent;
 use App\Models\User;
 use App\Notifications\AdminAlertNotification;
-use App\Notifications\MembershipStatusNotification;
+use App\Notifications\FamilyPaymentSubmittedNotification;
 use App\Notifications\PaymentRejectedNotification;
 use App\Notifications\PaymentVerifiedNotification;
 use App\Support\AdminNotifier;
@@ -37,10 +37,11 @@ class CampaignContributionService
      *     status: string,
      *     dueAt: string|null,
      *     rejectionReason: string|null,
-     *     payment: array{destination: string|null, recipientName: string|null, handle: string|null, instructions: string|null, pending: bool},
+     *     payment: array{destination: string|null, recipientName: string|null, handle: string|null, instructions: string|null, pending: bool, bankName: string|null, note: string|null, qrUrl: string|null},
      *     submission: array{paidAt: string|null, reference: string|null, originalName: string|null, submittedAt: string|null}|null,
      *     canSubmit: bool,
-     *     receiptId: string|null
+     *     receiptId: string|null,
+     *     reviewedBy: string|null
      * }
      */
     public function forObligation(CampaignObligation $obligation): array
@@ -57,7 +58,7 @@ class CampaignContributionService
             'status' => $obligation->status->value,
             'dueAt' => $obligation->campaign?->due_at?->toIso8601String(),
             'rejectionReason' => $obligation->rejection_reason,
-            'payment' => $this->paymentInstructions($obligation->campaign),
+            'payment' => $this->paymentInstructions($obligation->campaign, $obligation),
             'submission' => $submission === null ? null : [
                 'paidAt' => $submission->paid_at?->toDateString(),
                 'reference' => $submission->reference,
@@ -73,7 +74,27 @@ class CampaignContributionService
             'receiptId' => $obligation->receipt?->id !== null
                 ? (string) $obligation->receipt->id
                 : null,
+            'reviewedBy' => $this->reviewedByForPayer($obligation),
         ];
+    }
+
+    /** "Verified by ..." as the paying member sees it: admins are not named. */
+    private function reviewedByForPayer(CampaignObligation $obligation): ?string
+    {
+        if (! in_array($obligation->status, [CampaignObligationStatusEnum::Paid, CampaignObligationStatusEnum::Rejected], true)) {
+            return null;
+        }
+
+        $history = $obligation->reviewHistory();
+        $review = end($history);
+
+        if ($review === false) {
+            return null;
+        }
+
+        $who = $review['role'] === CampaignObligationReview::ROLE_FAMILY ? "{$review['name']} (family)" : 'SNN Admin';
+
+        return ucfirst($review['action'])." by {$who}";
     }
 
     /**
@@ -135,6 +156,8 @@ class CampaignContributionService
                 route('admin.payment-verification.show', $obligation, false),
             ));
 
+            $this->notifyFamily($profile, $obligation);
+
             return $obligation->fresh(['submissions', 'campaign', 'receipt']);
         });
     }
@@ -187,9 +210,46 @@ class CampaignContributionService
         });
     }
 
-    public function verify(CampaignObligation $obligation, User $admin): bool
+    /** For a direct-to-family campaign the claimant can confirm the money arrived. */
+    private function notifyFamily(MemberProfile $payer, CampaignObligation $obligation): void
     {
-        return (bool) DB::transaction(function () use ($obligation, $admin): bool {
+        $campaign = $obligation->campaign;
+        $claim = $campaign?->claim;
+
+        if ($claim === null
+            || $campaign->collection_method !== CampaignCollectionMethodEnum::DirectFamily
+            || $claim->member_profile_id === $payer->id) {
+            return;
+        }
+
+        $claim->memberProfile->user->notify(new FamilyPaymentSubmittedNotification(
+            $payer->user->name,
+            route('member.claims.payments.show', [$claim, $obligation], false),
+        ));
+    }
+
+    /** @return bool false when the payment is no longer the one being looked at */
+    public function verifyByFamily(CampaignObligation $obligation, User $member, int $submissionId): bool
+    {
+        return $this->verify($obligation, $member, CampaignObligationReview::ROLE_FAMILY, $submissionId);
+    }
+
+    /** @return bool false when the payment is no longer the one being looked at */
+    public function rejectByFamily(CampaignObligation $obligation, User $member, string $reason, int $submissionId): bool
+    {
+        return $this->reject($obligation, $member, $reason, CampaignObligationReview::ROLE_FAMILY, $submissionId);
+    }
+
+    /**
+     * @param  int|null  $submissionId  when given, only that submission is verified
+     */
+    public function verify(
+        CampaignObligation $obligation,
+        User $reviewer,
+        string $role = CampaignObligationReview::ROLE_ADMIN,
+        ?int $submissionId = null,
+    ): bool {
+        return (bool) DB::transaction(function () use ($obligation, $reviewer, $role, $submissionId): bool {
             $locked = CampaignObligation::query()
                 ->whereKey($obligation->getKey())
                 ->lockForUpdate()
@@ -199,25 +259,33 @@ class CampaignContributionService
                 return false;
             }
 
-            if ($locked->latestActiveSubmission() === null) {
+            $submission = $locked->latestActiveSubmission();
+
+            if ($submission === null) {
                 throw ValidationException::withMessages([
                     'contribution' => 'No payment submission is available to verify.',
                 ]);
+            }
+
+            if ($submissionId !== null && $submission->id !== $submissionId) {
+                return false;
             }
 
             $verifiedAt = now();
 
             $locked->update([
                 'status' => CampaignObligationStatusEnum::Paid,
-                'verified_by' => $admin->id,
+                'verified_by' => $reviewer->id,
                 'verified_at' => $verifiedAt,
                 'rejection_reason' => null,
             ]);
 
-            $fresh = $locked->fresh(['campaign', 'submissions', 'memberProfile.user']);
-            $this->receipts->createForCampaignObligation($fresh, $admin);
+            $this->recordReview($locked, $reviewer, $role, CampaignObligationReview::ACTION_VERIFIED, $submission->id);
 
-            $this->applyPaymentToMembership($fresh, $admin, $verifiedAt);
+            $fresh = $locked->fresh(['campaign', 'submissions', 'memberProfile.user']);
+            $this->receipts->createForCampaignObligation($fresh, $reviewer);
+
+            $this->applyPaymentToMembership($fresh, $reviewer, $verifiedAt);
 
             $fresh->memberProfile->user->notify(new PaymentVerifiedNotification(
                 $fresh->amount_due_cents,
@@ -225,11 +293,13 @@ class CampaignContributionService
                 $fresh->campaign?->title ?? 'a bereavement campaign',
             ));
 
-            AdminActivity::create([
-                'admin_id' => $admin->id,
-                'action' => 'Verified campaign contribution',
-                'target' => $fresh->memberProfile->user->name,
-            ]);
+            if ($role === CampaignObligationReview::ROLE_ADMIN) {
+                AdminActivity::create([
+                    'admin_id' => $reviewer->id,
+                    'action' => 'Verified campaign contribution',
+                    'target' => $fresh->memberProfile->user->name,
+                ]);
+            }
 
             return true;
         });
@@ -238,8 +308,8 @@ class CampaignContributionService
     /**
      * A payment is late when the date the member paid is after the campaign
      * deadline, however long verification takes. A late payment restarts
-     * probation from that date and lifts a suspension. An on-time payment only
-     * lifts a suspension once nothing else is past the grace period.
+     * probation from that date. A suspension is lifted only once nothing else
+     * is outstanding.
      */
     private function applyPaymentToMembership(
         CampaignObligation $obligation,
@@ -259,77 +329,21 @@ class CampaignContributionService
         $dueAt = $obligation->campaign?->due_at;
 
         if ($dueAt !== null && $paidOn->gt($dueAt->copy()->startOfDay())) {
-            $this->restartProbation($profile, $admin, $paidOn);
-
-            return;
+            app(MembershipProbationService::class)->restart($profile, $admin, $paidOn, 'late_contribution_verified');
         }
 
-        if ($profile->membership_status === MembershipStatusEnum::SUSPENDED) {
-            $this->reinstate($profile, $admin);
-        }
+        // Stays suspended while anything else is outstanding.
+        app(MembershipReinstatementService::class)
+            ->reinstateIfSettled($profile, $admin, 'contribution_verified');
     }
 
-    private function restartProbation(MemberProfile $profile, User $admin, CarbonInterface $paidOn): void
-    {
-        // Verifying an older payment must never shorten a newer probation.
-        $current = $profile->probation_start_date;
-        $start = $current !== null && $current->gt($paidOn) ? $current->copy() : $paidOn->copy();
-
-        $wasSuspended = $profile->membership_status === MembershipStatusEnum::SUSPENDED;
-
-        $profile->update([
-            'membership_status' => MembershipStatusEnum::APPROVED,
-            'eligibility_status' => EligibilityStatusEnum::PROBATIONARY,
-            'probation_start_date' => $start,
-            'probation_end_date' => $start->copy()->addDays(MemberProfile::probationDays()),
-            'suspended_at' => null,
-            'suspension_reason' => null,
-        ]);
-
-        $this->recordEvent($profile, $admin, MembershipEvent::TYPE_PROBATION_RESTARTED, 'late_contribution_verified');
-        $profile->user->notify(new MembershipStatusNotification(MembershipStatusNotification::PROBATION_RESTARTED));
-
-        if ($wasSuspended) {
-            $profile->user->notify(new MembershipStatusNotification(MembershipStatusNotification::REINSTATED));
-        }
-    }
-
-    private function reinstate(MemberProfile $profile, User $admin): void
-    {
-        $cutoff = now()->subDays(MemberProfile::suspensionGraceDays());
-
-        if ($profile->campaignObligations()->pastDue($cutoff)->exists()) {
-            return;
-        }
-
-        $profile->update([
-            'membership_status' => MembershipStatusEnum::APPROVED,
-            // Members added from before this system never had a probation.
-            'eligibility_status' => $profile->probation_end_date === null
-                ? EligibilityStatusEnum::ELIGIBLE
-                : EligibilityStatusEnum::PROBATIONARY,
-            'suspended_at' => null,
-            'suspension_reason' => null,
-        ]);
-
-        $this->recordEvent($profile, $admin, MembershipEvent::TYPE_REINSTATED, 'on_time_contribution_verified');
-        $profile->user->notify(new MembershipStatusNotification(MembershipStatusNotification::REINSTATED));
-    }
-
-    private function recordEvent(MemberProfile $profile, User $admin, string $type, string $reason): void
-    {
-        MembershipEvent::create([
-            'member_profile_id' => $profile->id,
-            'type' => $type,
-            'actor_id' => $admin->id,
-            'reason' => $reason,
-            'note' => null,
-            'reapply_after' => null,
-        ]);
-    }
-
-    public function reject(CampaignObligation $obligation, User $admin, string $reason): bool
-    {
+    public function reject(
+        CampaignObligation $obligation,
+        User $reviewer,
+        string $reason,
+        string $role = CampaignObligationReview::ROLE_ADMIN,
+        ?int $submissionId = null,
+    ): bool {
         $reason = trim($reason);
 
         if ($reason === '') {
@@ -338,13 +352,19 @@ class CampaignContributionService
             ]);
         }
 
-        return (bool) DB::transaction(function () use ($obligation, $admin, $reason): bool {
+        return (bool) DB::transaction(function () use ($obligation, $reviewer, $reason, $role, $submissionId): bool {
             $locked = CampaignObligation::query()
                 ->whereKey($obligation->getKey())
                 ->lockForUpdate()
                 ->first();
 
             if ($locked === null || $locked->status !== CampaignObligationStatusEnum::Submitted) {
+                return false;
+            }
+
+            $latestId = $locked->latestActiveSubmission()?->id;
+
+            if ($submissionId !== null && $latestId !== $submissionId) {
                 return false;
             }
 
@@ -359,12 +379,17 @@ class CampaignContributionService
                 'verified_at' => null,
             ]);
 
+            $this->recordReview($locked, $reviewer, $role, CampaignObligationReview::ACTION_REJECTED, $latestId, $reason);
+
             $locked->loadMissing('memberProfile.user');
-            AdminActivity::create([
-                'admin_id' => $admin->id,
-                'action' => 'Rejected campaign contribution',
-                'target' => $locked->memberProfile->user->name,
-            ]);
+
+            if ($role === CampaignObligationReview::ROLE_ADMIN) {
+                AdminActivity::create([
+                    'admin_id' => $reviewer->id,
+                    'action' => 'Rejected campaign contribution',
+                    'target' => $locked->memberProfile->user->name,
+                ]);
+            }
 
             $locked->memberProfile->user->notify(new PaymentRejectedNotification(
                 $submittedCents,
@@ -376,44 +401,105 @@ class CampaignContributionService
         });
     }
 
+    private function recordReview(
+        CampaignObligation $obligation,
+        User $reviewer,
+        string $role,
+        string $action,
+        ?int $submissionId,
+        ?string $reason = null,
+    ): void {
+        $obligation->reviews()->create([
+            'submission_id' => $submissionId,
+            'reviewer_id' => $reviewer->id,
+            'reviewer_role' => $role,
+            'action' => $action,
+            'reason' => $reason,
+        ]);
+    }
+
     public function downloadProof(CampaignObligationSubmission $submission): string
     {
         return Storage::disk(CampaignObligationSubmission::DISK)->path($submission->proof_path);
     }
 
     /**
-     * @return array{destination: string|null, recipientName: string|null, handle: string|null, instructions: string|null, pending: bool}
+     * Where to send money. A direct-to-family campaign never shows SNN's own
+     * Zelle account, and only shows the family's to a member who still owes it.
+     *
+     * @return array{destination: string|null, recipientName: string|null, handle: string|null, instructions: string|null, pending: bool, bankName: string|null, note: string|null, qrUrl: string|null}
      */
-    public function paymentInstructions(?Campaign $campaign): array
+    public function paymentInstructions(?Campaign $campaign, ?CampaignObligation $obligation = null): array
     {
         $destination = filled($campaign?->authorized_destination)
             ? trim((string) $campaign->authorized_destination)
             : null;
 
-        ['recipientName' => $name, 'handle' => $handle, 'instructions' => $instructions] = app(SettingsService::class)->zelle();
-
-        if ($destination !== null) {
-            return [
-                'destination' => $destination,
-                'recipientName' => is_string($name) && $name !== '' ? $name : null,
-                'handle' => is_string($handle) && $handle !== '' ? $handle : null,
-                'instructions' => $destination,
-                'pending' => false,
-            ];
+        if ($campaign?->collection_method === CampaignCollectionMethodEnum::DirectFamily) {
+            return $this->familyInstructions($destination, $obligation);
         }
 
-        $pending = blank($name) && blank($handle);
+        $settings = app(SettingsService::class);
+        ['recipientName' => $name, 'handle' => $handle, 'instructions' => $instructions, 'bankName' => $bankName] = $settings->zelle();
+        $qrUrl = $settings->zelleQrUrl('member.payments.snn-qr');
 
-        return [
-            'destination' => null,
+        $payment = [
+            'destination' => $destination,
             'recipientName' => is_string($name) && $name !== '' ? $name : null,
             'handle' => is_string($handle) && $handle !== '' ? $handle : null,
+            'instructions' => $destination,
+            'pending' => false,
+            'bankName' => $bankName,
+            'note' => null,
+            'qrUrl' => $qrUrl,
+        ];
+
+        if ($destination !== null) {
+            return $payment;
+        }
+
+        $pending = blank($name) && blank($handle) && $qrUrl === null;
+
+        return [
+            ...$payment,
             'instructions' => is_string($instructions) && $instructions !== ''
                 ? $instructions
                 : ($pending
                     ? 'Authorized Zelle payment instructions are not published yet. Contact SNN admin for payment details, then submit your confirmation here.'
                     : null),
             'pending' => $pending,
+        ];
+    }
+
+    /**
+     * @return array{destination: string|null, recipientName: string|null, handle: string|null, instructions: string|null, pending: bool, bankName: string|null, note: string|null, qrUrl: string|null}
+     */
+    private function familyInstructions(?string $destination, ?CampaignObligation $obligation): array
+    {
+        $detail = $obligation === null ? null : app(ClaimPaymentDetailService::class)->forPayer($obligation);
+
+        if ($obligation === null || $detail === null) {
+            return [
+                'destination' => null,
+                'recipientName' => null,
+                'handle' => null,
+                'instructions' => "The family's payment details are not available here. Contact SNN admin if you still need to pay.",
+                'pending' => true,
+                'bankName' => null,
+                'note' => null,
+                'qrUrl' => null,
+            ];
+        }
+
+        return [
+            'destination' => $destination,
+            'recipientName' => $detail->account_holder_name,
+            'handle' => $detail->zelle_contact,
+            'instructions' => null,
+            'pending' => false,
+            'bankName' => $detail->bank_name,
+            'note' => $detail->note,
+            'qrUrl' => $detail->qr_path === null ? null : route('member.contributions.zelle-qr', $obligation, false),
         ];
     }
 }

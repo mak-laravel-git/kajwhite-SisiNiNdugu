@@ -186,7 +186,8 @@ class AdminDashboardService
     private function overdueMembers(Builder $query): void
     {
         $query->where('membership_status', MembershipStatusEnum::SUSPENDED)
-            ->orWhereHas('campaignObligations', fn (Builder $obligations) => $obligations->pastDue());
+            ->orWhereHas('campaignObligations', fn (Builder $obligations) => $obligations->pastDue())
+            ->orWhereHas('joiningFeeObligation', fn (Builder $fee) => $fee->pastDue());
     }
 
     /**

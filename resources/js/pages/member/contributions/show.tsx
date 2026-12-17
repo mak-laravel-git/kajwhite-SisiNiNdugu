@@ -33,6 +33,9 @@ type ContributionProp = {
         handle: string | null;
         instructions: string | null;
         pending: boolean;
+        bankName: string | null;
+        note: string | null;
+        qrUrl: string | null;
     };
     submission: {
         paidAt: string | null;
@@ -42,6 +45,7 @@ type ContributionProp = {
     } | null;
     canSubmit: boolean;
     receiptId: string | null;
+    reviewedBy: string | null;
 };
 
 type Props = {
@@ -117,6 +121,11 @@ export default function MemberContributionShowPage() {
                                     {formatDate(contribution.dueAt)}
                                 </p>
                             </div>
+                        )}
+                        {contribution.reviewedBy && (
+                            <p className="font-medium">
+                                {contribution.reviewedBy}
+                            </p>
                         )}
                         {contribution.rejectionReason && (
                             <Alert>
@@ -220,10 +229,7 @@ export default function MemberContributionShowPage() {
                                             Recipient:{' '}
                                         </span>
                                         <span className="font-medium">
-                                            {
-                                                contribution.payment
-                                                    .recipientName
-                                            }
+                                            {contribution.payment.recipientName}
                                         </span>
                                     </p>
                                 )}
@@ -237,13 +243,32 @@ export default function MemberContributionShowPage() {
                                         </span>
                                     </p>
                                 )}
+                                {contribution.payment.bankName && (
+                                    <p>
+                                        <span className="text-ink/50">
+                                            Bank:{' '}
+                                        </span>
+                                        <span className="font-medium">
+                                            {contribution.payment.bankName}
+                                        </span>
+                                    </p>
+                                )}
+                                {contribution.payment.note && (
+                                    <p className="text-ink/70">
+                                        {contribution.payment.note}
+                                    </p>
+                                )}
+                                {contribution.payment.qrUrl && (
+                                    <img
+                                        src={contribution.payment.qrUrl}
+                                        alt="Zelle QR code"
+                                        className="max-h-56 rounded-md border border-sage/70"
+                                    />
+                                )}
                                 {contribution.payment.instructions &&
                                     !contribution.payment.destination && (
                                         <p className="text-ink/70">
-                                            {
-                                                contribution.payment
-                                                    .instructions
-                                            }
+                                            {contribution.payment.instructions}
                                         </p>
                                     )}
                             </div>

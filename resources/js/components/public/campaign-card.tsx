@@ -1,5 +1,6 @@
 import { Calendar, DollarSign, ArrowRight } from 'lucide-react';
 import React from 'react';
+import { CampaignProgress } from '@/components/public/campaign-progress';
 import { Card, CardContent } from '@/components/snn/card';
 import Link from '@/components/snn/link';
 import { formatDate, formatCurrency } from '@/lib/utils';
@@ -10,6 +11,9 @@ export type PublicCampaignSummary = {
     deceasedName: string;
     publicDescription: string;
     amountPerMemberCents: number;
+    goalAmountCents: number | null;
+    collectedCents: number;
+    progressPercent: number;
     announcementAt: string | null;
     dueAt: string | null;
 };
@@ -40,6 +44,11 @@ export function CampaignCard({ campaign, href }: CampaignCardProps) {
                 </p>
 
                 <div className="mt-auto space-y-3">
+                    <CampaignProgress
+                        goalCents={campaign.goalAmountCents}
+                        collectedCents={campaign.collectedCents}
+                        percent={campaign.progressPercent}
+                    />
                     <div className="flex items-center gap-1.5 text-base font-semibold text-ink">
                         <DollarSign className="h-4 w-4 text-gold-dark" />
                         {formatCurrency(campaign.amountPerMemberCents / 100)}

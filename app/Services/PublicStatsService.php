@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\CampaignObligationStatusEnum;
 use App\Enums\CampaignStatusEnum;
 use App\Enums\CampaignVisibilityEnum;
 use App\Models\Campaign;
@@ -40,6 +41,7 @@ class PublicStatsService
         return Campaign::query()
             ->where('status', CampaignStatusEnum::Published)
             ->where('visibility', CampaignVisibilityEnum::Public)
+            ->withSum(['obligations as collected_cents' => fn ($query) => $query->where('status', CampaignObligationStatusEnum::Paid)], 'amount_due_cents')
             ->latest('announcement_at')
             ->limit($limit)
             ->get();

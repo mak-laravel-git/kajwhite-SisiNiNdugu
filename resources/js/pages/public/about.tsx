@@ -220,7 +220,7 @@ export default function AboutPage() {
                                 Community Member Support
                             </p>
                             <h2 className="mt-2 text-3xl font-bold text-brand md:text-4xl">
-                                কমিউনিটি সদস্য সহায়তা
+                                Community Member Support
                             </h2>
                         </div>
                         <div className="mx-auto grid max-w-4xl gap-6 sm:grid-cols-2 lg:grid-cols-3">

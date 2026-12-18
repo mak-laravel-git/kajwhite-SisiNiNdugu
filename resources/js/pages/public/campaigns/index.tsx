@@ -31,7 +31,7 @@ export default function PublicCampaignsPage() {
 
     return (
         <PublicLayout>
-            <div className="mx-auto max-w-5xl px-4 py-10">
+            <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
                 <h1 className="font-display text-3xl font-semibold text-brand">
                     Bereavement Campaigns
                 </h1>

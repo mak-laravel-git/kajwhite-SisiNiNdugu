@@ -2,7 +2,8 @@ import { Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { LOGO_SRC } from '@/lib/utils';
+
+import { useOrganization } from '@/hooks/use-organization';
 import { home, register } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
@@ -11,14 +12,16 @@ export default function AuthSimpleLayout({
     title,
     description,
 }: AuthLayoutProps) {
+    const organization = useOrganization();
+
     return (
         <div className="min-h-screen bg-ivory">
             <header className="border-b border-sage/70 bg-card">
                 <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6 lg:px-8">
                     <Link href={home()} className="flex items-center">
                         <img
-                            src={LOGO_SRC}
-                            alt="Sisi Ni Ndugu logo"
+                            src={organization.logoUrl}
+                            alt={organization.name}
                             width={84}
                             height={56}
                             className="h-14 w-auto dark:rounded-lg dark:bg-white dark:p-1"

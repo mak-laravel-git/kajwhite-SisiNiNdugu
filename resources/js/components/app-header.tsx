@@ -30,7 +30,8 @@ import {
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
-import { cn, LOGO_SRC, toUrl } from '@/lib/utils';
+import { useOrganization } from '@/hooks/use-organization';
+import { cn, toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import type { BreadcrumbItem, NavItem } from '@/types';
 import { avatarUrl } from '@/types/admin';
@@ -64,6 +65,7 @@ const activeItemStyles =
     'text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100';
 
 export function AppHeader({ breadcrumbs = [] }: Props) {
+    const organization = useOrganization();
     const page = usePage();
     const { auth } = page.props;
     const getInitials = useInitials();
@@ -94,8 +96,8 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                 </SheetTitle>
                                 <SheetHeader className="flex justify-start text-left">
                                     <img
-                                        src={LOGO_SRC}
-                                        alt="Sisi Ni Ndugu"
+                                        src={organization.logoUrl}
+                                        alt={organization.name}
                                         className="h-10 w-auto"
                                     />
                                 </SheetHeader>

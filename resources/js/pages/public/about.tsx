@@ -13,10 +13,11 @@ import { PublicLayout } from '@/components/public/public-layout';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
+import { useOrganization } from '@/hooks/use-organization';
 import type { TeamMemberCard } from '@/lib/types';
-import { LOGO_SRC } from '@/lib/utils';
 
 export default function AboutPage() {
+    const organization = useOrganization();
     const { founders, communitySupport } = usePage<{
         founders: TeamMemberCard[];
         communitySupport: TeamMemberCard[];
@@ -59,7 +60,7 @@ export default function AboutPage() {
             <section className="bg-brand py-16 text-white md:py-20">
                 <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
                     <Image
-                        src={LOGO_SRC}
+                        src={organization.logoUrl}
                         alt="SNN logo"
                         width={120}
                         height={80}

@@ -34,6 +34,8 @@ class SettingsController extends Controller
     {
         return Inertia::render('admin/settings/general', [
             'settings' => $this->settings->organization(),
+            'logoUrl' => $this->settings->logoUrl(),
+            'hasCustomLogo' => $this->settings->hasCustomLogo(),
             'currency' => 'USD',
             'timezone' => config('app.timezone'),
         ]);
@@ -41,7 +43,12 @@ class SettingsController extends Controller
 
     public function updateGeneral(UpdateOrganizationSettingsRequest $request): RedirectResponse
     {
-        $this->settings->updateOrganization($request->validated(), $request->user());
+        $this->settings->updateOrganization(
+            $request->validated(),
+            $request->user(),
+            $request->file('logo'),
+            $request->boolean('removeLogo'),
+        );
 
         return $this->saved('admin.settings.general', 'Organization settings saved.');
     }

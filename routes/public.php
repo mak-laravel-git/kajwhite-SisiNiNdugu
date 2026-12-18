@@ -7,6 +7,7 @@ use App\Http\Controllers\PublicContactController;
 use App\Http\Controllers\PublicFaqController;
 use App\Http\Controllers\PublicTeamController;
 use App\Http\Controllers\PublicTestimonialController;
+use App\Http\Controllers\SiteLogoController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 
+Route::get('site-logo', SiteLogoController::class)->name('public.site-logo');
 Route::get('about', [PublicTeamController::class, 'about'])->name('public.about');
 Route::get('announcements', [PublicAnnouncementController::class, 'index'])->name('public.announcements.index');
 Route::get('campaigns', [PublicCampaignController::class, 'index'])->name('public.campaigns.index');

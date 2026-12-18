@@ -24,8 +24,9 @@ import Link from '@/components/snn/link';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { useOrganization } from '@/hooks/use-organization';
 import { DMV_STATES, isDmvState } from '@/lib/dmv-states';
-import { LOGO_SRC } from '@/lib/utils';
+
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 
@@ -212,6 +213,7 @@ function initialRegisterState(): { step: number; form: RegisterForm } {
 }
 
 export default function Register({ passwordRules: _passwordRules }: Props) {
+    const organization = useOrganization();
     void _passwordRules;
     const { annualFee } = usePage().props.snnPolicy;
     const initial = initialRegisterState();
@@ -379,8 +381,8 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
                 <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6 lg:px-8">
                     <Link href="/" className="flex items-center gap-2">
                         <Image
-                            src={LOGO_SRC}
-                            alt="Sisi Ni Ndugu logo"
+                            src={organization.logoUrl}
+                            alt={organization.name}
                             width={84}
                             height={56}
                             className="h-14 w-auto dark:rounded-lg dark:bg-white dark:p-1"

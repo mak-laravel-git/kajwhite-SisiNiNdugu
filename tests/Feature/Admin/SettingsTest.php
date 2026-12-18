@@ -12,10 +12,12 @@ use App\Support\FallbackSmtpTransport;
 use App\Support\MailConfigurator;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mime\Address;
@@ -257,4 +259,86 @@ test('admin accounts lists only administrators', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->has('admins', 1)
             ->where('admins.0.email', $this->admin->email));
+});
+
+function logoForm(array $overrides = []): array
+{
+    return [
+        'name' => 'SNN Community',
+        'email' => 'office@example.com',
+        'phones' => ['+1 202-555-0100', ''],
+        ...$overrides,
+    ];
+}
+
+test('the bundled logo is used until an admin uploads one', function () {
+    $this->get(route('public.contact'))->assertInertia(fn (Assert $page) => $page
+        ->where('organization.logoUrl', '/images/logo/logo.png'));
+
+    $this->get(route('public.site-logo'))->assertNotFound();
+});
+
+test('an admin can upload, replace and remove the site logo', function () {
+    Storage::fake('local');
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.settings.general.update'), logoForm(['logo' => UploadedFile::fake()->image('a.png')]))
+        ->assertSessionHasNoErrors();
+
+    $first = collect(Storage::disk('local')->allFiles('settings/logo'))->first();
+    expect($first)->not->toBeNull();
+
+    auth()->logout();
+    $this->get(route('public.contact'))->assertInertia(fn (Assert $page) => $page
+        ->where('organization.logoUrl', fn (string $url) => str_starts_with($url, '/site-logo?v=')));
+    $this->get(route('public.site-logo'))->assertOk();
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.settings.general.update'), logoForm(['logo' => UploadedFile::fake()->image('b.jpg')]));
+    $files = Storage::disk('local')->allFiles('settings/logo');
+    expect($files)->toHaveCount(1)->and($files[0])->not->toBe($first);
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.settings.general.update'), logoForm(['removeLogo' => true]));
+    expect(Storage::disk('local')->allFiles('settings/logo'))->toBe([])
+        ->and(app(SettingsService::class)->logoUrl())->toBe('/images/logo/logo.png');
+});
+
+test('saving other organization details keeps the logo', function () {
+    Storage::fake('local');
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.settings.general.update'), logoForm(['logo' => UploadedFile::fake()->image('a.png')]));
+    $this->actingAs($this->admin)
+        ->put(route('admin.settings.general.update'), logoForm(['name' => 'Renamed']));
+
+    expect(Storage::disk('local')->allFiles('settings/logo'))->toHaveCount(1)
+        ->and(app(SettingsService::class)->organization()['name'])->toBe('Renamed')
+        ->and(app(SettingsService::class)->hasCustomLogo())->toBeTrue();
+});
+
+test('the logo must be a small PNG, JPG or WEBP image', function () {
+    Storage::fake('local');
+
+    foreach ([
+        UploadedFile::fake()->create('x.pdf', 10, 'application/pdf'),
+        UploadedFile::fake()->create('x.svg', 10, 'image/svg+xml'),
+        UploadedFile::fake()->image('big.png')->size(3000),
+    ] as $file) {
+        $this->actingAs($this->admin)
+            ->put(route('admin.settings.general.update'), logoForm(['logo' => $file]))
+            ->assertSessionHasErrors('logo');
+    }
+
+    expect(Storage::disk('local')->allFiles('settings/logo'))->toBe([]);
+});
+
+test('a member cannot change the logo', function () {
+    Storage::fake('local');
+
+    $this->actingAs($this->member)
+        ->put(route('admin.settings.general.update'), logoForm(['logo' => UploadedFile::fake()->image('a.png')]))
+        ->assertForbidden();
+
+    expect(Storage::disk('local')->allFiles('settings/logo'))->toBe([]);
 });

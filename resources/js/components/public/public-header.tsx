@@ -1,14 +1,16 @@
 import { usePage } from '@inertiajs/react';
 import { Menu, X, LogIn } from 'lucide-react';
 import { useState } from 'react';
+import { ThemeToggle } from '@/components/public/theme-toggle';
 import { Button, ButtonLink } from '@/components/snn/button';
 import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
 import { usePathname } from '@/components/snn/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useInitials } from '@/hooks/use-initials';
+import { useOrganization } from '@/hooks/use-organization';
 import { usePortalHome } from '@/hooks/use-portal-home';
-import { cn, LOGO_SRC } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { avatarUrl } from '@/types/admin';
 import type { User } from '@/types/auth';
 
@@ -103,6 +105,7 @@ function GuestActions({
 }
 
 export function PublicHeader() {
+    const organization = useOrganization();
     const [open, setOpen] = useState(false);
     const pathname = usePathname();
     const { auth } = usePage().props;
@@ -118,8 +121,8 @@ export function PublicHeader() {
                         className="flex flex-shrink-0 items-center gap-2"
                     >
                         <Image
-                            src={LOGO_SRC}
-                            alt="Sisi Ni Ndugu logo"
+                            src={organization.logoUrl}
+                            alt={organization.name}
                             width={84}
                             height={56}
                             className="h-14 w-auto dark:rounded-lg dark:bg-white dark:p-1"
@@ -151,6 +154,7 @@ export function PublicHeader() {
                     </nav>
 
                     <div className="hidden flex-shrink-0 items-center gap-2 whitespace-nowrap lg:flex">
+                        <ThemeToggle />
                         {user ? (
                             <ProfileLink user={user} href={homeHref} />
                         ) : (
@@ -158,20 +162,23 @@ export function PublicHeader() {
                         )}
                     </div>
 
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-10 w-10 p-0 lg:hidden"
-                        onClick={() => setOpen(!open)}
-                        aria-label="Toggle menu"
-                        aria-expanded={open}
-                    >
-                        {open ? (
-                            <X className="h-6 w-6" />
-                        ) : (
-                            <Menu className="h-6 w-6" />
-                        )}
-                    </Button>
+                    <div className="flex items-center gap-1 lg:hidden">
+                        <ThemeToggle />
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-10 w-10 p-0"
+                            onClick={() => setOpen(!open)}
+                            aria-label="Toggle menu"
+                            aria-expanded={open}
+                        >
+                            {open ? (
+                                <X className="h-6 w-6" />
+                            ) : (
+                                <Menu className="h-6 w-6" />
+                            )}
+                        </Button>
+                    </div>
                 </div>
             </div>
 

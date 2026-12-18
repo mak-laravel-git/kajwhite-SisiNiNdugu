@@ -21,7 +21,7 @@ import Image from '@/components/snn/image';
 import { useOrganization, whatsAppUrl } from '@/hooks/use-organization';
 import { usePortalHome } from '@/hooks/use-portal-home';
 import type { PublicTestimonial, PublishedAnnouncement } from '@/lib/types';
-import { formatCurrency, LOGO_SRC } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
 
 export default function HomePage() {
     const organization = useOrganization();
@@ -132,8 +132,8 @@ export default function HomePage() {
                             <div className="relative">
                                 <div className="flex h-72 w-72 items-center justify-center rounded-3xl border border-white/20 bg-white p-6 shadow-xl">
                                     <Image
-                                        src={LOGO_SRC}
-                                        alt="Sisi Ni Ndugu logo"
+                                        src={organization.logoUrl}
+                                        alt={organization.name}
                                         width={240}
                                         height={160}
                                         className="h-auto w-full"
@@ -393,8 +393,8 @@ export default function HomePage() {
                         <Card>
                             <CardContent className="p-8">
                                 <Image
-                                    src={LOGO_SRC}
-                                    alt="Sisi Ni Ndugu logo"
+                                    src={organization.logoUrl}
+                                    alt={organization.name}
                                     width={144}
                                     height={96}
                                     className="mb-4 h-24 w-auto dark:rounded-lg dark:bg-white dark:p-1"

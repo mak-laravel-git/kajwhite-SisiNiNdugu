@@ -66,7 +66,7 @@ WhatsApp: ${organization.phones.join(' or ')}`,
     return (
         <PublicLayout>
             <section className="bg-brand py-12 text-white">
-                <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <ShieldCheck className="mb-3 h-10 w-10 text-gold" />
                     <h1 className="text-3xl font-bold md:text-4xl">
                         Privacy Policy
@@ -79,7 +79,7 @@ WhatsApp: ${organization.phones.join(' or ')}`,
             </section>
 
             <section className="bg-ivory py-10">
-                <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <Card className="mb-6 bg-sage/40">
                         <CardContent>
                             <p className="text-sm text-ink/70">

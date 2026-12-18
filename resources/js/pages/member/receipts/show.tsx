@@ -5,7 +5,8 @@ import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
 import { MemberPage } from '@/components/snn/page';
 import { useToast } from '@/components/snn/toast';
-import { formatCurrency, formatDate, LOGO_SRC } from '@/lib/utils';
+import { useOrganization } from '@/hooks/use-organization';
+import { formatCurrency, formatDate } from '@/lib/utils';
 
 type ReceiptProp = {
     id: string;
@@ -30,6 +31,7 @@ type Props = {
 };
 
 export default function ReceiptDetailPage() {
+    const organization = useOrganization();
     const { receipt } = usePage<Props>().props;
     const toast = useToast();
 
@@ -63,8 +65,8 @@ export default function ReceiptDetailPage() {
                         <div className="flex items-center justify-between border-b border-sage pb-6">
                             <div className="flex items-center gap-3">
                                 <Image
-                                    src={LOGO_SRC}
-                                    alt="Sisi Ni Ndugu"
+                                    src={organization.logoUrl}
+                                    alt={organization.name}
                                     width={96}
                                     height={64}
                                     className="h-16 w-auto dark:rounded-lg dark:bg-white dark:p-1"

@@ -1,5 +1,5 @@
-Hello {!! $name !!},
+<x-mail::message>
+# {{ __('Hello :name,', ['name' => $name]) }}
 
-{!! $body !!}
-
-Sisi Ni Ndugu
+{!! \App\Support\MailText::literal($body) !!}
+</x-mail::message>

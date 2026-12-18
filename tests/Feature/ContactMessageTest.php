@@ -126,17 +126,15 @@ test('opening a message marks it read and one reply is emailed to the sender', f
     );
 });
 
-test('both emails are plain text, so typed markup stays text', function () {
-    $alert = (new ContactMessageReceivedNotification(1, '[win](https://spam.example)', 'Hello'))->toMail($this->admin);
-    $reply = (new ContactMessageReplyNotification('Asha', 'Dues', 'It costs $20 & no more.'))->toMail($this->admin);
+test('both emails show typed markup as text, never as links', function () {
+    $alert = (new ContactMessageReceivedNotification(1, '[win](https://spam.example) <b>x</b>', 'Hello'))->toMail($this->admin);
+    $reply = (new ContactMessageReplyNotification('Asha', 'Dues', 'It costs $20 & no more. [win](https://spam.example)'))->toMail($this->admin);
 
-    foreach ([$alert, $reply] as $mail) {
-        expect($mail->view)->toHaveKey('text')->not->toHaveKey('html')
-            ->and($mail->markdown)->toBeNull();
-    }
+    $alertHtml = (string) $alert->render();
+    $replyHtml = (string) $reply->render();
 
-    expect(view($alert->view['text'], $alert->viewData)->render())->toContain('[win](https://spam.example)')
-        ->and(view($reply->view['text'], $reply->viewData)->render())->toContain('It costs $20 & no more.');
+    expect($alertHtml)->not->toContain('href="https://spam.example')->not->toContain('<b>x</b>')->toContain('win')
+        ->and($replyHtml)->not->toContain('href="https://spam.example')->toContain('It costs $20 &amp; no more.');
 });
 
 test('the inbox can be searched and filtered', function () {

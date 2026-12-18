@@ -18,7 +18,7 @@ class ComposedEmailNotification extends PortalNotification
     {
         return (new MailMessage)
             ->subject($this->mailSubject)
-            ->view(['text' => 'mail.composed'], [
+            ->markdown('mail.composed', [
                 'name' => $notifiable->name,
                 'body' => $this->body,
             ]);

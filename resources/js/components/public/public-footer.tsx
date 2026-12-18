@@ -4,7 +4,7 @@ import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
 import { useOrganization, whatsAppUrl } from '@/hooks/use-organization';
 import { usePortalHome } from '@/hooks/use-portal-home';
-import { cn, LOGO_SRC } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 export function PublicFooter({ flush = false }: { flush?: boolean }) {
     const organization = useOrganization();
@@ -18,8 +18,8 @@ export function PublicFooter({ flush = false }: { flush?: boolean }) {
                     <div>
                         <div className="mb-3 inline-block rounded-lg bg-white p-2">
                             <Image
-                                src={LOGO_SRC}
-                                alt="Sisi Ni Ndugu logo"
+                                src={organization.logoUrl}
+                                alt={organization.name}
                                 width={96}
                                 height={64}
                                 className="h-16 w-auto"

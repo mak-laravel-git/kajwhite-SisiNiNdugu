@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
-import { LOGO_SRC } from '@/lib/utils';
+
+import { useOrganization } from '@/hooks/use-organization';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
@@ -8,6 +9,7 @@ export default function AuthSplitLayout({
     title,
     description,
 }: AuthLayoutProps) {
+    const organization = useOrganization();
     const { name } = usePage().props;
 
     return (
@@ -20,8 +22,8 @@ export default function AuthSplitLayout({
                 >
                     <span className="mr-2 rounded-lg bg-white p-2">
                         <img
-                            src={LOGO_SRC}
-                            alt="Sisi Ni Ndugu"
+                            src={organization.logoUrl}
+                            alt={organization.name}
                             className="h-14 w-auto"
                         />
                     </span>
@@ -35,8 +37,8 @@ export default function AuthSplitLayout({
                         className="relative z-20 flex items-center justify-center lg:hidden"
                     >
                         <img
-                            src={LOGO_SRC}
-                            alt="Sisi Ni Ndugu"
+                            src={organization.logoUrl}
+                            alt={organization.name}
                             className="h-16 w-auto"
                         />
                     </Link>

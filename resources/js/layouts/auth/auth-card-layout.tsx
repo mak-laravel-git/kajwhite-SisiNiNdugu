@@ -7,7 +7,8 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { LOGO_SRC } from '@/lib/utils';
+import { useOrganization } from '@/hooks/use-organization';
+
 import { home } from '@/routes';
 
 export default function AuthCardLayout({
@@ -19,6 +20,8 @@ export default function AuthCardLayout({
     title?: string;
     description?: string;
 }>) {
+    const organization = useOrganization();
+
     return (
         <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
             <div className="flex w-full max-w-md flex-col gap-6">
@@ -28,8 +31,8 @@ export default function AuthCardLayout({
                 >
                     <div className="rounded-lg bg-white p-2">
                         <img
-                            src={LOGO_SRC}
-                            alt="Sisi Ni Ndugu"
+                            src={organization.logoUrl}
+                            alt={organization.name}
                             className="h-16 w-auto"
                         />
                     </div>

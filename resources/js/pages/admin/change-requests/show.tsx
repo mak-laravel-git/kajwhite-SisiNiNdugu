@@ -1,6 +1,8 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { Check, X } from 'lucide-react';
 import React, { useState } from 'react';
+import { FamilyChangeList } from '@/components/family-change-list';
+import type { FamilyChange } from '@/components/family-change-list';
 import InputError from '@/components/input-error';
 import { StatusBadge } from '@/components/snn/badge';
 import { Button, ButtonLink } from '@/components/snn/button';
@@ -11,6 +13,7 @@ import {
     CardTitle,
 } from '@/components/snn/card';
 import { Textarea } from '@/components/snn/input';
+import Link from '@/components/snn/link';
 import { AdminPage } from '@/components/snn/page';
 import { formatDateTime } from '@/lib/utils';
 
@@ -65,6 +68,23 @@ type ChangeRequest = {
     };
 };
 
+type PreviousRequest = {
+    id: string;
+    status: string;
+    message: string;
+    submittedAt: string | null;
+    resolvedAt: string | null;
+    adminResponse: string | null;
+    reviewerName: string | null;
+    sections: string[];
+};
+
+const sectionLabel: Record<string, string> = {
+    profile: 'Profile',
+    next_of_kin: 'Next of kin',
+    family: 'Family',
+};
+
 const statusLabel: Record<string, string> = {
     pending: 'Pending',
     applied: 'Applied',
@@ -97,7 +117,11 @@ function DiffRow({
 }
 
 export default function AdminChangeRequestShowPage() {
-    const { changeRequest } = usePage<{ changeRequest: ChangeRequest }>().props;
+    const { changeRequest, familyHistory, previousRequests } = usePage<{
+        changeRequest: ChangeRequest;
+        familyHistory: FamilyChange[];
+        previousRequests: PreviousRequest[];
+    }>().props;
     const [declineOpen, setDeclineOpen] = useState(false);
     const applyForm = useForm({ notes: '' });
     const declineForm = useForm({ notes: '' });
@@ -337,6 +361,82 @@ export default function AdminChangeRequestShowPage() {
                                 })}
                             </div>
                         )}
+                    </CardContent>
+                </Card>
+            )}
+
+            <Card className="mb-4">
+                <CardHeader>
+                    <CardTitle>
+                        Family change history ({familyHistory.length})
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    {familyHistory.length === 0 ? (
+                        <p className="text-sm text-ink/50">
+                            No earlier family changes.
+                        </p>
+                    ) : (
+                        <FamilyChangeList changes={familyHistory} />
+                    )}
+                </CardContent>
+            </Card>
+
+            {previousRequests.length > 0 && (
+                <Card className="mb-4">
+                    <CardHeader>
+                        <CardTitle>
+                            Earlier requests from this member (
+                            {previousRequests.length})
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        {previousRequests.map((request) => (
+                            <div
+                                key={request.id}
+                                className="space-y-1 rounded-md border border-sage/70 p-3 text-sm"
+                            >
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <StatusBadge
+                                        status={request.status}
+                                        labelMap={statusLabel}
+                                    />
+                                    <span className="text-xs text-ink/50">
+                                        Submitted{' '}
+                                        {request.submittedAt
+                                            ? formatDateTime(
+                                                  request.submittedAt,
+                                              )
+                                            : '—'}
+                                        {request.resolvedAt
+                                            ? ` · resolved ${formatDateTime(request.resolvedAt)}${request.reviewerName ? ` by ${request.reviewerName}` : ''}`
+                                            : ''}
+                                    </span>
+                                    <Link
+                                        href={`/admin/change-requests/${request.id}`}
+                                        className="ml-auto text-xs font-medium text-brand hover:underline"
+                                    >
+                                        Open
+                                    </Link>
+                                </div>
+                                <p className="whitespace-pre-wrap text-ink/80">
+                                    {request.message}
+                                </p>
+                                {request.sections.length > 0 && (
+                                    <p className="text-xs text-ink/50">
+                                        Asked to change:{' '}
+                                        {request.sections
+                                            .map((s) => sectionLabel[s] ?? s)
+                                            .join(', ')}
+                                    </p>
+                                )}
+                                {request.adminResponse && (
+                                    <p className="text-xs whitespace-pre-wrap text-ink/70">
+                                        Admin response: {request.adminResponse}
+                                    </p>
+                                )}
+                            </div>
+                        ))}
                     </CardContent>
                 </Card>
             )}

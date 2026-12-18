@@ -374,7 +374,6 @@ export interface WebsiteContent {
     missionText: string;
     visionText: string;
     membershipOverview: string;
-    faqItems: { question: string; answer: string; category: string }[];
 }
 
 export interface Settings {
@@ -450,4 +449,55 @@ export interface AdminContactMessage {
     reply: string | null;
     repliedAt: string | null;
     repliedBy?: string | null;
+}
+
+export interface TeamSectionOption {
+    value: string;
+    label: string;
+}
+
+/** A team member as the admin form edits it. */
+export interface AdminTeamMember {
+    id: number;
+    section: string;
+    sectionLabel: string;
+    slug: string;
+    name: string;
+    role: string;
+    headline: string;
+    bio: string;
+    quote: string;
+    focusAreas: string;
+    photoUrl: string | null;
+    sortOrder: number;
+    isPublished: boolean;
+    initials: string;
+}
+
+/** A team member as the public website shows them. */
+export interface TeamMemberCard {
+    slug: string;
+    name: string;
+    initials: string;
+    role: string | null;
+    headline: string | null;
+    bio: string[];
+    quote: string | null;
+    focusAreas: string[];
+    photoUrl: string | null;
+    hasProfile: boolean;
+}
+
+/** A FAQ as the public website shows it. */
+export interface PublicFaq {
+    id: number;
+    category: string;
+    question: string;
+    answer: string;
+}
+
+/** A FAQ as the admin pages edit it. */
+export interface AdminFaq extends PublicFaq {
+    sortOrder: number;
+    isPublished: boolean;
 }

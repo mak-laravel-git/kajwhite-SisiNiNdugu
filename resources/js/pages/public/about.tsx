@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Heart,
@@ -12,10 +13,15 @@ import { PublicLayout } from '@/components/public/public-layout';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
-import { founders } from '@/data/founders';
-import { LOGO_SRC } from '@/lib/utils';
+import { useOrganization } from '@/hooks/use-organization';
+import type { TeamMemberCard } from '@/lib/types';
 
 export default function AboutPage() {
+    const organization = useOrganization();
+    const { founders, communitySupport } = usePage<{
+        founders: TeamMemberCard[];
+        communitySupport: TeamMemberCard[];
+    }>().props;
     const values = [
         {
             icon: Heart,
@@ -54,7 +60,7 @@ export default function AboutPage() {
             <section className="bg-brand py-16 text-white md:py-20">
                 <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
                     <Image
-                        src={LOGO_SRC}
+                        src={organization.logoUrl}
                         alt="SNN logo"
                         width={120}
                         height={80}
@@ -189,9 +195,11 @@ export default function AboutPage() {
                                         <p className="text-sm text-gold-dark">
                                             {founder.role}
                                         </p>
-                                        <p className="mt-3 line-clamp-3 text-sm text-ink/70">
-                                            {founder.bio[0]}
-                                        </p>
+                                        {founder.bio[0] && (
+                                            <p className="mt-3 line-clamp-3 text-sm text-ink/70">
+                                                {founder.bio[0]}
+                                            </p>
+                                        )}
                                         <p className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand group-hover:underline">
                                             View profile{' '}
                                             <ArrowRight className="h-4 w-4" />
@@ -203,6 +211,72 @@ export default function AboutPage() {
                     </div>
                 </div>
             </section>
+
+            {communitySupport.length > 0 && (
+                <section className="py-16 md:py-20">
+                    <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+                        <div className="mx-auto mb-10 max-w-2xl text-center">
+                            <p className="text-sm font-semibold tracking-wider text-gold-dark uppercase">
+                                Community Member Support
+                            </p>
+                            <h2 className="mt-2 text-3xl font-bold text-brand md:text-4xl">
+                                কমিউনিটি সদস্য সহায়তা
+                            </h2>
+                        </div>
+                        <div className="mx-auto grid max-w-4xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                            {communitySupport.map((member) => {
+                                const card = (
+                                    <Card className="h-full transition-shadow group-hover:shadow-md">
+                                        <CardContent className="text-center">
+                                            {member.photoUrl ? (
+                                                <Image
+                                                    src={member.photoUrl}
+                                                    alt={member.name}
+                                                    width={96}
+                                                    height={96}
+                                                    className="mx-auto mb-4 h-24 w-24 rounded-full object-cover"
+                                                />
+                                            ) : (
+                                                <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-brand text-2xl font-bold text-white">
+                                                    {member.initials}
+                                                </div>
+                                            )}
+                                            <h3 className="text-lg font-semibold text-brand">
+                                                {member.name}
+                                            </h3>
+                                            {member.role && (
+                                                <p className="text-sm text-gold-dark">
+                                                    {member.role}
+                                                </p>
+                                            )}
+                                            {member.hasProfile && (
+                                                <p className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand group-hover:underline">
+                                                    View profile{' '}
+                                                    <ArrowRight className="h-4 w-4" />
+                                                </p>
+                                            )}
+                                        </CardContent>
+                                    </Card>
+                                );
+
+                                return member.hasProfile ? (
+                                    <Link
+                                        key={member.slug}
+                                        href={`/about/founders/${member.slug}`}
+                                        className="group block rounded-lg focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    >
+                                        {card}
+                                    </Link>
+                                ) : (
+                                    <div key={member.slug} className="group">
+                                        {card}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </section>
+            )}
 
             <section className="bg-ivory py-16 md:py-20">
                 <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">

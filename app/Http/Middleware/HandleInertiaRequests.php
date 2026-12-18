@@ -76,7 +76,10 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'organization' => fn (): array => app(SettingsService::class)->organization(),
+            'organization' => fn (): array => [
+                ...app(SettingsService::class)->organization(),
+                'logoUrl' => app(SettingsService::class)->logoUrl(),
+            ],
             'snnPolicy' => fn (): array => [
                 'probationDays' => MemberProfile::probationDays(),
                 'reapplicationWaitDays' => MemberProfile::reapplicationWaitDays(),

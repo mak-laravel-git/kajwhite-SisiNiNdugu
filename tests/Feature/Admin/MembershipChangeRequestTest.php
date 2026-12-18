@@ -4,6 +4,7 @@ use App\Enums\ChangeRequestStatusEnum;
 use App\Enums\RoleEnum;
 use App\Models\AdminActivity;
 use App\Models\FamilyMember;
+use App\Models\FamilyMemberChange;
 use App\Models\MemberProfile;
 use App\Models\MembershipChangeRequest;
 use App\Models\NextOfKin;
@@ -159,4 +160,64 @@ test('the admin dashboard exposes pending change request count', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('pendingChangeRequestCount', 1));
+});
+
+test('the review page shows every earlier family change and earlier requests, newest first', function () {
+    $this->travelTo(now()->subDays(30));
+    FamilyMemberChange::factory()->create([
+        'family_member_id' => $this->family->id,
+        'member_profile_id' => $this->profile->id,
+        'action' => FamilyMemberChange::ACTION_ADDED,
+        'new_name' => 'First Name',
+    ]);
+    $this->travelTo(now()->addDays(10));
+    FamilyMemberChange::factory()->create([
+        'family_member_id' => $this->family->id,
+        'member_profile_id' => $this->profile->id,
+        'action' => FamilyMemberChange::ACTION_UPDATED,
+        'source' => FamilyMemberChange::SOURCE_CHANGE_REQUEST,
+        'old_name' => 'First Name',
+        'new_name' => 'Second Name',
+    ]);
+    $this->travelTo(now()->addDays(10));
+    FamilyMemberChange::factory()->create([
+        'family_member_id' => $this->family->id,
+        'member_profile_id' => $this->profile->id,
+        'action' => FamilyMemberChange::ACTION_UPDATED,
+        'source' => FamilyMemberChange::SOURCE_CHANGE_REQUEST,
+        'old_name' => 'Second Name',
+        'new_name' => 'Third Name',
+    ]);
+    $this->travelBack();
+
+    $applied = MembershipChangeRequest::factory()->forProfile($this->profile)->applied($this->admin)->create();
+    $declined = MembershipChangeRequest::factory()->forProfile($this->profile)->declined($this->admin)->create();
+
+    // Someone else's history and requests must never leak in.
+    $other = MemberProfile::factory()->create();
+    $otherFamily = FamilyMember::factory()->create(['member_profile_id' => $other->id]);
+    FamilyMemberChange::factory()->create(['family_member_id' => $otherFamily->id, 'member_profile_id' => $other->id]);
+    MembershipChangeRequest::factory()->forProfile($other)->create();
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.change-requests.show', $this->changeRequest))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('familyHistory', 3)
+            ->where('familyHistory.0.newName', 'Third Name')
+            ->where('familyHistory.0.oldName', 'Second Name')
+            ->where('familyHistory.1.newName', 'Second Name')
+            ->where('familyHistory.2.newName', 'First Name')
+            ->has('previousRequests', 2)
+            ->where('previousRequests', fn ($rows) => collect($rows)->pluck('id')->sort()->values()->all()
+                === collect([(string) $applied->id, (string) $declined->id])->sort()->values()->all()));
+});
+
+test('the review page has empty history for a member with no earlier changes or requests', function () {
+    $this->actingAs($this->admin)
+        ->get(route('admin.change-requests.show', $this->changeRequest))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('familyHistory', [])
+            ->where('previousRequests', []));
 });

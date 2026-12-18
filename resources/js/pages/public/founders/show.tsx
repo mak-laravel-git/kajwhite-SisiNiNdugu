@@ -1,44 +1,20 @@
-import { ArrowLeft, ArrowRight, Info, Quote } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
+import { ArrowLeft, ArrowRight, Quote } from 'lucide-react';
 import { PublicLayout } from '@/components/public/public-layout';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import Image from '@/components/snn/image';
 import Link from '@/components/snn/link';
-import { useParams } from '@/components/snn/navigation';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { founders, getFounder } from '@/data/founders';
 import { usePortalHome } from '@/hooks/use-portal-home';
+import type { TeamMemberCard } from '@/lib/types';
 
 export default function FounderDetailPage() {
     const { isGuest } = usePortalHome();
-    const { id } = useParams();
-    const founder = getFounder(id);
-
-    if (!founder) {
-        return (
-            <PublicLayout>
-                <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-                    <h1 className="text-2xl font-bold text-brand">
-                        Founder not found
-                    </h1>
-                    <p className="mt-2 text-sm text-ink/70">
-                        We could not find the profile you were looking for.
-                    </p>
-                    <ButtonLink
-                        href="/about"
-                        variant="outline"
-                        className="mt-6"
-                        leftIcon={<ArrowLeft className="h-4 w-4" />}
-                    >
-                        Back to About Us
-                    </ButtonLink>
-                </div>
-            </PublicLayout>
-        );
-    }
-
-    const others = founders.filter((f) => f.slug !== founder.slug);
+    const { member: founder, others } = usePage<{
+        member: TeamMemberCard;
+        others: TeamMemberCard[];
+    }>().props;
 
     return (
         <PublicLayout>
@@ -65,15 +41,19 @@ export default function FounderDetailPage() {
                             </div>
                         )}
                         <div>
-                            <p className="text-sm font-semibold tracking-wider text-gold-dark uppercase">
-                                {founder.role}
-                            </p>
+                            {founder.role && (
+                                <p className="text-sm font-semibold tracking-wider text-gold-dark uppercase">
+                                    {founder.role}
+                                </p>
+                            )}
                             <h1 className="mt-1 text-3xl font-bold text-brand md:text-4xl">
                                 {founder.name}
                             </h1>
-                            <p className="mt-1 text-sm text-ink/70">
-                                {founder.headline}
-                            </p>
+                            {founder.headline && (
+                                <p className="mt-1 text-sm text-ink/70">
+                                    {founder.headline}
+                                </p>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -81,18 +61,6 @@ export default function FounderDetailPage() {
 
             <section className="py-12 md:py-16">
                 <div className="mx-auto max-w-4xl space-y-8 px-4 sm:px-6 lg:px-8">
-                    {founder.isDemo && (
-                        <Alert>
-                            <Info />
-                            <AlertTitle>Demo content</AlertTitle>
-                            <AlertDescription>
-                                The official biography and photograph are still
-                                pending. This text is a placeholder and will be
-                                replaced once it is provided.
-                            </AlertDescription>
-                        </Alert>
-                    )}
-
                     <Card>
                         <CardContent className="space-y-4 p-6 md:p-8">
                             {founder.bio.map((paragraph) => (
@@ -115,22 +83,24 @@ export default function FounderDetailPage() {
                         </blockquote>
                     )}
 
-                    <div>
-                        <h2 className="mb-3 text-sm font-semibold tracking-wider text-gold-dark uppercase">
-                            Focus areas
-                        </h2>
-                        <div className="flex flex-wrap gap-2">
-                            {founder.focusAreas.map((area) => (
-                                <Badge
-                                    key={area}
-                                    variant="secondary"
-                                    className="rounded-full px-3 py-1 text-sm"
-                                >
-                                    {area}
-                                </Badge>
-                            ))}
+                    {founder.focusAreas.length > 0 && (
+                        <div>
+                            <h2 className="mb-3 text-sm font-semibold tracking-wider text-gold-dark uppercase">
+                                Focus areas
+                            </h2>
+                            <div className="flex flex-wrap gap-2">
+                                {founder.focusAreas.map((area) => (
+                                    <Badge
+                                        key={area}
+                                        variant="secondary"
+                                        className="rounded-full px-3 py-1 text-sm"
+                                    >
+                                        {area}
+                                    </Badge>
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    )}
 
                     <div className="flex flex-col gap-3 border-t border-sage pt-8 sm:flex-row sm:items-center sm:justify-between">
                         {others.map((other) => (

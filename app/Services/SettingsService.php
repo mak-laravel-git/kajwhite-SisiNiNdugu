@@ -26,6 +26,10 @@ class SettingsService
 
     private const ZELLE_DISK = 'local';
 
+    private const LOGO_DISK = 'local';
+
+    private const DEFAULT_LOGO = '/images/logo/logo.png';
+
     private const SMTP = 'smtp';
 
     private const MEMBERSHIP_FEE = 'membership_fee';
@@ -45,15 +49,61 @@ class SettingsService
     }
 
     /**
+     * A new logo replaces the saved one; otherwise it is kept unless the
+     * admin removes it.
+     *
      * @param  array{name: string, email: string, phones: array<int, string|null>}  $data
      */
-    public function updateOrganization(array $data, User $admin): void
+    public function updateOrganization(array $data, User $admin, ?UploadedFile $logo = null, bool $removeLogo = false): void
     {
+        $oldPath = $this->logoPath();
+        $path = match (true) {
+            $logo !== null => $logo->store('settings/logo', self::LOGO_DISK),
+            $removeLogo => null,
+            default => $oldPath,
+        };
+
         $this->put(self::ORGANIZATION, [
             'name' => $data['name'],
             'email' => $data['email'],
             'phones' => array_values(array_filter($data['phones'])),
+            'logoPath' => $path,
         ], $admin, 'Updated organization settings');
+
+        if ($oldPath !== null && $oldPath !== $path) {
+            Storage::disk(self::LOGO_DISK)->delete($oldPath);
+        }
+    }
+
+    /** Link to the site logo: the uploaded one, or the bundled default. */
+    public function logoUrl(): string
+    {
+        $path = $this->logoPath();
+
+        if ($path === null || ! Storage::disk(self::LOGO_DISK)->exists($path)) {
+            return self::DEFAULT_LOGO;
+        }
+
+        return route('public.site-logo', ['v' => substr(md5($path), 0, 8)], false);
+    }
+
+    public function hasCustomLogo(): bool
+    {
+        return $this->logoUrl() !== self::DEFAULT_LOGO;
+    }
+
+    public function logoResponse(): StreamedResponse
+    {
+        $path = $this->logoPath();
+
+        abort_if($path === null || ! Storage::disk(self::LOGO_DISK)->exists($path), 404);
+
+        return Storage::disk(self::LOGO_DISK)->response($path, null, ['Cache-Control' => 'public, max-age=86400']);
+    }
+
+    private function logoPath(): ?string
+    {
+        return ($this->get(self::ORGANIZATION)['logoPath'] ?? null) ?: null;
     }
 
     /**

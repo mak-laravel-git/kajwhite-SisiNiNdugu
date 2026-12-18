@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\ApplyMembershipChangeRequest;
 use App\Http\Requests\Admin\DeclineMembershipChangeRequest;
 use App\Http\Resources\MembershipChangeRequestResource;
 use App\Models\MembershipChangeRequest;
+use App\Services\FamilyMemberService;
 use App\Services\MembershipChangeRequestDirectoryService;
 use App\Services\MembershipChangeRequestService;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ class ChangeRequestController extends Controller
     public function __construct(
         private MembershipChangeRequestDirectoryService $directory,
         private MembershipChangeRequestService $changeRequests,
+        private FamilyMemberService $family,
     ) {}
 
     public function index(Request $request): Response
@@ -45,6 +47,8 @@ class ChangeRequestController extends Controller
 
         return Inertia::render('admin/change-requests/show', [
             'changeRequest' => (new MembershipChangeRequestResource($changeRequest, withCurrent: true))->resolve(),
+            'familyHistory' => $this->family->history($changeRequest->memberProfile),
+            'previousRequests' => $this->previousRequests($changeRequest),
         ]);
     }
 
@@ -74,6 +78,33 @@ class ChangeRequestController extends Controller
         ]);
 
         return redirect()->route('admin.change-requests.show', $changeRequest);
+    }
+
+    /**
+     * The member's other requests, newest first, so the admin sees what was
+     * asked and decided before.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function previousRequests(MembershipChangeRequest $changeRequest): array
+    {
+        return collect($this->directory->forProfile($changeRequest->memberProfile))
+            ->reject(fn (MembershipChangeRequest $other): bool => $other->id === $changeRequest->id)
+            ->map(fn (MembershipChangeRequest $other): array => [
+                'id' => (string) $other->id,
+                'status' => $other->status->value,
+                'message' => $other->message,
+                'submittedAt' => $other->created_at?->toIso8601String(),
+                'resolvedAt' => $other->resolved_at?->toIso8601String(),
+                'adminResponse' => $other->admin_response,
+                'reviewerName' => $other->reviewer?->name,
+                'sections' => array_values(array_intersect(
+                    ['profile', 'next_of_kin', 'family'],
+                    array_keys($other->proposed ?? []),
+                )),
+            ])
+            ->values()
+            ->all();
     }
 
     private function alreadyResolved(): RedirectResponse

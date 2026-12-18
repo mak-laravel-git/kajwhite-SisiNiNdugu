@@ -14,6 +14,8 @@ class CreateNewUser implements CreatesNewUsers
 {
     use MemberRegistrationRules, PasswordValidationRules, ProfileValidationRules;
 
+    public const DUPLICATE_EMAIL_MESSAGE = 'An account with this email already exists. Please sign in, or use "Forgot password" if you cannot remember your password.';
+
     public function __construct(private MemberRegistrationService $registration) {}
 
     /**
@@ -27,6 +29,8 @@ class CreateNewUser implements CreatesNewUsers
             ...$this->profileRules(),
             ...$this->memberRegistrationRules(),
             'password' => $this->passwordRules(),
+        ], [
+            'email.unique' => self::DUPLICATE_EMAIL_MESSAGE,
         ])->validate();
 
         return $this->registration->register($input);

@@ -37,7 +37,7 @@ class ContactMessageReplyNotification extends Notification implements ShouldQueu
         return (new MailMessage)
             ->subject("Re: {$this->messageSubject}")
             ->replyTo(app(SettingsService::class)->organization()['email'])
-            ->view(['text' => 'mail.contact-reply'], [
+            ->markdown('mail.contact-reply', [
                 'senderName' => $this->senderName,
                 'reply' => $this->reply,
             ]);

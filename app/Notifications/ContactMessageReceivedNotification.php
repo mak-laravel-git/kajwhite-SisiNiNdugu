@@ -5,7 +5,7 @@ namespace App\Notifications;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /**
- * Tells the admins a website inquiry arrived. Plain text, because the name and
+ * Tells the admins a website inquiry arrived. Typed text is shown literally, because the name and
  * subject are typed by strangers and must not turn into links or markup.
  */
 class ContactMessageReceivedNotification extends PortalNotification
@@ -22,7 +22,7 @@ class ContactMessageReceivedNotification extends PortalNotification
     {
         return (new MailMessage)
             ->subject(__('New contact message'))
-            ->view(['text' => 'mail.contact-received'], [
+            ->markdown('mail.contact-received', [
                 'adminName' => $notifiable->name,
                 'senderName' => $this->senderName,
                 'messageSubject' => $this->messageSubject,

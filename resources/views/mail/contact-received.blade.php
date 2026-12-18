@@ -1,9 +1,14 @@
-Hello {!! $adminName !!},
+<x-mail::message>
+# {{ __('Hello :name,', ['name' => $adminName]) }}
 
-A new message was sent through the website contact form.
+{{ __('A new message was sent through the website contact form.') }}
 
-From: {!! $senderName !!}
-Subject: {!! $messageSubject !!}
+<x-mail::panel>
+**{{ __('From') }}:** {!! \App\Support\MailText::literal($senderName) !!}  
+**{{ __('Subject') }}:** {!! \App\Support\MailText::literal($messageSubject) !!}
+</x-mail::panel>
 
-Read it in the admin portal:
-{!! $url !!}
+<x-mail::button :url="$url">
+{{ __('Read it in the admin portal') }}
+</x-mail::button>
+</x-mail::message>

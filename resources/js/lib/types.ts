@@ -374,7 +374,6 @@ export interface WebsiteContent {
     missionText: string;
     visionText: string;
     membershipOverview: string;
-    faqItems: { question: string; answer: string; category: string }[];
 }
 
 export interface Settings {
@@ -487,4 +486,18 @@ export interface TeamMemberCard {
     focusAreas: string[];
     photoUrl: string | null;
     hasProfile: boolean;
+}
+
+/** A FAQ as the public website shows it. */
+export interface PublicFaq {
+    id: number;
+    category: string;
+    question: string;
+    answer: string;
+}
+
+/** A FAQ as the admin pages edit it. */
+export interface AdminFaq extends PublicFaq {
+    sortOrder: number;
+    isPublished: boolean;
 }

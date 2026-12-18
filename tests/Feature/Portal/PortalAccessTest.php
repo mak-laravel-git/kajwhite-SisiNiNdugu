@@ -5,6 +5,7 @@ use App\Enums\RoleEnum;
 use App\Models\Announcement;
 use App\Models\Campaign;
 use App\Models\ContactMessage;
+use App\Models\Faq;
 use App\Models\MemberImportBatch;
 use App\Models\MemberProfile;
 use App\Models\TeamMember;
@@ -45,6 +46,7 @@ function portalUrl(string $name): string
             'announcement' => Announcement::factory()->published()->create()->id,
             'contactMessage' => ContactMessage::factory()->create()->id,
             'testimonial' => Testimonial::factory()->create()->id,
+            'faq' => Faq::factory()->create()->id,
             'teamMember' => TeamMember::factory()->create()->slug,
             'report' => 'members',
             'campaign' => Campaign::factory()->published()->create()->id,

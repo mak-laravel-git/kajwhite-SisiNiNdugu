@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ContributionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EmailNotificationController;
 use App\Http\Controllers\Admin\FamilyMemberController;
+use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\FundDistributionController;
 use App\Http\Controllers\Admin\JoiningFeeController;
 use App\Http\Controllers\Admin\MemberController;
@@ -131,6 +132,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::put('settings/payment', [SettingsController::class, 'updatePayment'])->name('settings.payment.update');
         Route::get('settings/payment/qr', [SettingsController::class, 'paymentQr'])->name('settings.payment.qr');
         Route::inertia('settings/privacy', 'admin/settings/privacy')->name('settings.privacy');
+        Route::get('faqs', [FaqController::class, 'index'])->name('faqs.index');
+        Route::get('faqs/create', [FaqController::class, 'create'])->name('faqs.create');
+        Route::post('faqs', [FaqController::class, 'store'])->name('faqs.store');
         Route::get('team-members', [TeamMemberController::class, 'index'])->name('team-members.index');
         Route::get('team-members/create', [TeamMemberController::class, 'create'])->name('team-members.create');
         Route::post('team-members', [TeamMemberController::class, 'store'])->name('team-members.store');
@@ -140,6 +144,9 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::inertia('website-content/home', 'admin/website-content/home')->name('website-content.home');
         Route::inertia('website-content/legal', 'admin/website-content/legal')->name('website-content.legal');
         Route::inertia('website-content/membership', 'admin/website-content/membership')->name('website-content.membership');
+        Route::get('faqs/{faq}/edit', [FaqController::class, 'edit'])->name('faqs.edit');
+        Route::put('faqs/{faq}', [FaqController::class, 'update'])->name('faqs.update');
+        Route::delete('faqs/{faq}', [FaqController::class, 'destroy'])->name('faqs.destroy');
         Route::get('team-members/{teamMember}', [TeamMemberController::class, 'show'])->name('team-members.show');
         Route::get('team-members/{teamMember}/edit', [TeamMemberController::class, 'edit'])->name('team-members.edit');
         Route::put('team-members/{teamMember}', [TeamMemberController::class, 'update'])->name('team-members.update');

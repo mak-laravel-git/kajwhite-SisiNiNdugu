@@ -1,16 +1,18 @@
-import { usePage } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
-import React from 'react';
+import { router, usePage } from '@inertiajs/react';
+import { Plus, Trash2 } from 'lucide-react';
+import React, { useState } from 'react';
 import { Badge } from '@/components/snn/badge';
-import { ButtonLink } from '@/components/snn/button';
+import { Button, ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
+import { ConfirmDialog } from '@/components/snn/modal';
 import { AdminPage } from '@/components/snn/page';
 import { Table, TableRow, TableCell } from '@/components/snn/table';
 import type { AdminTeamMember } from '@/lib/types';
-import { create, edit, show } from '@/routes/admin/team-members';
+import { create, destroy, edit, show } from '@/routes/admin/team-members';
 
 export default function AdminTeamMembersPage() {
     const { items } = usePage<{ items: AdminTeamMember[] }>().props;
+    const [toDelete, setToDelete] = useState<AdminTeamMember | null>(null);
 
     return (
         <AdminPage
@@ -81,6 +83,17 @@ export default function AdminTeamMembersPage() {
                                         >
                                             Edit
                                         </ButtonLink>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            className="text-error"
+                                            onClick={() => setToDelete(m)}
+                                            leftIcon={
+                                                <Trash2 className="h-4 w-4" />
+                                            }
+                                        >
+                                            Delete
+                                        </Button>
                                     </div>
                                 </TableCell>
                             </TableRow>
@@ -93,6 +106,21 @@ export default function AdminTeamMembersPage() {
                     )}
                 </CardContent>
             </Card>
+            <ConfirmDialog
+                open={toDelete !== null}
+                onClose={() => setToDelete(null)}
+                onConfirm={() => {
+                    if (toDelete) {
+                        router.delete(destroy.url(toDelete.slug));
+                    }
+
+                    setToDelete(null);
+                }}
+                title={`Remove ${toDelete?.name ?? ''}?`}
+                description="They disappear from the About Us page for good. Use Edit and untick “Show on the public About Us page” to only hide them."
+                confirmLabel="Delete"
+                danger
+            />
         </AdminPage>
     );
 }

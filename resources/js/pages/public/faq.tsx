@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { HelpCircle, Search } from 'lucide-react';
 import React, { useState, useMemo } from 'react';
 import { PublicLayout } from '@/components/public/public-layout';
@@ -6,25 +7,23 @@ import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
 import { Input } from '@/components/snn/input';
 import { usePortalHome } from '@/hooks/use-portal-home';
-import { useStore } from '@/lib/store';
+import type { PublicFaq } from '@/lib/types';
 
 export default function FAQPage() {
     const { isGuest } = usePortalHome();
-    const { data } = useStore();
+    const { faqs } = usePage<{ faqs: PublicFaq[] }>().props;
     const [search, setSearch] = useState('');
     const [activeCategory, setActiveCategory] = useState('All');
     const [open, setOpen] = useState<string | null>(null);
 
     const categories = useMemo(() => {
-        const cats = new Set(
-            data.websiteContent.faqItems.map((f) => f.category),
-        );
+        const cats = new Set(faqs.map((f) => f.category));
 
         return ['All', ...Array.from(cats)];
-    }, [data.websiteContent.faqItems]);
+    }, [faqs]);
 
     const filtered = useMemo(() => {
-        return data.websiteContent.faqItems.filter((f) => {
+        return faqs.filter((f) => {
             if (activeCategory !== 'All' && f.category !== activeCategory) {
                 return false;
             }
@@ -39,7 +38,7 @@ export default function FAQPage() {
 
             return true;
         });
-    }, [data.websiteContent.faqItems, activeCategory, search]);
+    }, [faqs, activeCategory, search]);
 
     return (
         <PublicLayout>
@@ -90,12 +89,12 @@ export default function FAQPage() {
                     </Card>
 
                     <div className="space-y-3">
-                        {filtered.map((item, i) => {
-                            const id = `${item.category}-${i}`;
+                        {filtered.map((item) => {
+                            const id = String(item.id);
                             const isOpen = open === id;
 
                             return (
-                                <Card key={i}>
+                                <Card key={item.id}>
                                     <Button
                                         variant="ghost"
                                         onClick={() =>

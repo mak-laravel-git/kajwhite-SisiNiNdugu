@@ -17,6 +17,7 @@ import {
     Receipt,
     Settings,
     UserPlus,
+    HelpCircle,
     Users,
     Wallet,
 } from 'lucide-react';
@@ -111,6 +112,11 @@ export const adminNav: NavGroup[] = [
                 title: 'Testimonials',
                 href: '/admin/testimonials',
                 icon: MessageSquare,
+            },
+            {
+                title: 'FAQs',
+                href: '/admin/faqs',
+                icon: HelpCircle,
             },
             {
                 title: 'Team Members',

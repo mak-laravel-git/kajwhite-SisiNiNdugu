@@ -52,58 +52,6 @@ export const INITIAL_DATA: AppData = {
             'A connected Tanzanian community in the DMV where every member knows they can count on their community for support when they lose a loved one.',
         membershipOverview:
             'Sisi Ni Ndugu is a community-driven bereavement support group. Members pay a one-time $20 joining fee and commit to contributing to bereavement campaigns when a fellow member experiences a qualifying loss. After a 90-day probationary period and meeting all contribution requirements, members become eligible to receive support.',
-        faqItems: [
-            {
-                category: 'Membership',
-                question: 'How much does it cost to join Sisi Ni Ndugu?',
-                answer: 'There is a one-time $20 joining fee. There are no monthly or annual subscription fees.',
-            },
-            {
-                category: 'Membership',
-                question: 'What is the probationary period?',
-                answer: 'New members complete a 90-day probationary period during which they must make all required campaign contributions to become fully eligible.',
-            },
-            {
-                category: 'Membership',
-                question: 'Who can join SNN?',
-                answer: 'SNN serves the Tanzanian community in Washington DC, Maryland, and Virginia. Specific geographic eligibility is being finalized with the client.',
-            },
-            {
-                category: 'Contributions',
-                question: 'How are contribution amounts determined?',
-                answer: 'Administrators manually set the required contribution amount for each campaign, often based on the number of eligible members.',
-            },
-            {
-                category: 'Contributions',
-                question: 'How long do I have to contribute to a campaign?',
-                answer: 'The contribution deadline is seven days after the campaign is announced.',
-            },
-            {
-                category: 'Contributions',
-                question: 'Can I make a partial contribution?',
-                answer: 'No. Partial payments are not supported. Each member makes one required contribution per campaign.',
-            },
-            {
-                category: 'Payments',
-                question: 'What payment method does SNN use?',
-                answer: 'SNN uses Zelle only. After sending your contribution via Zelle, you submit the payment reference through the member portal for administrative verification.',
-            },
-            {
-                category: 'Payments',
-                question: 'Are payments processed through the website?',
-                answer: 'No. Zelle payments are made externally. The website only tracks contributions and provides a manual verification workflow.',
-            },
-            {
-                category: 'Bereavement Support',
-                question: 'Which family members are covered?',
-                answer: "Bereavement support covers the death of an eligible member, or the member's spouse, child, brother, sister, mother, or father.",
-            },
-            {
-                category: 'Bereavement Support',
-                question: 'What happens if I miss a required contribution?',
-                answer: 'Missing a required contribution may result in membership removal. Removal is an administrative decision, not automatic. Removed members must wait 90 days before reapplying.',
-            },
-        ],
     },
     users: [
         {

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\CampaignObligationStatusEnum;
 use App\Enums\CampaignStatusEnum;
 use App\Enums\CampaignVisibilityEnum;
 use App\Models\Campaign;
@@ -49,6 +50,7 @@ class CampaignDirectoryService
                         ->orWhere('deceased_name', 'like', "%{$search}%");
                 });
             })
+            ->withSum(['obligations as collected_cents' => fn (Builder $query) => $query->where('status', CampaignObligationStatusEnum::Paid)], 'amount_due_cents')
             ->latest('announcement_at')
             ->paginate(self::PER_PAGE)
             ->withQueryString();

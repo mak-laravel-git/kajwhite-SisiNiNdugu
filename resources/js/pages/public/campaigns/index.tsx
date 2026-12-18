@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
+import { CampaignProgress } from '@/components/public/campaign-progress';
 import { PublicLayout } from '@/components/public/public-layout';
 import { ButtonLink } from '@/components/snn/button';
 import { Card, CardContent } from '@/components/snn/card';
@@ -16,6 +17,9 @@ type CampaignRow = {
     deceasedName: string;
     publicDescription: string;
     amountPerMemberCents: number;
+    goalAmountCents: number | null;
+    collectedCents: number;
+    progressPercent: number;
     dueAt: string | null;
 };
 
@@ -73,6 +77,11 @@ export default function PublicCampaignsPage() {
                                         <p className="line-clamp-3 text-sm text-ink/80">
                                             {c.publicDescription}
                                         </p>
+                                        <CampaignProgress
+                                            goalCents={c.goalAmountCents}
+                                            collectedCents={c.collectedCents}
+                                            percent={c.progressPercent}
+                                        />
                                         <p className="text-xs text-ink/50">
                                             {formatCurrency(
                                                 c.amountPerMemberCents / 100,

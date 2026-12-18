@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\CampaignObligationStatusEnum;
 use App\Models\Campaign;
 use App\Models\CampaignObligation;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -67,6 +68,11 @@ class CampaignResource extends JsonResource
         $obligation = $this->memberObligation
             ?? ($campaign->relationLoaded('obligations') ? $campaign->obligations->first() : null);
 
+        $goal = (int) $campaign->goal_amount_cents;
+        $collectedCents = (int) ($campaign->collected_cents ?? $campaign->obligations()
+            ->where('status', CampaignObligationStatusEnum::Paid)
+            ->sum('amount_due_cents'));
+
         return [
             'id' => (string) $campaign->id,
             'claimId' => $campaign->claim_id !== null ? (string) $campaign->claim_id : null,
@@ -76,6 +82,8 @@ class CampaignResource extends JsonResource
             'privateNotes' => $this->includePrivate ? ($campaign->private_notes ?? '') : null,
             'goalAmountCents' => $campaign->goal_amount_cents,
             'amountPerMemberCents' => $campaign->amount_per_member_cents,
+            'collectedCents' => $collectedCents,
+            'progressPercent' => $goal > 0 ? min(100, (int) round($collectedCents / $goal * 100)) : 0,
             'dateOfLoss' => $campaign->date_of_loss?->toDateString(),
             'announcementAt' => $campaign->announcement_at?->toIso8601String(),
             'dueAt' => $campaign->due_at?->toIso8601String(),

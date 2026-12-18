@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { CampaignProgress } from '@/components/public/campaign-progress';
 import { PublicLayout } from '@/components/public/public-layout';
 import { ButtonLink } from '@/components/snn/button';
 import {
@@ -17,6 +18,9 @@ type Props = {
         deceasedName: string;
         publicDescription: string;
         amountPerMemberCents: number;
+        goalAmountCents: number | null;
+        collectedCents: number;
+        progressPercent: number;
         dateOfLoss: string | null;
         dueAt: string | null;
         announcementAt: string | null;
@@ -46,6 +50,11 @@ export default function PublicCampaignShowPage() {
                         <p className="text-ink/60">
                             In memory of {campaign.deceasedName}
                         </p>
+                        <CampaignProgress
+                            goalCents={campaign.goalAmountCents}
+                            collectedCents={campaign.collectedCents}
+                            percent={campaign.progressPercent}
+                        />
                         <p className="whitespace-pre-line text-ink/80">
                             {campaign.publicDescription}
                         </p>

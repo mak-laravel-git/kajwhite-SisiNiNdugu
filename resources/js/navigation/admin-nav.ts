@@ -112,6 +112,11 @@ export const adminNav: NavGroup[] = [
                 href: '/admin/testimonials',
                 icon: MessageSquare,
             },
+            {
+                title: 'Team Members',
+                href: '/admin/team-members',
+                icon: Users,
+            },
             // {
             //     title: 'Website Content',
             //     href: '/admin/website-content',

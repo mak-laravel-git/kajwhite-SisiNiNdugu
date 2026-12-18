@@ -7,10 +7,12 @@ use App\Models\Campaign;
 use App\Models\ContactMessage;
 use App\Models\MemberImportBatch;
 use App\Models\MemberProfile;
+use App\Models\TeamMember;
 use App\Models\Testimonial;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
+use Database\Seeders\TeamMemberSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -43,6 +45,7 @@ function portalUrl(string $name): string
             'announcement' => Announcement::factory()->published()->create()->id,
             'contactMessage' => ContactMessage::factory()->create()->id,
             'testimonial' => Testimonial::factory()->create()->id,
+            'teamMember' => TeamMember::factory()->create()->slug,
             'report' => 'members',
             'campaign' => Campaign::factory()->published()->create()->id,
             'batch' => MemberImportBatch::factory()->create()->id,
@@ -172,6 +175,7 @@ test('every portal and public route points at an existing page component', funct
 });
 
 test('public pages are reachable by guests', function (string $uri) {
+    $this->seed(TeamMemberSeeder::class);
     $this->get($uri)->assertOk();
 })->with(['/', '/about', '/membership', '/campaigns', '/campaigns/c-001', '/about/founders/khadija-gibson-white', '/about/founders/omby-nyongole', '/announcements', '/testimonials', '/faq', '/contact', '/privacy-policy', '/terms-and-conditions']);
 
@@ -205,7 +209,6 @@ test('detail pages render their component with the id prop', function (string $u
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component($component)->where('id', 'x-1'));
 })->with([
-    'public founder' => ['/about/founders/x-1', 'public/founders/show', null],
     'public campaign' => ['/campaigns/x-1', 'public/campaigns/show', null],
     'member receipt' => ['/member/receipts/x-1', 'member/receipts/show', RoleEnum::USER],
 ]);

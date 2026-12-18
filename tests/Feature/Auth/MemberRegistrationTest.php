@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Fortify\CreateNewUser;
 use App\Enums\EligibilityStatusEnum;
 use App\Enums\JoiningFeeStatusEnum;
 use App\Enums\MembershipStatusEnum;
@@ -100,9 +101,18 @@ test('registration rejects incomplete applications', function (array $overrides,
     'password mismatch' => [['password_confirmation' => 'different'], 'password'],
 ]);
 
-test('registration rejects a duplicate email', function () {
+test('registration rejects a duplicate email with a helpful message', function () {
     User::factory()->create(['email' => 'mariam@example.com']);
 
     $this->post(route('register.store'), applicationPayload())
-        ->assertSessionHasErrors('email');
+        ->assertSessionHasErrors(['email' => CreateNewUser::DUPLICATE_EMAIL_MESSAGE]);
+
+    expect(User::where('email', 'mariam@example.com')->count())->toBe(1);
+});
+
+test('registration rejects a duplicate email typed in different letter case', function () {
+    User::factory()->create(['email' => 'mariam@example.com']);
+
+    $this->post(route('register.store'), applicationPayload(['email' => 'MARIAM@example.com']))
+        ->assertSessionHasErrors(['email' => CreateNewUser::DUPLICATE_EMAIL_MESSAGE]);
 });

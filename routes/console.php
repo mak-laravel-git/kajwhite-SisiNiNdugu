@@ -13,3 +13,5 @@ Schedule::command('members:suspend-overdue')->daily();
 Schedule::command('membership:annual-fees')->daily();
 // Mid-morning on the US east coast (the app runs in UTC).
 Schedule::command('campaigns:send-reminders')->dailyAt('14:00');
+// Probation-ended members with nothing unpaid become fully active without an admin click.
+Schedule::command('members:review-eligibility')->daily();

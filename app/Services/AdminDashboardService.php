@@ -141,8 +141,10 @@ class AdminDashboardService
     /**
      * Member counts by status group.
      *
-     * Current members are approved or suspended; overdue means suspended or money past its
-     * deadline, so eligible, probationary and overdue never count the same member twice.
+     * Total Members counts everyone approved or suspended (removed, terminated and pending
+     * are left out). Fully Active Members ("eligible") is a smaller group: probation finished
+     * and nothing overdue. Overdue means suspended or money past its deadline, so eligible,
+     * probationary and overdue never count the same member twice and add up to the total.
      *
      * @return array{totalMembers: int, approved: int, suspended: int, pending: int, probationary: int, eligible: int, overdue: int, removed: int}
      */

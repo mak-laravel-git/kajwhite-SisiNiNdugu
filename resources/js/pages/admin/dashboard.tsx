@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { usePage, usePoll } from '@inertiajs/react';
 import {
     Users,
     UserPlus,
@@ -157,7 +157,6 @@ function DashboardContent() {
     } = usePage<DashboardProps>().props;
     const {
         totalMembers,
-        approved,
         suspended,
         pending: pendingApps,
         probationary,
@@ -165,6 +164,16 @@ function DashboardContent() {
         overdue: overdueMembers,
         removed,
     } = memberStats;
+
+    // Keep the live counts current without a manual refresh.
+    usePoll(60000, {
+        only: [
+            'memberStats',
+            'membershipGrowth',
+            'recentApplications',
+            'pendingChangeRequestCount',
+        ],
+    });
 
     const { contributionOverview: overview } = usePage<DashboardProps>().props;
     const pendingVerifications =
@@ -225,7 +234,7 @@ function DashboardContent() {
                     value={totalMembers}
                     icon={Users}
                     accent="brand"
-                    hint={`${approved} active · ${suspended} suspended`}
+                    hint={`${eligible} fully active · ${probationary} on probation · ${overdueMembers} overdue`}
                 />
                 <StatCard
                     label="Pending Applications"
@@ -234,10 +243,11 @@ function DashboardContent() {
                     accent={pendingApps > 0 ? 'warning' : 'brand'}
                 />
                 <StatCard
-                    label="Eligible Members"
+                    label="Fully Active Members"
                     value={eligible}
                     icon={BadgeCheck}
                     accent="success"
+                    hint="Probation complete, nothing overdue"
                 />
                 <StatCard
                     label="Overdue Members"

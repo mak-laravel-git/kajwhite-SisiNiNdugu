@@ -18,6 +18,7 @@ import {
 } from '@/components/snn/card';
 import { Input, Select, Textarea } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
+import { PHONE_PLACEHOLDER } from '@/lib/phone';
 import { submitMultipart } from '@/lib/uploads';
 import { membershipStatusLabel } from '@/lib/utils';
 
@@ -185,6 +186,8 @@ export default function CreateClaimPage() {
                                 />
                                 <Input
                                     label="Next of Kin Contact"
+                                    placeholder={PHONE_PLACEHOLDER}
+                                    autoComplete="tel"
                                     required
                                     value={form.data.nextOfKinContact}
                                     onChange={(e) =>

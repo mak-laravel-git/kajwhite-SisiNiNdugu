@@ -1,6 +1,7 @@
 import React from 'react';
 import FileUpload from '@/components/file-upload';
 import { Input, Textarea } from '@/components/snn/input';
+import { FIXED_HEIGHT_UPLOAD } from '@/lib/uploads';
 
 export type ZelleFormData = {
     zelleHolderName: string;
@@ -92,6 +93,7 @@ export function ZelleFields({ data, onChange, errors, required }: Props) {
                     accept=".jpg,.jpeg,.png,.webp"
                     maxSize={5}
                     maxFiles={1}
+                    classNames={FIXED_HEIGHT_UPLOAD}
                     value={data.zelleQr}
                     onChange={(next) =>
                         onChange(

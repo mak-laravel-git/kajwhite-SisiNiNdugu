@@ -5,6 +5,7 @@ use App\Enums\EligibilityStatusEnum;
 use App\Enums\JoiningFeeStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\JoiningFeeObligation;
+use App\Models\NextOfKin;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -124,4 +125,13 @@ it('rejects a phone number in the wrong format and stores a valid one tidily', f
     $this->post(route('register.store'), applicationPayload(['phone' => '(202) 555-3000']));
 
     expect(User::where('email', 'mariam@example.com')->first()->memberProfile->phone)->toBe('+1 202-555-3000');
+});
+
+it('checks the next of kin contact number like the member phone and stores it tidily', function () {
+    $this->post(route('register.store'), applicationPayload(['next_of_kin' => ['phone' => 'abc123']]))
+        ->assertSessionHasErrors(['next_of_kin.phone' => 'Enter a valid phone number, for example +1 202-555-1234.']);
+
+    $this->post(route('register.store'), applicationPayload(['next_of_kin' => ['phone' => '(240) 555-3001']]));
+
+    expect(NextOfKin::query()->sole()->phone)->toBe('+1 240-555-3001');
 });

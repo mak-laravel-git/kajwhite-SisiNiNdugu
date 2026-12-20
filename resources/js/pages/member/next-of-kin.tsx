@@ -12,6 +12,7 @@ import {
 } from '@/components/snn/card';
 import { Input, Select } from '@/components/snn/input';
 import { MemberPage } from '@/components/snn/page';
+import { PHONE_PLACEHOLDER } from '@/lib/phone';
 
 interface NextOfKinData {
     name: string;
@@ -97,6 +98,7 @@ export default function NextOfKinPage() {
                             </Select>
                             <Input
                                 label="Contact Number"
+                                placeholder={PHONE_PLACEHOLDER}
                                 required={canEdit}
                                 value={form.data.contactNumber}
                                 readOnly={!canEdit}

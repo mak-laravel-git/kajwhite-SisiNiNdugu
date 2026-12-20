@@ -84,7 +84,9 @@ function BatchSection({
             </div>
             {batch.note && (
                 <p className="rounded-md bg-ivory/80 p-2 text-xs whitespace-pre-line text-ink/80">
-                    <span className="font-medium text-ink/60">Member note: </span>
+                    <span className="font-medium text-ink/60">
+                        Member note:{' '}
+                    </span>
                     {batch.note}
                 </p>
             )}
@@ -97,11 +99,7 @@ function BatchSection({
  * Evidence list. When evidenceBatches is provided, files are grouped into
  * original submission vs each information-reply round.
  */
-export function ClaimDocuments({
-    documents,
-    evidenceBatches,
-    urlFor,
-}: Props) {
+export function ClaimDocuments({ documents, evidenceBatches, urlFor }: Props) {
     if (evidenceBatches && evidenceBatches.length > 0) {
         const visible = evidenceBatches.filter(
             (batch) =>

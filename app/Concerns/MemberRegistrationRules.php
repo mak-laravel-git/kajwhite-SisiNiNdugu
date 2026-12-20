@@ -29,7 +29,7 @@ trait MemberRegistrationRules
             'next_of_kin' => ['required', 'array'],
             'next_of_kin.name' => ['required', 'string', 'max:255'],
             'next_of_kin.relationship' => ['required', 'string', Rule::in(NextOfKin::RELATIONSHIPS)],
-            'next_of_kin.phone' => ['required', 'string', 'max:30'],
+            'next_of_kin.phone' => ['required', 'string', 'max:30', new PhoneNumber],
             'spouse' => $optionalName,
             'father' => $optionalName,
             'mother' => $optionalName,

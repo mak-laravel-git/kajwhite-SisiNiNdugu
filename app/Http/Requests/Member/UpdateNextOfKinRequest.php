@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Member;
 
 use App\Models\NextOfKin;
+use App\Rules\PhoneNumber;
+use App\Support\PhoneNumber as PhoneNumberFormat;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,7 +23,7 @@ class UpdateNextOfKinRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'relationship' => ['required', 'string', Rule::in(NextOfKin::RELATIONSHIPS)],
-            'contactNumber' => ['required', 'string', 'max:30'],
+            'contactNumber' => ['required', 'string', 'max:30', new PhoneNumber],
         ];
     }
 
@@ -31,6 +33,10 @@ class UpdateNextOfKinRequest extends FormRequest
             if (is_string($this->input($field))) {
                 $this->merge([$field => trim($this->input($field))]);
             }
+        }
+
+        if (is_string($this->input('contactNumber'))) {
+            $this->merge(['contactNumber' => PhoneNumberFormat::normalize($this->input('contactNumber')) ?? $this->input('contactNumber')]);
         }
     }
 }

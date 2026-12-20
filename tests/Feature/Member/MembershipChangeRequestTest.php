@@ -179,3 +179,20 @@ test('guests cannot access change request endpoints', function () {
     $this->get(route('member.change-requests.index'))->assertRedirect(route('login'));
     $this->post(route('member.change-requests.store'), changePayload())->assertRedirect(route('login'));
 });
+
+test('a change request checks the proposed next of kin number and stores it tidily', function () {
+    $payload = changePayload();
+    $payload['proposed']['next_of_kin'] = ['name' => 'New Kin', 'relationship' => 'Brother', 'contactNumber' => 'abc'];
+
+    $this->actingAs($this->member)
+        ->post(route('member.change-requests.store'), $payload)
+        ->assertSessionHasErrors('proposed.next_of_kin.contactNumber');
+
+    $payload['proposed']['next_of_kin']['contactNumber'] = '(301) 555-0100';
+
+    $this->actingAs($this->member)
+        ->post(route('member.change-requests.store'), $payload)
+        ->assertSessionHasNoErrors();
+
+    expect(MembershipChangeRequest::query()->sole()->proposed['next_of_kin']['contactNumber'])->toBe('+1 301-555-0100');
+});

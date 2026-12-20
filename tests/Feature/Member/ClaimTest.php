@@ -269,3 +269,17 @@ test('an eligible member with an overdue contribution cannot file a claim', func
 
     expect(app(ClaimSubmissionService::class)->blockedReason($profile))->toContain('overdue');
 });
+
+test('the next of kin contact on a claim must be a phone number and is stored tidily', function () {
+    $this->actingAs($this->member)
+        ->post(route('member.claims.store'), claimPayload(['nextOfKinContact' => 'hello']))
+        ->assertSessionHasErrors(['nextOfKinContact' => 'Enter a valid phone number, for example +1 202-555-1234.']);
+
+    expect(Claim::count())->toBe(0);
+
+    $this->actingAs($this->member)
+        ->post(route('member.claims.store'), claimPayload(['nextOfKinContact' => '(240) 555-0100']))
+        ->assertSessionHasNoErrors();
+
+    expect(Claim::firstOrFail()->next_of_kin_phone)->toBe('+1 240-555-0100');
+});

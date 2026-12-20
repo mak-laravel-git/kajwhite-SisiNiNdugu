@@ -135,3 +135,13 @@ test('required fields are validated when creating a member', function () {
             'next_of_kin.phone',
         ]);
 });
+
+test('an invalid next of kin contact number is rejected when creating a member', function () {
+    $payload = createMemberPayload();
+    $payload['next_of_kin']['phone'] = '12';
+
+    $this->actingAs(adminForMemberCreate())
+        ->from(route('admin.members.create'))
+        ->post(route('admin.members.store'), $payload)
+        ->assertSessionHasErrors('next_of_kin.phone');
+});

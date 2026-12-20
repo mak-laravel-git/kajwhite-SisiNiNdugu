@@ -342,3 +342,21 @@ test('a member cannot change the logo', function () {
 
     expect(Storage::disk('local')->allFiles('settings/logo'))->toBe([]);
 });
+
+test('the page head uses the SNN logo as the tab icon and never the Laravel favicon.svg', function () {
+    $html = $this->get(route('public.contact'))->assertOk()->getContent();
+
+    expect($html)->toContain('<link rel="icon" href="/images/logo/logo.png">')
+        ->toContain('href="/favicon.ico"')
+        ->not->toContain('favicon.svg')
+        ->and(file_exists(public_path('favicon.svg')))->toBeFalse();
+});
+
+test('the tab icon follows an uploaded logo', function () {
+    Storage::fake('local');
+    $this->actingAs($this->admin)
+        ->put(route('admin.settings.general.update'), logoForm(['logo' => UploadedFile::fake()->image('a.png')]));
+    auth()->logout();
+
+    expect($this->get(route('public.contact'))->getContent())->toMatch('#<link rel="icon" href="/site-logo\?v=#');
+});

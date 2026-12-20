@@ -46,7 +46,7 @@ class StoreMembershipChangeRequest extends FormRequest
             'proposed.next_of_kin' => ['sometimes', 'array'],
             'proposed.next_of_kin.name' => ['required_with:proposed.next_of_kin', 'string', 'max:255'],
             'proposed.next_of_kin.relationship' => ['required_with:proposed.next_of_kin', 'string', Rule::in(NextOfKin::RELATIONSHIPS)],
-            'proposed.next_of_kin.contactNumber' => ['required_with:proposed.next_of_kin', 'string', 'max:30'],
+            'proposed.next_of_kin.contactNumber' => ['required_with:proposed.next_of_kin', 'string', 'max:30', new PhoneNumber],
             'proposed.family' => ['sometimes', 'array'],
             'proposed.family.add' => ['sometimes', 'array'],
             'proposed.family.add.*.name' => ['required', 'string', 'max:255'],
@@ -92,6 +92,10 @@ class StoreMembershipChangeRequest extends FormRequest
                 if (isset($proposed['next_of_kin'][$field]) && is_string($proposed['next_of_kin'][$field])) {
                     $proposed['next_of_kin'][$field] = trim($proposed['next_of_kin'][$field]);
                 }
+            }
+
+            if (isset($proposed['next_of_kin']['contactNumber']) && is_string($proposed['next_of_kin']['contactNumber'])) {
+                $proposed['next_of_kin']['contactNumber'] = PhoneNumberFormat::normalize($proposed['next_of_kin']['contactNumber']) ?? $proposed['next_of_kin']['contactNumber'];
             }
         }
 

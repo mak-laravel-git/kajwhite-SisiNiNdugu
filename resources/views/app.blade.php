@@ -33,7 +33,6 @@
         @php($siteLogo = app(\App\Services\SettingsService::class)->logoUrl())
         <link rel="icon" href="{{ $siteLogo }}">
         <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="{{ $siteLogo }}">
 
         @fonts

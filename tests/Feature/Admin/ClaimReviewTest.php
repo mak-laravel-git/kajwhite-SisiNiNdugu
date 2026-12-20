@@ -157,3 +157,19 @@ test('the dashboard lists real open claims, oldest first', function () {
             ->has('pendingClaims', 2)
             ->where('pendingClaims.0.claimReference', $old->reference));
 });
+
+test('an admin claim rejects a next of kin contact that is not a phone number', function () {
+    $profile = MemberProfile::factory()->eligible()->create();
+
+    $this->actingAs($this->admin)->post(route('admin.claims.store'), [
+        'memberId' => $profile->id,
+        'deceasedName' => $profile->user->name,
+        'relationship' => 'self',
+        'dateOfDeath' => now()->subDay()->toDateString(),
+        'description' => 'Member passed away.',
+        'nextOfKinName' => 'Kin Person',
+        'nextOfKinContact' => 'call later',
+    ])->assertSessionHasErrors('nextOfKinContact');
+
+    expect(Claim::count())->toBe(0);
+});

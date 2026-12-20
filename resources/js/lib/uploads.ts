@@ -98,6 +98,13 @@ export const CLAIM_DOCUMENT_MAX_MB = 5;
 export const CLAIM_DOCUMENT_MAX_FILES = 5;
 export const CLAIM_DOCUMENT_HINT = 'PDF, JPG, PNG or WEBP';
 
+/** Empty drop zone and chosen-file card share one height, so the form does not jump. */
+export const FIXED_HEIGHT_UPLOAD = {
+    dropzone: 'h-40 py-0',
+    card: 'h-40',
+    cardMedia: 'aspect-auto h-28',
+};
+
 /** Keep in sync with App\Enums\ClaimDocumentTypeEnum. */
 export const CLAIM_DOCUMENT_TYPES = [
     { value: 'death_certificate', label: 'Death certificate' },

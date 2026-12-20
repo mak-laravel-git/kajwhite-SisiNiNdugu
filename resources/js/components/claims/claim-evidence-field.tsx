@@ -5,6 +5,7 @@ import {
     CLAIM_DOCUMENT_HINT,
     CLAIM_DOCUMENT_MAX_MB,
     CLAIM_DOCUMENT_TYPES,
+    FIXED_HEIGHT_UPLOAD,
 } from '@/lib/uploads';
 
 export type ClaimEvidenceFiles = Record<string, File | null>;
@@ -52,6 +53,7 @@ export function ClaimEvidenceField({
                             accept={CLAIM_DOCUMENT_ACCEPT}
                             maxSize={CLAIM_DOCUMENT_MAX_MB}
                             maxFiles={1}
+                            classNames={FIXED_HEIGHT_UPLOAD}
                             value={current}
                             disabled={disabled}
                             onChange={(next) => {

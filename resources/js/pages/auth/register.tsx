@@ -26,6 +26,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useOrganization } from '@/hooks/use-organization';
 import { DMV_STATES, isDmvState } from '@/lib/dmv-states';
+import { PHONE_ERROR, PHONE_PLACEHOLDER, isValidPhone } from '@/lib/phone';
 
 import { login } from '@/routes';
 import { store } from '@/routes/register';
@@ -241,6 +242,8 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
 
             if (!data.phone.trim()) {
                 found.phone = 'Phone is required';
+            } else if (!isValidPhone(data.phone)) {
+                found.phone = PHONE_ERROR;
             }
 
             if (!data.state.trim()) {
@@ -491,6 +494,7 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
                                     />
                                     <Input
                                         label="Phone"
+                                        placeholder={PHONE_PLACEHOLDER}
                                         required
                                         autoComplete="tel"
                                         value={data.phone}

@@ -110,10 +110,10 @@ test('a locked member can submit a structured change request', function () {
     expect($request->status)->toBe(ChangeRequestStatusEnum::PENDING)
         ->and($request->member_profile_id)->toBe($this->profile->id)
         ->and($request->message)->toBe('Please update my phone and next of kin.')
-        ->and($request->proposed['profile']['phone'])->toBe('2405550199')
+        ->and($request->proposed['profile']['phone'])->toBe('+1 240-555-0199')
         ->and($request->proposed['family']['add'][0]['name'])->toBe('New Sibling');
 
-    expect($this->profile->refresh()->phone)->toBe('2025550100');
+    expect($this->profile->refresh()->phone)->toBe('+1 202-555-0100');
 
     $this->actingAs($this->member)
         ->get(route('member.change-requests.index'))
@@ -122,7 +122,7 @@ test('a locked member can submit a structured change request', function () {
             ->component('member/change-requests/index')
             ->has('requests', 1)
             ->where('requests.0.status', 'pending')
-            ->where('requests.0.proposed.profile.phone', '2405550199')
+            ->where('requests.0.proposed.profile.phone', '+1 240-555-0199')
             ->where('requests.0.proposed.nextOfKin.name', 'New Kin')
             ->where('requests.0.proposed.family.add.0.name', 'New Sibling')
             ->where('pendingRequestId', $request->id));

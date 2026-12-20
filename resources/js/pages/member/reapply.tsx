@@ -14,6 +14,7 @@ import { MemberPage } from '@/components/snn/page';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { DMV_STATES, isDmvState } from '@/lib/dmv-states';
+import { PHONE_PLACEHOLDER } from '@/lib/phone';
 import type { Member } from '@/lib/types';
 import { store } from '@/routes/member/reapply';
 
@@ -110,6 +111,7 @@ export default function ReapplyPage() {
                         />
                         <Input
                             label="Phone"
+                            placeholder={PHONE_PLACEHOLDER}
                             required
                             value={form.data.phone}
                             onChange={(e) =>

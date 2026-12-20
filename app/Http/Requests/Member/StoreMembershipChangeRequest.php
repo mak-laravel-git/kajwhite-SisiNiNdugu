@@ -4,7 +4,9 @@ namespace App\Http\Requests\Member;
 
 use App\Enums\FamilyRelationshipEnum;
 use App\Models\NextOfKin;
+use App\Rules\PhoneNumber;
 use App\Support\DmvStates;
+use App\Support\PhoneNumber as PhoneNumberFormat;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -37,7 +39,7 @@ class StoreMembershipChangeRequest extends FormRequest
                 'max:255',
                 Rule::unique('users', 'email')->ignore($this->user()?->id),
             ],
-            'proposed.profile.phone' => ['sometimes', 'required', 'string', 'max:30'],
+            'proposed.profile.phone' => ['sometimes', 'required', 'string', 'max:30', new PhoneNumber],
             'proposed.profile.country' => ['sometimes', 'required', 'string', 'in:USA'],
             'proposed.profile.state' => ['sometimes', 'required', 'string', Rule::in(DmvStates::values())],
             'proposed.profile.city' => ['sometimes', 'required', 'string', 'max:100'],
@@ -74,6 +76,10 @@ class StoreMembershipChangeRequest extends FormRequest
                 if (isset($proposed['profile'][$field]) && is_string($proposed['profile'][$field])) {
                     $proposed['profile'][$field] = trim($proposed['profile'][$field]);
                 }
+            }
+
+            if (isset($proposed['profile']['phone']) && is_string($proposed['profile']['phone'])) {
+                $proposed['profile']['phone'] = PhoneNumberFormat::normalize($proposed['profile']['phone']) ?? $proposed['profile']['phone'];
             }
 
             if ($proposed['profile'] === []) {

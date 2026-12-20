@@ -4,7 +4,9 @@ namespace App\Http\Requests\Member;
 
 use App\Concerns\ImageUploadRules;
 use App\Concerns\ProfileValidationRules;
+use App\Rules\PhoneNumber;
 use App\Support\DmvStates;
+use App\Support\PhoneNumber as PhoneNumberFormat;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,7 +28,7 @@ class UpdateMemberProfileRequest extends FormRequest
         return [
             'name' => $this->nameRules(),
             'email' => $this->emailRules($this->user()?->id),
-            'phone' => ['required', 'string', 'max:30'],
+            'phone' => ['required', 'string', 'max:30', new PhoneNumber],
             'country' => ['required', 'string', 'in:USA'],
             'state' => ['required', 'string', Rule::in(DmvStates::values())],
             'city' => ['required', 'string', 'max:100'],
@@ -50,6 +52,8 @@ class UpdateMemberProfileRequest extends FormRequest
                 $this->merge([$field => trim($this->input($field))]);
             }
         }
+
+        $this->merge(['phone' => PhoneNumberFormat::normalize((string) $this->input('phone')) ?? $this->input('phone')]);
 
         if ($this->has('remove_avatar')) {
             $this->merge([

@@ -13,6 +13,7 @@ import { AdminPage } from '@/components/snn/page';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { DMV_STATES } from '@/lib/dmv-states';
+import { PHONE_PLACEHOLDER } from '@/lib/phone';
 
 const RELATIONSHIPS = [
     'Spouse',
@@ -107,6 +108,7 @@ export default function CreateMemberPage() {
                                 />
                                 <Input
                                     label="Phone"
+                                    placeholder={PHONE_PLACEHOLDER}
                                     required
                                     value={form.data.phone}
                                     onChange={(e) =>

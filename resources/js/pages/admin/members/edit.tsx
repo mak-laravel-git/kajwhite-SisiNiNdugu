@@ -12,6 +12,7 @@ import {
 import { Input, Select, Textarea } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
 import { DMV_STATES } from '@/lib/dmv-states';
+import { PHONE_PLACEHOLDER } from '@/lib/phone';
 import type { Member } from '@/lib/types';
 
 export default function EditMemberPage() {
@@ -66,6 +67,7 @@ export default function EditMemberPage() {
                             />
                             <Input
                                 label="Phone"
+                                placeholder={PHONE_PLACEHOLDER}
                                 value={form.data.phone}
                                 onChange={(e) =>
                                     form.setData('phone', e.target.value)

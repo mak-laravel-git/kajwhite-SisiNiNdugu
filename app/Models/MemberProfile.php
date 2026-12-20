@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Enums\EligibilityStatusEnum;
 use App\Enums\MembershipStatusEnum;
+use App\Support\PhoneNumber;
 use Database\Factories\MemberProfileFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -187,6 +189,16 @@ class MemberProfile extends Model
     public function fundDistributions(): HasMany
     {
         return $this->hasMany(FundDistribution::class, 'recipient_member_profile_id');
+    }
+
+    /**
+     * Saved in a tidy form; text that is not a phone number is kept as typed.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function phone(): Attribute
+    {
+        return Attribute::set(fn (?string $value): ?string => PhoneNumber::normalize($value) ?? $value);
     }
 
     /**

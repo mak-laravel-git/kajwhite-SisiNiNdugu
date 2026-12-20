@@ -60,7 +60,7 @@ test('the page shows the authenticated member\'s profile from the database', fun
             ->component('member/profile')
             ->where('profile.name', 'Saved Name')
             ->where('profile.email', 'saved@example.com')
-            ->where('profile.phone', '2025550100')
+            ->where('profile.phone', '+1 202-555-0100')
             ->where('profile.state', 'Maryland')
             ->where('profile.city', 'Silver Spring')
             ->where('profile.pendingEmail', null)
@@ -78,7 +78,7 @@ test('a pending applicant cannot update profile or email-change endpoints', func
         ->assertForbidden();
 
     expect($this->member->refresh()->name)->not->toBe('Updated Name')
-        ->and($this->profile->refresh()->phone)->toBe('2025550100');
+        ->and($this->profile->refresh()->phone)->toBe('+1 202-555-0100');
 
     $this->member->forceFill(['pending_email' => 'pending@example.com'])->save();
     Cache::put("member-email-change:{$this->member->id}", [
@@ -167,7 +167,7 @@ test('a member without a profile can view and save to create one, then becomes l
 
     expect($user->memberProfile)->not->toBeNull()
         ->and($user->name)->toBe('Amina Hassan')
-        ->and($user->memberProfile->phone)->toBe('2405550199')
+        ->and($user->memberProfile->phone)->toBe('+1 240-555-0199')
         ->and($user->memberProfile->state)->toBe('Virginia')
         ->and($user->memberProfile->city)->toBe('Arlington')
         ->and($user->canEditMembershipInfo())->toBeFalse();

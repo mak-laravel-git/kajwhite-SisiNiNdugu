@@ -77,3 +77,18 @@ test('non admins cannot open or submit the edit form', function () {
         'name' => 'X', 'email' => 'x@example.com',
     ])->assertForbidden();
 });
+
+test('admin phone must be a valid number, may be left empty, and is saved tidily', function () {
+    $payload = ['name' => 'Same Name', 'email' => 'same@example.com', 'state' => 'Maryland', 'city' => 'Bowie'];
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.members.update', $this->profile), [...$payload, 'phone' => 'not a phone'])
+        ->assertSessionHasErrors('phone');
+
+    $this->put(route('admin.members.update', $this->profile), [...$payload, 'phone' => '2025559999'])
+        ->assertSessionHasNoErrors();
+    expect($this->profile->fresh()->phone)->toBe('+1 202-555-9999');
+
+    $this->put(route('admin.members.update', $this->profile), [...$payload, 'phone' => ''])
+        ->assertSessionHasNoErrors();
+});

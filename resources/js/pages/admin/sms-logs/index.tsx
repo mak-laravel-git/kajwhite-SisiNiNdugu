@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import React from 'react';
 import { Badge } from '@/components/snn/badge';
@@ -59,13 +59,25 @@ export default function SmsLogsPage() {
                             <span className="font-semibold">Log mode.</span>{' '}
                             Messages are recorded here but{' '}
                             <span className="font-semibold">not sent</span> to
-                            phones. Real sending starts when the SMS provider is
-                            switched on by the site administrator.
+                            phones. Switch to Twilio in{' '}
+                            <Link
+                                href="/admin/settings/sms"
+                                className="font-semibold underline"
+                            >
+                                SMS settings
+                            </Link>{' '}
+                            to send for real.
                         </p>
                     ) : (
                         <p className="text-ink/80">
                             <span className="font-semibold">Live mode</span> (
-                            {driver}). Messages are sent to members' phones.
+                            {driver}). Messages are sent to members' phones.{' '}
+                            <Link
+                                href="/admin/settings/sms"
+                                className="font-semibold underline"
+                            >
+                                SMS settings
+                            </Link>
                         </p>
                     )}
                 </CardContent>

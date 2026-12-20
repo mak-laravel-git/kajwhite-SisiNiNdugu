@@ -5,6 +5,7 @@ import {
     Megaphone,
     CreditCard,
     Mail,
+    Smartphone,
     ShieldCheck,
     UserCog,
 } from 'lucide-react';
@@ -43,6 +44,12 @@ export default function AdminSettingsPage() {
             desc: 'SMTP account and test email',
             href: '/admin/settings/email',
             icon: Mail,
+        },
+        {
+            label: 'SMS',
+            desc: 'Text message provider and test',
+            href: '/admin/settings/sms',
+            icon: Smartphone,
         },
         {
             label: 'Privacy',

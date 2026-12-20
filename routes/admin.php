@@ -126,6 +126,10 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::put('settings/email', [SettingsController::class, 'updateEmail'])->name('settings.email.update');
         Route::delete('settings/email', [SettingsController::class, 'destroyEmail'])->name('settings.email.destroy');
         Route::post('settings/email/test', [SettingsController::class, 'testEmail'])->middleware('throttle:6,1')->name('settings.email.test-send');
+        Route::get('settings/sms', [SettingsController::class, 'sms'])->name('settings.sms');
+        Route::put('settings/sms', [SettingsController::class, 'updateSms'])->name('settings.sms.update');
+        Route::delete('settings/sms', [SettingsController::class, 'destroySms'])->name('settings.sms.destroy');
+        Route::post('settings/sms/test', [SettingsController::class, 'testSms'])->middleware('throttle:3,1')->name('settings.sms.test-send');
         Route::get('settings/general', [SettingsController::class, 'general'])->name('settings.general');
         Route::put('settings/general', [SettingsController::class, 'updateGeneral'])->name('settings.general.update');
         Route::get('settings/membership', [SettingsController::class, 'membership'])->name('settings.membership');

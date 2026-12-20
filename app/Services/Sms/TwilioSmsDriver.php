@@ -8,6 +8,13 @@ use Throwable;
 
 class TwilioSmsDriver implements SmsDriver
 {
+    public function __construct(
+        private string $sid = '',
+        private string $token = '',
+        private string $from = '',
+        private string $messagingServiceSid = '',
+    ) {}
+
     public function name(): string
     {
         return 'twilio';
@@ -15,18 +22,18 @@ class TwilioSmsDriver implements SmsDriver
 
     public function send(string $to, string $body): SmsResult
     {
-        $sid = (string) config('sms.twilio.sid');
-        $sender = config('sms.twilio.messaging_service_sid')
-            ? ['MessagingServiceSid' => config('sms.twilio.messaging_service_sid')]
-            : ['From' => config('sms.twilio.from')];
+        $sid = $this->sid;
+        $sender = $this->messagingServiceSid !== ''
+            ? ['MessagingServiceSid' => $this->messagingServiceSid]
+            : ['From' => $this->from];
 
-        if ($sid === '' || (string) config('sms.twilio.token') === '' || array_filter($sender) === []) {
+        if ($sid === '' || $this->token === '' || array_filter($sender) === []) {
             return SmsResult::failed('Twilio is not configured');
         }
 
         try {
             $response = Http::asForm()
-                ->withBasicAuth($sid, (string) config('sms.twilio.token'))
+                ->withBasicAuth($sid, $this->token)
                 ->connectTimeout(5)
                 ->timeout(15)
                 ->retry(2, 500, throw: false)

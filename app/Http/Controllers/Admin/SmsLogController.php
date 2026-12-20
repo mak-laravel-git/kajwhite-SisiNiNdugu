@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SmsLogResource;
 use App\Models\SmsLog;
+use App\Services\SettingsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,6 +13,8 @@ use Inertia\Response;
 
 class SmsLogController extends Controller
 {
+    public function __construct(private SettingsService $settings) {}
+
     public function index(Request $request): Response
     {
         $search = trim((string) $request->query('search', ''));
@@ -36,7 +39,7 @@ class SmsLogController extends Controller
             'pagination' => SmsLogResource::pagination($paginator),
             'filters' => ['search' => $search, 'status' => $status, 'event' => $event],
             'events' => array_keys((array) config('sms.events')),
-            'driver' => (string) config('sms.driver'),
+            'driver' => $this->settings->smsEffective()['driver'],
         ]);
     }
 }

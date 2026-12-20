@@ -7,7 +7,11 @@ import {
     emptyClaimEvidenceFiles,
 } from '@/components/claims/claim-evidence-field';
 import type { ClaimEvidenceFiles } from '@/components/claims/claim-evidence-field';
-import { emptyZelleForm, ZelleFields } from '@/components/claims/zelle-fields';
+import {
+    emptyZelleForm,
+    ZelleFields,
+    ZelleQrUpload,
+} from '@/components/claims/zelle-fields';
 import type { ZelleFormData } from '@/components/claims/zelle-fields';
 import { Button } from '@/components/snn/button';
 import {
@@ -228,6 +232,7 @@ export default function CreateClaimPage() {
                                     }
                                     errors={form.errors}
                                     required
+                                    hideQr
                                 />
                                 <ClaimEvidenceField
                                     required
@@ -236,6 +241,18 @@ export default function CreateClaimPage() {
                                         form.setData('documents', documents)
                                     }
                                     errors={errors}
+                                    extra={
+                                        <ZelleQrUpload
+                                            data={form.data}
+                                            onChange={(key, value) =>
+                                                form.setData((data) => ({
+                                                    ...data,
+                                                    [key]: value,
+                                                }))
+                                            }
+                                            errors={form.errors}
+                                        />
+                                    }
                                 />
                             </fieldset>
                             <div className="flex justify-end gap-2 border-t border-sage/70 pt-4">

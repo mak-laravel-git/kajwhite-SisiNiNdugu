@@ -29,10 +29,49 @@ type Props = {
     ) => void;
     errors: Partial<Record<keyof ZelleFormData, string>>;
     required?: boolean;
+    /** Render the QR upload elsewhere (see ZelleQrUpload). */
+    hideQr?: boolean;
 };
 
+/** Optional Zelle QR code upload; usable on its own inside another grid. */
+export function ZelleQrUpload({
+    data,
+    onChange,
+    errors,
+}: Pick<Props, 'data' | 'onChange' | 'errors'>) {
+    return (
+        <div>
+            <p className="mb-1.5 text-sm font-medium text-ink">
+                Zelle QR code (optional)
+            </p>
+            <FileUpload
+                accept=".jpg,.jpeg,.png,.webp"
+                maxSize={5}
+                maxFiles={1}
+                classNames={FIXED_HEIGHT_UPLOAD}
+                value={data.zelleQr}
+                onChange={(next) =>
+                    onChange(
+                        'zelleQr',
+                        Array.isArray(next) ? (next[0] ?? null) : next,
+                    )
+                }
+                placeholder="Upload the Zelle QR code"
+                hint="JPG, PNG or WEBP"
+                error={errors.zelleQr}
+            />
+        </div>
+    );
+}
+
 /** Where members send the family's support. Zelle needs no account number. */
-export function ZelleFields({ data, onChange, errors, required }: Props) {
+export function ZelleFields({
+    data,
+    onChange,
+    errors,
+    required,
+    hideQr,
+}: Props) {
     return (
         <div className="space-y-4">
             <div>
@@ -85,27 +124,13 @@ export function ZelleFields({ data, onChange, errors, required }: Props) {
                 onChange={(e) => onChange('zelleNote', e.target.value)}
                 error={errors.zelleNote}
             />
-            <div>
-                <p className="mb-1.5 text-sm font-medium text-ink">
-                    Zelle QR code (optional)
-                </p>
-                <FileUpload
-                    accept=".jpg,.jpeg,.png,.webp"
-                    maxSize={5}
-                    maxFiles={1}
-                    classNames={FIXED_HEIGHT_UPLOAD}
-                    value={data.zelleQr}
-                    onChange={(next) =>
-                        onChange(
-                            'zelleQr',
-                            Array.isArray(next) ? (next[0] ?? null) : next,
-                        )
-                    }
-                    placeholder="Upload the Zelle QR code"
-                    hint="JPG, PNG or WEBP"
-                    error={errors.zelleQr}
+            {!hideQr && (
+                <ZelleQrUpload
+                    data={data}
+                    onChange={onChange}
+                    errors={errors}
                 />
-            </div>
+            )}
         </div>
     );
 }

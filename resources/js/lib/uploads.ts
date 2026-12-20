@@ -102,7 +102,8 @@ export const CLAIM_DOCUMENT_HINT = 'PDF, JPG, PNG or WEBP';
 export const FIXED_HEIGHT_UPLOAD = {
     dropzone: 'h-40 py-0',
     card: 'h-40',
-    cardMedia: 'aspect-auto h-28',
+    cardMedia:
+        'aspect-auto h-28 [&>img]:object-contain [&>video]:object-contain',
 };
 
 /** Keep in sync with App\Enums\ClaimDocumentTypeEnum. */

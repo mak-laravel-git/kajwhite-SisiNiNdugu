@@ -64,12 +64,18 @@ function DetailRow({
     children: React.ReactNode;
 }) {
     return (
-        <div className="flex justify-between gap-4">
+        <div className={ROW_CLASS}>
             <span className="text-ink/60">{label}</span>
-            <span className="text-right font-medium text-ink">{children}</span>
+            <span className="font-medium break-words text-ink sm:text-right">
+                {children}
+            </span>
         </div>
     );
 }
+
+/** Label above value on phones, label left and value right from `sm`. */
+const ROW_CLASS =
+    'flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4';
 
 export default function MembershipPage() {
     const { membership } = usePage<{ membership: MembershipData }>().props;
@@ -99,7 +105,7 @@ export default function MembershipPage() {
             title="Membership Status"
             description="Your current membership information and progress"
         >
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
                 <Card>
                     <CardHeader>
                         <CardTitle>Membership Details</CardTitle>
@@ -111,7 +117,7 @@ export default function MembershipPage() {
                         <DetailRow label="Membership Number">
                             {membership.membershipNumber ?? 'Not yet assigned'}
                         </DetailRow>
-                        <div className="flex justify-between gap-4">
+                        <div className={ROW_CLASS}>
                             <span className="text-ink/60">Status</span>
                             {membership.membershipStatus ? (
                                 <StatusBadge
@@ -122,7 +128,7 @@ export default function MembershipPage() {
                                 <span className="font-medium">—</span>
                             )}
                         </div>
-                        <div className="flex justify-between gap-4">
+                        <div className={ROW_CLASS}>
                             <span className="text-ink/60">Eligibility</span>
                             {membership.eligibilityStatus ? (
                                 <StatusBadge
@@ -165,7 +171,7 @@ export default function MembershipPage() {
                                 <p className="mb-1 text-xs text-ink/60">
                                     Rejection reason:
                                 </p>
-                                <p className="text-sm text-ink">
+                                <p className="text-sm break-words text-ink">
                                     {membership.rejectionReason}
                                 </p>
                             </div>
@@ -175,7 +181,7 @@ export default function MembershipPage() {
                                 <p className="mb-1 text-xs text-ink/60">
                                     Removal reason:
                                 </p>
-                                <p className="text-sm text-ink">
+                                <p className="text-sm break-words text-ink">
                                     {membership.removalReason}
                                 </p>
                             </div>
@@ -338,7 +344,7 @@ export default function MembershipPage() {
                                                 </p>
                                             )}
                                             {event.detail && (
-                                                <p className="mt-0.5 text-xs text-ink/70">
+                                                <p className="mt-0.5 text-xs break-words text-ink/70">
                                                     {event.detail}
                                                 </p>
                                             )}

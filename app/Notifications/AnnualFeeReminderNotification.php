@@ -2,11 +2,12 @@
 
 namespace App\Notifications;
 
+use App\Contracts\SmsNotification;
 use App\Models\JoiningFeeObligation;
 use App\Services\AnnualFeeService;
 use Illuminate\Notifications\Messages\MailMessage;
 
-class AnnualFeeReminderNotification extends PortalNotification
+class AnnualFeeReminderNotification extends PortalNotification implements SmsNotification
 {
     public function __construct(public JoiningFeeObligation $fee, public bool $beforeRemoval = false)
     {
@@ -21,6 +22,20 @@ class AnnualFeeReminderNotification extends PortalNotification
             ->line($this->owed())
             ->line($this->consequence())
             ->action(__('Submit payment confirmation'), route('member.joining-fee'));
+    }
+
+    public function smsEvent(object $notifiable): ?string
+    {
+        return $this->beforeRemoval ? 'annual_fee_final_warning' : null;
+    }
+
+    public function toSms(object $notifiable): string
+    {
+        return __('SNN: Final warning. Your annual fee of $:amount is unpaid and your membership is permanently removed on :date unless paid. Pay: :url', [
+            'amount' => number_format($this->fee->amount_cents / 100, 2),
+            'date' => $this->fee->due_date?->copy()->addDays(AnnualFeeService::REMOVAL_AFTER_DAYS)->toFormattedDateString() ?? '-',
+            'url' => route('member.joining-fee'),
+        ]);
     }
 
     protected function portalData(object $notifiable): array

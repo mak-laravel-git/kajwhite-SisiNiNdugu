@@ -2,10 +2,11 @@
 
 namespace App\Notifications;
 
+use App\Contracts\SmsNotification;
 use App\Models\CampaignObligation;
 use Illuminate\Notifications\Messages\MailMessage;
 
-class CampaignPublishedNotification extends PortalNotification
+class CampaignPublishedNotification extends PortalNotification implements SmsNotification
 {
     public function __construct(public CampaignObligation $obligation)
     {
@@ -20,6 +21,21 @@ class CampaignPublishedNotification extends PortalNotification
             ->line(__('A bereavement campaign has been published: :campaign.', ['campaign' => $this->title()]))
             ->line($this->terms())
             ->action(__('View your contribution'), route('member.contributions.show', $this->obligation));
+    }
+
+    public function smsEvent(object $notifiable): ?string
+    {
+        return 'campaign_published';
+    }
+
+    public function toSms(object $notifiable): string
+    {
+        return __('SNN: New bereavement campaign :campaign. Your contribution is $:amount, due :date. Details: :url', [
+            'campaign' => $this->title(),
+            'amount' => number_format($this->obligation->amount_due_cents / 100, 2),
+            'date' => $this->obligation->campaign->due_at?->toFormattedDateString() ?? '-',
+            'url' => route('member.contributions.show', $this->obligation),
+        ]);
     }
 
     protected function portalData(object $notifiable): array

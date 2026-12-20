@@ -105,7 +105,7 @@ test('an admin can apply a change request and write the proposed data', function
         ->and($this->changeRequest->reviewed_by)->toBe($this->admin->id)
         ->and($this->profile->user->name)->toBe('Amina Updated')
         ->and($this->profile->user->email)->toBe('amina.new@example.com')
-        ->and($this->profile->phone)->toBe('2405550199')
+        ->and($this->profile->phone)->toBe('+1 240-555-0199')
         ->and($this->profile->city)->toBe('Arlington')
         ->and($this->profile->nextOfKin->name)->toBe('New Kin')
         ->and($this->family->name)->toBe('Renamed Child')
@@ -126,7 +126,7 @@ test('an admin can decline a change request without mutating member data', funct
 
     expect($this->changeRequest->status)->toBe(ChangeRequestStatusEnum::DECLINED)
         ->and($this->changeRequest->admin_response)->toBe('Please clarify the phone number.')
-        ->and($this->profile->phone)->toBe('2025550100')
+        ->and($this->profile->phone)->toBe('+1 202-555-0100')
         ->and($this->profile->user->name)->toBe('Amina Hassan');
 
     expect(AdminActivity::where('action', 'Declined membership change request')->count())->toBe(1);

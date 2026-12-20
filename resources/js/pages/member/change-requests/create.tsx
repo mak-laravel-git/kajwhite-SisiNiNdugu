@@ -15,6 +15,7 @@ import { MemberPage } from '@/components/snn/page';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { DMV_STATES } from '@/lib/dmv-states';
+import { PHONE_PLACEHOLDER } from '@/lib/phone';
 
 type ProfileCurrent = {
     name: string;
@@ -288,6 +289,7 @@ export default function MemberChangeRequestCreatePage() {
                                 />
                                 <Input
                                     label="Phone"
+                                    placeholder={PHONE_PLACEHOLDER}
                                     value={form.data.profile.phone}
                                     onChange={(e) =>
                                         form.setData('profile', {

@@ -116,3 +116,12 @@ test('registration rejects a duplicate email typed in different letter case', fu
     $this->post(route('register.store'), applicationPayload(['email' => 'MARIAM@example.com']))
         ->assertSessionHasErrors(['email' => CreateNewUser::DUPLICATE_EMAIL_MESSAGE]);
 });
+
+it('rejects a phone number in the wrong format and stores a valid one tidily', function () {
+    $this->post(route('register.store'), applicationPayload(['phone' => 'abc123']))
+        ->assertSessionHasErrors(['phone' => 'Enter a valid phone number, for example +1 202-555-1234.']);
+
+    $this->post(route('register.store'), applicationPayload(['phone' => '(202) 555-3000']));
+
+    expect(User::where('email', 'mariam@example.com')->first()->memberProfile->phone)->toBe('+1 202-555-3000');
+});

@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/input-otp';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
 import { DMV_STATES } from '@/lib/dmv-states';
+import { PHONE_PLACEHOLDER } from '@/lib/phone';
 import {
     AVATAR_ACCEPT,
     AVATAR_HINT,
@@ -424,6 +425,7 @@ export default function ProfilePage() {
                                 />
                                 <Input
                                     label="Phone"
+                                    placeholder={PHONE_PLACEHOLDER}
                                     value={form.data.phone}
                                     readOnly={!canEdit || !editing}
                                     onChange={(e) =>
@@ -475,10 +477,7 @@ export default function ProfilePage() {
                 </div>
             </form>
 
-            <Dialog
-                open={canEdit && otpOpen}
-                onOpenChange={setOtpOpen}
-            >
+            <Dialog open={canEdit && otpOpen} onOpenChange={setOtpOpen}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Verify new email</DialogTitle>

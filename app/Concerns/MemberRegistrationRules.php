@@ -3,6 +3,7 @@
 namespace App\Concerns;
 
 use App\Models\NextOfKin;
+use App\Rules\PhoneNumber;
 use App\Support\DmvStates;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,7 @@ trait MemberRegistrationRules
         $optionalName = ['nullable', 'string', 'max:255'];
 
         return [
-            'phone' => ['required', 'string', 'max:30'],
+            'phone' => ['required', 'string', 'max:30', new PhoneNumber],
             'country' => ['required', 'string', 'in:USA'],
             'state' => ['required', 'string', Rule::in(DmvStates::values())],
             'city' => ['required', 'string', 'max:100'],

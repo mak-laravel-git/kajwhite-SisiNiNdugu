@@ -2,13 +2,12 @@
 
 namespace App\Notifications;
 
-use App\Contracts\SmsNotification;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /**
  * Tells a member a death announcement was published.
  */
-class AnnouncementPublishedNotification extends PortalNotification implements SmsNotification
+class AnnouncementPublishedNotification extends PortalNotification
 {
     public function __construct(public int $announcementId, public string $deceasedName)
     {
@@ -22,19 +21,6 @@ class AnnouncementPublishedNotification extends PortalNotification implements Sm
             ->greeting(__('Hello :name', ['name' => $notifiable->name]))
             ->line($this->line())
             ->action(__('Read the announcement'), route('member.announcements.show', $this->announcementId));
-    }
-
-    public function smsEvent(object $notifiable): ?string
-    {
-        return 'death_announcement';
-    }
-
-    public function toSms(object $notifiable): string
-    {
-        return __('SNN: With sorrow, we share a death announcement for :name. Read it: :url', [
-            'name' => $this->plain($this->deceasedName),
-            'url' => route('member.announcements.show', $this->announcementId),
-        ]);
     }
 
     protected function portalData(object $notifiable): array

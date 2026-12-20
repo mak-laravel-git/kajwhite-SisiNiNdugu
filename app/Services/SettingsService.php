@@ -32,8 +32,6 @@ class SettingsService
 
     private const SMTP = 'smtp';
 
-    private const SMS = 'sms';
-
     private const MEMBERSHIP_FEE = 'membership_fee';
 
     /**
@@ -276,82 +274,6 @@ class SettingsService
         Setting::query()->where('key', self::SMTP)->delete();
 
         $this->log($admin, 'Reverted email settings to the server default');
-    }
-
-    /**
-     * SMS settings in force: what was saved in the panel, otherwise the
-     * server's own (.env / config) values.
-     *
-     * @return array{custom: bool, driver: string, sid: string, token: string, from: string, messagingServiceSid: string, events: array<string, bool>}
-     */
-    public function smsEffective(): array
-    {
-        $saved = $this->get(self::SMS);
-        $events = [];
-
-        foreach ((array) config('sms.events') as $event => $enabled) {
-            $events[$event] = (bool) ($saved['events'][$event] ?? $enabled);
-        }
-
-        return [
-            'custom' => $saved !== null,
-            'driver' => (string) ($saved['driver'] ?? config('sms.driver')),
-            'sid' => (string) ($saved['sid'] ?? config('sms.twilio.sid')),
-            'token' => filled($saved['token'] ?? null)
-                ? Crypt::decryptString($saved['token'])
-                : (string) ($saved === null ? config('sms.twilio.token') : ''),
-            'from' => (string) ($saved['from'] ?? config('sms.twilio.from')),
-            'messagingServiceSid' => (string) ($saved['messagingServiceSid'] ?? config('sms.twilio.messaging_service_sid')),
-            'events' => $events,
-        ];
-    }
-
-    /**
-     * What the SMS settings form shows. The auth token never leaves the server.
-     *
-     * @return array{custom: bool, driver: string, accountSid: string, hasToken: bool, fromNumber: string, messagingServiceSid: string, events: array<string, bool>}
-     */
-    public function smsForForm(): array
-    {
-        $effective = $this->smsEffective();
-
-        return [
-            'custom' => $effective['custom'],
-            'driver' => $effective['driver'],
-            'accountSid' => $effective['sid'],
-            'hasToken' => $effective['token'] !== '',
-            'fromNumber' => $effective['from'],
-            'messagingServiceSid' => $effective['messagingServiceSid'],
-            'events' => $effective['events'],
-        ];
-    }
-
-    /**
-     * A blank token keeps the one already saved.
-     *
-     * @param  array{driver: string, account_sid?: string|null, auth_token?: string|null, from_number?: string|null, messaging_service_sid?: string|null, events?: array<string, bool>}  $data
-     */
-    public function updateSms(array $data, User $admin): void
-    {
-        $this->put(self::SMS, [
-            'driver' => $data['driver'],
-            'sid' => $data['account_sid'] ?? null,
-            'token' => filled($data['auth_token'] ?? null)
-                ? Crypt::encryptString($data['auth_token'])
-                : ($this->get(self::SMS)['token'] ?? null),
-            'from' => $data['from_number'] ?? null,
-            'messagingServiceSid' => $data['messaging_service_sid'] ?? null,
-            'events' => collect((array) config('sms.events'))
-                ->map(fn ($default, string $event): bool => (bool) ($data['events'][$event] ?? false))
-                ->all(),
-        ], $admin, 'Updated SMS settings');
-    }
-
-    public function clearSms(User $admin): void
-    {
-        Setting::query()->where('key', self::SMS)->delete();
-
-        $this->log($admin, 'Reverted SMS settings to the server default');
     }
 
     /**

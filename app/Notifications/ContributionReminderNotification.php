@@ -2,11 +2,10 @@
 
 namespace App\Notifications;
 
-use App\Contracts\SmsNotification;
 use App\Models\CampaignObligation;
 use Illuminate\Notifications\Messages\MailMessage;
 
-class ContributionReminderNotification extends PortalNotification implements SmsNotification
+class ContributionReminderNotification extends PortalNotification
 {
     public function __construct(public CampaignObligation $obligation)
     {
@@ -22,33 +21,6 @@ class ContributionReminderNotification extends PortalNotification implements Sms
             ->line($this->deadline())
             ->line($this->suspension())
             ->action(__('Submit payment confirmation'), route('member.contributions.show', $this->obligation));
-    }
-
-    public function smsEvent(object $notifiable): ?string
-    {
-        return $this->obligation->daysOverdue() > 0 ? 'contribution_overdue' : 'contribution_due_soon';
-    }
-
-    public function toSms(object $notifiable): string
-    {
-        $amount = number_format($this->obligation->amount_due_cents / 100, 2);
-        $due = $this->obligation->campaign?->due_at?->toFormattedDateString() ?? '-';
-        $url = route('member.contributions.show', $this->obligation);
-
-        if ($this->obligation->daysOverdue() > 0) {
-            return __('SNN: Your contribution of $:amount was due :due and is overdue. An account still unpaid on :suspend is suspended. Pay now: :url', [
-                'amount' => $amount,
-                'due' => $due,
-                'suspend' => $this->obligation->suspendsOn()?->toFormattedDateString() ?? '-',
-                'url' => $url,
-            ]);
-        }
-
-        return __('SNN: Reminder: your contribution of $:amount is due :due. Details: :url', [
-            'amount' => $amount,
-            'due' => $due,
-            'url' => $url,
-        ]);
     }
 
     protected function portalData(object $notifiable): array

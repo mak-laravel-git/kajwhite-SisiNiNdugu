@@ -2,9 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Channels\SmsChannel;
-use App\Contracts\SmsNotification;
-use App\Services\Sms\SmsService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
@@ -51,13 +48,7 @@ abstract class PortalNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        $channels = ['database', 'broadcast', 'mail'];
-
-        if ($this instanceof SmsNotification && $this->smsEvent($notifiable) !== null && SmsService::eventEnabled($this->smsEvent($notifiable))) {
-            $channels[] = SmsChannel::class;
-        }
-
-        return $channels;
+        return ['database', 'broadcast', 'mail'];
     }
 
     /**

@@ -2,14 +2,13 @@
 
 namespace App\Notifications;
 
-use App\Contracts\SmsNotification;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /**
  * A membership fee (no campaign) or a contribution payment was not accepted. The
  * reason stays behind sign-in.
  */
-class PaymentRejectedNotification extends PortalNotification implements SmsNotification
+class PaymentRejectedNotification extends PortalNotification
 {
     public function __construct(
         public int $amountCents,
@@ -26,19 +25,6 @@ class PaymentRejectedNotification extends PortalNotification implements SmsNotif
             ->greeting(__('Hello :name', ['name' => $notifiable->name]))
             ->line($this->line())
             ->action(__('Review your payment'), $this->url);
-    }
-
-    public function smsEvent(object $notifiable): ?string
-    {
-        return 'payment_rejected';
-    }
-
-    public function toSms(object $notifiable): string
-    {
-        return __('SNN: We could not verify your payment of $:amount. Sign in to see why and submit it again: :url', [
-            'amount' => number_format($this->amountCents / 100, 2),
-            'url' => $this->url,
-        ]);
     }
 
     protected function portalData(object $notifiable): array

@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\PaymentVerificationController;
 use App\Http\Controllers\Admin\ReceiptController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SmsLogController;
 use App\Http\Controllers\Admin\TeamMemberController;
 use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\NotificationController;
@@ -78,6 +79,7 @@ Route::middleware(['auth', 'verified', 'portal:admin'])
         Route::get('email-notifications', [EmailNotificationController::class, 'index'])->name('email-notifications.index');
         Route::get('email-notifications/compose', [EmailNotificationController::class, 'compose'])->name('email-notifications.compose');
         Route::post('email-notifications/compose', [EmailNotificationController::class, 'send'])->middleware('throttle:6,1')->name('email-notifications.compose.store');
+        Route::get('sms-logs', [SmsLogController::class, 'index'])->name('sms-logs.index');
         Route::get('joining-fees', [JoiningFeeController::class, 'index'])->name('joining-fees.index');
         Route::post('joining-fees/{joining_fee}/verify', [JoiningFeeController::class, 'verify'])->name('joining-fees.verify');
         Route::post('joining-fees/{joining_fee}/reject', [JoiningFeeController::class, 'reject'])->name('joining-fees.reject');

@@ -2,13 +2,14 @@
 
 namespace App\Notifications;
 
+use App\Contracts\SmsNotification;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /**
  * Tells a member their membership status changed. Deliberately carries no
  * rejection or removal reasons and no claim details; those stay behind sign-in.
  */
-class MembershipStatusNotification extends PortalNotification
+class MembershipStatusNotification extends PortalNotification implements SmsNotification
 {
     public const APPLICATION_RECEIVED = 'application_received';
 
@@ -56,6 +57,26 @@ class MembershipStatusNotification extends PortalNotification
         }
 
         return $message->action(__('View your membership'), route('member.membership'));
+    }
+
+    public function smsEvent(object $notifiable): ?string
+    {
+        return match ($this->event) {
+            self::SUSPENDED => 'account_suspended',
+            self::REMOVED, self::TERMINATED, self::REMOVED_FOR_FEE => 'account_removed',
+            default => null,
+        };
+    }
+
+    public function toSms(object $notifiable): string
+    {
+        $url = route('member.membership');
+
+        return match ($this->event) {
+            self::SUSPENDED => __('SNN: Your membership is suspended because a required payment is overdue. Pay it to restore your standing: :url', ['url' => $url]),
+            self::REMOVED_FOR_FEE => __('SNN: Your membership was permanently removed because the annual fee was not paid. Contact Sisi Ni Ndugu if you want to return.'),
+            default => __('SNN: Your membership status changed. Sign in to see the details: :url', ['url' => $url]),
+        };
     }
 
     protected function portalData(object $notifiable): array

@@ -38,6 +38,16 @@ class PhoneNumber
         return strlen($digits) >= 8 && strlen($digits) <= 15 ? '+'.$digits : null;
     }
 
+    /**
+     * The number as a gateway wants it: "+" and digits only.
+     */
+    public static function e164(?string $value): ?string
+    {
+        $tidy = self::normalize($value);
+
+        return $tidy === null ? null : '+'.preg_replace('/\D/', '', $tidy);
+    }
+
     public static function isValid(?string $value): bool
     {
         return self::normalize($value) !== null;

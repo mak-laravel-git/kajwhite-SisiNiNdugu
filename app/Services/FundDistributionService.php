@@ -10,6 +10,7 @@ use App\Models\Campaign;
 use App\Models\CampaignObligation;
 use App\Models\FundDistribution;
 use App\Models\User;
+use App\Notifications\FundDistributionRecordedNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -166,8 +167,26 @@ class FundDistributionService
                 'target' => $campaign->title.' — '.$recipientName,
             ]);
 
+            if ($status === FundDistributionStatusEnum::Distributed) {
+                $this->notifyRecipient($distribution);
+            }
+
             return $distribution->fresh(['campaign', 'claim']);
         });
+    }
+
+    /**
+     * Tell the bereaved member a payout is now visible to them. Silent while
+     * the record is hidden, since the member page would answer 403.
+     */
+    private function notifyRecipient(FundDistribution $distribution): void
+    {
+        if (! $distribution->recipient_visible) {
+            return;
+        }
+
+        $distribution->loadMissing(['campaign', 'recipientMemberProfile.user']);
+        $distribution->recipientMemberProfile?->user?->notify(new FundDistributionRecordedNotification($distribution));
     }
 
     public function markReconciled(FundDistribution $distribution, User $admin): FundDistribution
@@ -182,11 +201,17 @@ class FundDistributionService
         }
 
         return DB::transaction(function () use ($distribution, $admin): FundDistribution {
+            $wasAnnounced = $distribution->status === FundDistributionStatusEnum::Distributed;
+
             $distribution->update([
                 'status' => FundDistributionStatusEnum::Reconciled,
                 'remaining_balance_cents' => 0,
                 'distributed_amount_cents' => $distribution->distribution_amount_cents,
             ]);
+
+            if (! $wasAnnounced) {
+                $this->notifyRecipient($distribution);
+            }
 
             AdminActivity::create([
                 'admin_id' => $admin->id,
@@ -201,7 +226,16 @@ class FundDistributionService
     public function setRecipientVisible(FundDistribution $distribution, User $admin, bool $visible): FundDistribution
     {
         return DB::transaction(function () use ($distribution, $admin, $visible): FundDistribution {
+            $wasVisible = (bool) $distribution->recipient_visible;
+
             $distribution->update(['recipient_visible' => $visible]);
+
+            if ($visible && ! $wasVisible && in_array($distribution->status, [
+                FundDistributionStatusEnum::Distributed,
+                FundDistributionStatusEnum::Reconciled,
+            ], true)) {
+                $this->notifyRecipient($distribution);
+            }
 
             AdminActivity::create([
                 'admin_id' => $admin->id,

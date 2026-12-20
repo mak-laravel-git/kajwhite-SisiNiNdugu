@@ -186,6 +186,7 @@ export default function CreateMemberPage() {
                                 </Select>
                                 <Input
                                     label="Next of Kin Contact"
+                                    placeholder={PHONE_PLACEHOLDER}
                                     required
                                     value={form.data.next_of_kin.phone}
                                     onChange={(e) =>

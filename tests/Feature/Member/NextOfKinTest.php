@@ -18,7 +18,7 @@ beforeEach(function () {
 
 function kinPayload(array $overrides = []): array
 {
-    return array_merge(['name' => 'Neema Mwanga', 'relationship' => 'Sister', 'contactNumber' => '2401234567'], $overrides);
+    return array_merge(['name' => 'Neema Mwanga', 'relationship' => 'Sister', 'contactNumber' => '2402345678'], $overrides);
 }
 
 test('the page shows the member\'s own saved next of kin as view-only', function () {
@@ -113,4 +113,10 @@ test('admin sees the next of kin on the member detail', function () {
     $this->actingAs($admin)
         ->get(route('admin.members.show', $this->profile))
         ->assertInertia(fn (Assert $page) => $page->where('member.nextOfKin.name', 'Zawadi'));
+});
+
+test('normalizes a next of kin phone when it is saved', function () {
+    $kin = NextOfKin::factory()->create(['phone' => '2025550100']);
+
+    expect($kin->fresh()->phone)->toBe('+1 202-555-0100');
 });

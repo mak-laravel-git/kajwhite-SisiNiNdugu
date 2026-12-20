@@ -1,11 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import React, { useState } from 'react';
-import {
-    emptyZelleForm,
-    ZelleFields
-    
-} from '@/components/claims/zelle-fields';
-import type {ZelleFormData} from '@/components/claims/zelle-fields';
+import { emptyZelleForm, ZelleFields } from '@/components/claims/zelle-fields';
+import type { ZelleFormData } from '@/components/claims/zelle-fields';
 import { Button } from '@/components/snn/button';
 import {
     Card,

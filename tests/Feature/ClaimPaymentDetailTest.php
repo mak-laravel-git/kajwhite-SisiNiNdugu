@@ -123,7 +123,7 @@ test('an admin may skip zelle details but not half fill them', function () {
         'dateOfDeath' => now()->subDay()->toDateString(),
         'description' => 'x',
         'nextOfKinName' => 'Kin',
-        'nextOfKinContact' => '1',
+        'nextOfKinContact' => '+12025550100',
     ];
 
     $this->actingAs($this->admin)->post(route('admin.claims.store'), [...$claim, 'zelleBankName' => 'Chase'])

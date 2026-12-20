@@ -183,6 +183,7 @@ export default function ReapplyPage() {
                             </Select>
                             <Input
                                 label="Contact Number"
+                                placeholder={PHONE_PLACEHOLDER}
                                 required
                                 value={form.data.next_of_kin.phone}
                                 onChange={(e) =>

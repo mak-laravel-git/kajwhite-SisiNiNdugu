@@ -4,16 +4,15 @@ import React from 'react';
 import { store } from '@/actions/App/Http/Controllers/Member/ClaimController';
 import {
     ClaimEvidenceField,
-    emptyClaimEvidenceFiles
-    
+    emptyClaimEvidenceFiles,
 } from '@/components/claims/claim-evidence-field';
-import type {ClaimEvidenceFiles} from '@/components/claims/claim-evidence-field';
+import type { ClaimEvidenceFiles } from '@/components/claims/claim-evidence-field';
 import {
     emptyZelleForm,
-    ZelleFields
-    
+    ZelleFields,
+    ZelleQrUpload,
 } from '@/components/claims/zelle-fields';
-import type {ZelleFormData} from '@/components/claims/zelle-fields';
+import type { ZelleFormData } from '@/components/claims/zelle-fields';
 import { Button } from '@/components/snn/button';
 import {
     Card,
@@ -23,6 +22,7 @@ import {
 } from '@/components/snn/card';
 import { Input, Select, Textarea } from '@/components/snn/input';
 import { MemberPage } from '@/components/snn/page';
+import { PHONE_PLACEHOLDER } from '@/lib/phone';
 import { submitMultipart } from '@/lib/uploads';
 
 type Props = {
@@ -209,6 +209,8 @@ export default function CreateClaimPage() {
                                     />
                                     <Input
                                         label="Next of Kin Contact"
+                                        placeholder={PHONE_PLACEHOLDER}
+                                        autoComplete="tel"
                                         required
                                         value={form.data.nextOfKinContact}
                                         onChange={(e) =>
@@ -230,6 +232,7 @@ export default function CreateClaimPage() {
                                     }
                                     errors={form.errors}
                                     required
+                                    hideQr
                                 />
                                 <ClaimEvidenceField
                                     required
@@ -238,6 +241,18 @@ export default function CreateClaimPage() {
                                         form.setData('documents', documents)
                                     }
                                     errors={errors}
+                                    extra={
+                                        <ZelleQrUpload
+                                            data={form.data}
+                                            onChange={(key, value) =>
+                                                form.setData((data) => ({
+                                                    ...data,
+                                                    [key]: value,
+                                                }))
+                                            }
+                                            errors={form.errors}
+                                        />
+                                    }
                                 />
                             </fieldset>
                             <div className="flex justify-end gap-2 border-t border-sage/70 pt-4">

@@ -21,6 +21,8 @@ class AdminAlertNotification extends PortalNotification
 
     public const CLAIM_INFORMATION = 'claim_information';
 
+    public const CLAIM_PAYMENT_DETAILS = 'claim_payment_details';
+
     public const CHANGE_REQUEST = 'change_request';
 
     public const TESTIMONIAL = 'testimonial';
@@ -95,6 +97,11 @@ class AdminAlertNotification extends PortalNotification
             self::CLAIM_INFORMATION => [
                 __('Claim information received'),
                 __(':name sent more information for a claim.', $values),
+                self::CATEGORY_CLAIMS,
+            ],
+            self::CLAIM_PAYMENT_DETAILS => [
+                __('Zelle details to verify'),
+                __(':name updated the family Zelle details. They need verifying again.', $values),
                 self::CATEGORY_CLAIMS,
             ],
             self::CHANGE_REQUEST => [

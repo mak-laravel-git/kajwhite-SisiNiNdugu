@@ -276,6 +276,8 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
 
             if (!data.next_of_kin.phone.trim()) {
                 found['next_of_kin.phone'] = 'Contact number is required';
+            } else if (!isValidPhone(data.next_of_kin.phone)) {
+                found['next_of_kin.phone'] = PHONE_ERROR;
             }
         } else if (target === 3) {
             if (!data.accept_privacy) {
@@ -640,7 +642,9 @@ export default function Register({ passwordRules: _passwordRules }: Props) {
                                     </Select>
                                     <Input
                                         label="Contact Number"
+                                        placeholder={PHONE_PLACEHOLDER}
                                         required
+                                        autoComplete="tel"
                                         value={data.next_of_kin.phone}
                                         onChange={(e) =>
                                             setKin('phone', e.target.value)

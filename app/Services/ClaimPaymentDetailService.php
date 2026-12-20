@@ -11,6 +11,9 @@ use App\Models\CampaignObligation;
 use App\Models\Claim;
 use App\Models\ClaimPaymentDetail;
 use App\Models\User;
+use App\Notifications\AdminAlertNotification;
+use App\Notifications\ClaimPaymentDetailsVerifiedNotification;
+use App\Support\AdminNotifier;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -97,6 +100,12 @@ class ClaimPaymentDetailService
 
             $this->save($locked, $data, $qr);
 
+            AdminNotifier::send(new AdminAlertNotification(
+                AdminAlertNotification::CLAIM_PAYMENT_DETAILS,
+                $locked->memberProfile->user->name,
+                route('admin.claims.show', $locked, false),
+            ));
+
             return true;
         });
     }
@@ -130,6 +139,10 @@ class ClaimPaymentDetailService
 
             $detail->update(['verified_by' => $admin->id, 'verified_at' => now()]);
             $this->record($admin, 'Verified claim Zelle details', $locked);
+
+            $locked->memberProfile->user->notify(
+                new ClaimPaymentDetailsVerifiedNotification($locked->id, $locked->reference),
+            );
 
             return true;
         });

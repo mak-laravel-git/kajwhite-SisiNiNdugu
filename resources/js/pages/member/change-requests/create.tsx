@@ -396,6 +396,7 @@ export default function MemberChangeRequestCreatePage() {
                                 </Select>
                                 <Input
                                     label="Contact Number"
+                                    placeholder={PHONE_PLACEHOLDER}
                                     value={form.data.next_of_kin.contactNumber}
                                     onChange={(e) =>
                                         form.setData('next_of_kin', {

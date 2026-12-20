@@ -7,7 +7,11 @@ import {
     emptyClaimEvidenceFiles,
 } from '@/components/claims/claim-evidence-field';
 import type { ClaimEvidenceFiles } from '@/components/claims/claim-evidence-field';
-import { emptyZelleForm, ZelleFields } from '@/components/claims/zelle-fields';
+import {
+    emptyZelleForm,
+    ZelleFields,
+    ZelleQrUpload,
+} from '@/components/claims/zelle-fields';
 import type { ZelleFormData } from '@/components/claims/zelle-fields';
 import { Button } from '@/components/snn/button';
 import {
@@ -18,6 +22,7 @@ import {
 } from '@/components/snn/card';
 import { Input, Select, Textarea } from '@/components/snn/input';
 import { AdminPage } from '@/components/snn/page';
+import { PHONE_PLACEHOLDER } from '@/lib/phone';
 import { submitMultipart } from '@/lib/uploads';
 import { membershipStatusLabel } from '@/lib/utils';
 
@@ -185,6 +190,8 @@ export default function CreateClaimPage() {
                                 />
                                 <Input
                                     label="Next of Kin Contact"
+                                    placeholder={PHONE_PLACEHOLDER}
+                                    autoComplete="tel"
                                     required
                                     value={form.data.nextOfKinContact}
                                     onChange={(e) =>
@@ -205,6 +212,7 @@ export default function CreateClaimPage() {
                                     }))
                                 }
                                 errors={form.errors}
+                                hideQr
                             />
                             <ClaimEvidenceField
                                 files={form.data.documents}
@@ -212,6 +220,18 @@ export default function CreateClaimPage() {
                                     form.setData('documents', documents)
                                 }
                                 errors={errors}
+                                extra={
+                                    <ZelleQrUpload
+                                        data={form.data}
+                                        onChange={(key, value) =>
+                                            form.setData((data) => ({
+                                                ...data,
+                                                [key]: value,
+                                            }))
+                                        }
+                                        errors={form.errors}
+                                    />
+                                }
                             />
                             <div className="flex justify-end gap-2 border-t border-sage/70 pt-4">
                                 <Button

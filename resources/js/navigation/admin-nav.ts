@@ -11,7 +11,6 @@ import {
     Gift,
     Globe,
     LayoutDashboard,
-    Mail,
     Smartphone,
     Megaphone,
     MessageSquare,
@@ -140,11 +139,11 @@ export const adminNav: NavGroup[] = [
         label: 'Insights',
         items: [
             { title: 'Reports', href: '/admin/reports', icon: BarChart3 },
-            {
-                title: 'Email Notifications',
-                href: '/admin/email-notifications',
-                icon: Mail,
-            },
+            // {
+            //     title: 'Email Notifications',
+            //     href: '/admin/email-notifications',
+            //     icon: Mail,
+            // },
             {
                 title: 'SMS History',
                 href: '/admin/sms-logs',

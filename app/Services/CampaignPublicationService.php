@@ -10,9 +10,11 @@ use App\Enums\ClaimStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Models\AdminActivity;
 use App\Models\Campaign;
+use App\Models\CampaignObligation;
 use App\Models\Claim;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Notifications\CampaignClosedNotification;
 use App\Notifications\CampaignPublishedNotification;
 use App\Notifications\CampaignUpdatedNotification;
 use Carbon\CarbonInterface;
@@ -236,6 +238,14 @@ class CampaignPublicationService
                 'action' => 'Closed bereavement campaign',
                 'target' => $locked->title,
             ]);
+
+            $locked->obligations()
+                ->whereIn('status', CampaignObligation::owedStatuses())
+                ->with(['campaign', 'memberProfile.user'])
+                ->get()
+                ->each(fn (CampaignObligation $obligation) => $obligation->memberProfile->user->notify(
+                    new CampaignClosedNotification($obligation),
+                ));
 
             return $locked->fresh();
         });

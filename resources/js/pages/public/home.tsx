@@ -397,7 +397,7 @@ export default function HomePage() {
                                     alt={organization.name}
                                     width={144}
                                     height={96}
-                                    className="mb-4 h-24 w-auto dark:rounded-lg dark:bg-white dark:p-1"
+                                    className="mb-4 box-content h-24 w-auto rounded-lg p-0.5 dark:bg-white"
                                 />
                                 <h3 className="mb-2 text-xl font-semibold text-brand">
                                     Sisi Ni Ndugu

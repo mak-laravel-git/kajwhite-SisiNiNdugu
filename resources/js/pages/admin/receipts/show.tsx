@@ -79,7 +79,7 @@ export default function AdminReceiptDetailPage() {
                                     alt={organization.name}
                                     width={96}
                                     height={64}
-                                    className="h-16 w-auto dark:rounded-lg dark:bg-white dark:p-1"
+                                    className="box-content h-16 w-auto rounded-lg p-0.5 dark:bg-white"
                                 />
                                 <div>
                                     <p className="text-lg font-bold text-brand">

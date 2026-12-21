@@ -52,6 +52,32 @@ const applyTheme = (appearance: Appearance): void => {
     document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
 };
 
+const THEME_TRANSITION_MS = 350;
+let themeTransitionTimer: number | undefined;
+
+/**
+ * Fades colours while the user switches theme (see `.theme-transition` in
+ * app.css). Never used on first load or for OS changes, so nothing animates
+ * then, and skipped for people who ask for reduced motion.
+ */
+const startThemeTransition = (): void => {
+    if (
+        typeof window === 'undefined' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+        return;
+    }
+
+    const root = document.documentElement;
+
+    root.classList.add('theme-transition');
+    window.clearTimeout(themeTransitionTimer);
+    themeTransitionTimer = window.setTimeout(
+        () => root.classList.remove('theme-transition'),
+        THEME_TRANSITION_MS,
+    );
+};
+
 const subscribe = (callback: () => void) => {
     listeners.add(callback);
 
@@ -107,6 +133,7 @@ export function useAppearance(): UseAppearanceReturn {
         // Store in cookie for SSR...
         setCookie('appearance', mode);
 
+        startThemeTransition();
         applyTheme(mode);
         notify();
     };

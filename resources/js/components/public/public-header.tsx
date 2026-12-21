@@ -125,7 +125,7 @@ export function PublicHeader() {
                             alt={organization.name}
                             width={84}
                             height={56}
-                            className="h-14 w-auto dark:rounded-lg dark:bg-white dark:p-1"
+                            className="box-content h-14 w-auto rounded-lg p-0.5 dark:bg-white"
                         />
                     </Link>
 

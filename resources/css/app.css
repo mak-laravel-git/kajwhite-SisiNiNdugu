@@ -381,6 +381,30 @@
     animation: snn-fade-in 0.3s ease-out;
 }
 
+/* Added for a moment by use-appearance when the user switches theme. Colours
+   only, so nothing moves. */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+    transition:
+        background-color 300ms ease,
+        border-color 300ms ease,
+        color 300ms ease,
+        fill 300ms ease,
+        stroke 300ms ease,
+        box-shadow 300ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.theme-transition,
+    html.theme-transition *,
+    html.theme-transition *::before,
+    html.theme-transition *::after {
+        transition: none !important;
+    }
+}
+
 .dark html,
 html.dark {
     scrollbar-color: color-mix(in srgb, white 35%, transparent) transparent;
